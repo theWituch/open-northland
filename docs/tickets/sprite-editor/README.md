@@ -32,8 +32,7 @@ the result in the game's own palettes. This epic adds that editor.
 
 1. Proof of concept: the `?sprite` entry ([usage](../../BROWSER-DEVELOPMENT.md#sprite-editor),
    [guides](../../guides/sprite-editor/README.md)) paints frames in memory on the served atlas and
-   keeps edits in IndexedDB. The user's verdict on it decides whether the rest goes ahead. A change
-   to its controls or panel updates the guides and their screenshots.
+   keeps edits in IndexedDB. The user's verdict on it decides whether the rest goes ahead.
 2. [Saving and applying edits](02-saving.md): output format, source and in-game application, chosen
    with the user after the proof of concept.
 3. [Round trip and checks](03-round-trip.md): indexed PNG import/export, multi-palette preview,

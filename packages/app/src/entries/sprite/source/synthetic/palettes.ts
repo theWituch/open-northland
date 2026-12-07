@@ -135,7 +135,7 @@ export function demoHumanPalettes(): HumanPalettes {
   };
 }
 
-/** A recipe whose every band takes one ramp. */
+/** A recipe of one weighted ramp patch per listed band. */
 function recipe(name: string, ...patches: readonly (readonly [number, string])[]): RandomPaletteRecipe {
   return {
     name,

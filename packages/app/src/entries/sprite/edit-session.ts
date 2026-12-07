@@ -102,17 +102,22 @@ export class EditSession {
     if (changes.length > 0) this.history.push(changes);
   }
 
-  /** Put the served frame back, as one undo step. */
-  resetFrame(layer: LayerFrames, bob: number): void {
-    const buffer = layer.buffer(bob);
-    const pristine = layer.pristineBuffer(bob);
-    if (buffer === null || pristine === null) return;
-    const before = buffer.read();
-    const served = pristine.read();
-    if (sameBytes(before, served)) return;
-    buffer.write(served);
-    this.noteWritten(buffer, layer.stem);
-    this.commit(layer, bob, buffer, before);
+  /** Put the served frames back, all of them one undo step. */
+  resetFrames(frames: readonly { readonly layer: LayerFrames; readonly bob: number }[]): void {
+    this.endStroke();
+    const changes: FrameChange[] = [];
+    for (const { layer, bob } of frames) {
+      const buffer = layer.buffer(bob);
+      const pristine = layer.pristineBuffer(bob);
+      if (buffer === null || pristine === null) continue;
+      const before = buffer.read();
+      const served = pristine.read();
+      if (sameBytes(before, served)) continue;
+      buffer.write(served);
+      this.noteWritten(buffer, layer.stem);
+      changes.push(this.persistChange(layer, bob, buffer, before));
+    }
+    if (changes.length > 0) this.history.push(changes);
   }
 
   undo(): void {
