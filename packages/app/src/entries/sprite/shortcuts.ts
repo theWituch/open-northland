@@ -43,8 +43,10 @@ export function actionOf(press: KeyPress): EditorAction | null {
     return null;
   }
   if (press.altKey) return null;
+  // A numpad key with NumLock off types End, ArrowDown and the like, not its digit.
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(code)?.[1];
-  if (digit !== undefined && !shift) return { kind: 'player-set', player: Number(digit) };
+  if (digit !== undefined && !shift && (code.startsWith('Digit') || digit === press.key))
+    return { kind: 'player-set', player: Number(digit) };
   switch (code) {
     case 'ArrowLeft':
       return { kind: 'frame', step: -1 };

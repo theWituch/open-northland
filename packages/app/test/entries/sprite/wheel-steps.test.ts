@@ -12,8 +12,9 @@ describe('WheelSteps', () => {
     expect(w.take({ deltaX: 0, deltaY: -3, deltaMode: LINE }, 100)).toBe(-1);
   });
 
-  it('reads the horizontal delta a Shift+wheel turns into', () => {
-    expect(new WheelSteps().take({ deltaX: 100, deltaY: 0, deltaMode: PIXEL }, 0)).toBe(1);
+  it('reads a sideways delta only where asked, as a Shift+wheel turns into one', () => {
+    expect(new WheelSteps().take({ deltaX: 100, deltaY: 0, deltaMode: PIXEL }, 0, true)).toBe(1);
+    expect(new WheelSteps().take({ deltaX: 100, deltaY: 0, deltaMode: PIXEL }, 0)).toBe(0);
   });
 
   it('adds a touchpad stream up to whole steps and drops a leftover after a pause', () => {

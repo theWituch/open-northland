@@ -11,6 +11,7 @@ describe('actionOf', () => {
     expect(actionOf(press('BracketRight', '}', { shiftKey: true }))).toEqual({ kind: 'random', step: 1 });
     expect(actionOf(press('Digit3', '#', { shiftKey: true }))).toBeNull();
     expect(actionOf(press('Numpad7', '7'))).toEqual({ kind: 'player-set', player: 7 });
+    expect(actionOf(press('Numpad4', 'ArrowLeft'))).toBeNull();
   });
 
   it('binds letters by the typed key and leaves Ctrl and Alt chords to undo, redo and keep', () => {
