@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ContentIr, JobGraphicsRow } from '../../../src/content/ir/rows.js';
-import { editorTribes, tribeEditorLooks } from '../../../src/entries/sprite/looks.js';
+import type { ContentIr, JobGraphicsRow } from '../../../../src/content/ir/rows.js';
+import { editorTribes, tribeEditorLooks } from '../../../../src/entries/sprite/source/looks.js';
 
 const BOBS = 'data/engine2d/bin/bobs/';
 const row = (

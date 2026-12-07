@@ -1,4 +1,4 @@
-import { HumanPalettes, PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { PLAYER_COLOR_NAMES } from '@open-northland/data';
 import {
   createWindowPixiApp,
   type EditorViewMode,
@@ -6,23 +6,17 @@ import {
   registerEditablePageUploader,
   SpriteEditorView,
 } from '@open-northland/render';
-import { JOB_CIVILIST } from '../../catalog/jobs.js';
-import { characterStem, INDEXED_CHARACTER_PALETTE, PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
-import { VIKING_TRIBE } from '../../content/building-gfx/index.js';
-import { bodySequences } from '../../content/ir/joins.js';
+import { PLAYER_COLOR_COUNT } from '../../catalog/roster.js';
 import { loadIr } from '../../content/ir/load.js';
-import { humanPaletteBook } from '../../content/sprite-sheet/human-palettes.js';
 import { diag } from '../../diag/log.js';
 import { el, mountMessage, PANEL_STYLE } from '../../view/overlay.js';
-import { buildGalleryClips } from '../anim/cells.js';
 import { type EditorCamera, fitCamera, texelAt, zoomAt } from './camera.js';
 import { EditSession } from './edit-session.js';
 import { deleteFrameEdit, saveFrameEdit } from './edit-store.js';
-import { type EditableLayer, loadEditableLayer } from './editable-layer.js';
+import type { EditableLayer } from './editable-layer.js';
 import { type BandShade, pick, type ToolId } from './frame/tools.js';
 import { composeFrame, type EditorLayers, layerOf, layerTexel, shownBobs, topTexel } from './frame-lookup.js';
 import { indexViewPalette, SHADES } from './index-palette.js';
-import { editorTribes, tribeEditorLooks } from './looks.js';
 import { composePaletteSetup, defaultPaletteSetup, type PaletteSetup } from './palette-setup.js';
 import { section } from './panel/controls.js';
 import { mountPaletteControls } from './panel/palette-controls.js';
@@ -38,6 +32,9 @@ import {
   writeSelection,
 } from './selection.js';
 import { actionOf, type EditorAction, HELD_KEYS, type HeldView, heldOf, SHORTCUT_HELP } from './shortcuts.js';
+import { type EditorSource, parseSourceKind } from './source/editor-source.js';
+import { servedEditorSource } from './source/served.js';
+import { syntheticEditorSource } from './source/synthetic/index.js';
 import { SpaceGesture } from './space-gesture.js';
 import { differingIndices, highlightIndices } from './team-highlight.js';
 import { WheelPreview } from './wheel-preview.js';
@@ -60,17 +57,10 @@ const LEFT_BUTTONS_BIT = 1;
 const MIDDLE_BUTTONS_BIT = 4;
 
 export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLSearchParams): Promise<void> {
-  const ir = await loadIr();
-  const book = humanPaletteBook(ir);
-  const lane = HumanPalettes.safeParse(ir?.humanPalettes);
-  if (book === undefined || !lane.success) {
-    mountMessage('Sprite editor', 'No human palette data is served. Run `npm run build:content`.');
-    return;
-  }
-  const tribes = editorTribes(ir);
-  const urlSelection = parseSelection(params, { tribe: VIKING_TRIBE, look: JOB_CIVILIST });
-  const tribe = tribes.find((t) => t.id === urlSelection.tribe) ?? tribes[0];
-  const looks = tribe === undefined ? [] : tribeEditorLooks(ir, tribe.id);
+  const { source, notice } = await openSource(params);
+  const urlSelection = parseSelection(params, source.defaults);
+  const tribe = source.tribes.find((t) => t.id === urlSelection.tribe) ?? source.tribes[0];
+  const looks = tribe === undefined ? [] : source.looksOf(tribe.id);
   // A look keyed by any of its jobs opens; an unknown one falls to the tribe's first look.
   const look = looks.find((l) => l.jobs.includes(urlSelection.look)) ?? looks[0];
   if (tribe === undefined || look === undefined) {
@@ -78,15 +68,15 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     return;
   }
   // Held as consts so the panel's functions see them narrowed.
-  const paletteBook = book;
+  const paletteBook = source.book;
   const lookPalette = look.palette;
   const requested = { ...urlSelection, tribe: tribe.id, look: look.job };
-  const bodyStem = characterStem(look.bodyBmd, INDEXED_CHARACTER_PALETTE);
-  const headStems = look.headBmds.map((h) => characterStem(h, INDEXED_CHARACTER_PALETTE));
+  const bodyStem = source.stemOf(look.bodyBmd);
+  const headStems = look.headBmds.map((h) => source.stemOf(h));
   const headStem = headStems[Math.min(requested.head, Math.max(0, headStems.length - 1))];
   const [body, head] = await Promise.all([
-    loadEditableLayer(bodyStem),
-    headStem === undefined ? Promise.resolve(null) : loadEditableLayer(headStem),
+    source.loadLayer(bodyStem),
+    headStem === undefined ? Promise.resolve(null) : source.loadLayer(headStem),
   ]);
   if (body === null) {
     mountMessage(
@@ -95,8 +85,7 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     );
     return;
   }
-  // The clips the game plays on this body: its own [bobseq] table or the one covering its frames.
-  const clips = buildGalleryClips([...bodySequences(ir, look.bodyBmd, body.atlas).values()], head?.atlas);
+  const clips = source.clipsOf(look, body, head);
   if (clips.length === 0) {
     mountMessage('Sprite editor', `No [bobseq] table covers ${look.bodyBmd}.`);
     return;
@@ -112,7 +101,7 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
   const view = new SpriteEditorView(app, 2);
   const indexPalette = indexViewPalette();
   let setup = defaultPaletteSetup(look.palette, look.female);
-  let composed = composePaletteSetup(book, look.palette, setup);
+  let composed = composePaletteSetup(paletteBook, look.palette, setup);
 
   let writes = Promise.resolve();
   const layers: EditableLayer[] = head === null ? [body] : [body, head];
@@ -162,11 +151,12 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     `${PANEL_STYLE};width:${PANEL_WIDTH_PX - 20}px;max-height:calc(100vh - 24px);overflow-y:auto`,
   );
   panel.append(el('div', 'font-weight:700;font-size:15px', 'Sprite editor'));
+  if (notice !== null) panel.append(el('div', 'margin-top:4px;opacity:0.75;white-space:pre-wrap', notice));
   const selectorBox = el('div', '');
   const showSelection = mountSelectors(
     selectorBox,
     {
-      tribes: tribes.map((t) => ({ value: String(t.id), label: `${t.id} ${t.label}` })),
+      tribes: source.tribes.map((t) => ({ value: String(t.id), label: `${t.id} ${t.label}` })),
       looks: looks.map((l) => ({ value: String(l.job), label: l.label })),
       heads: look.headBmds.map((h, i) => ({ value: String(i), label: h })),
       clips,
@@ -189,10 +179,10 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
   const showPalette = mountPaletteControls(
     paletteBox,
     {
-      bases: Object.keys(lane.data.bases),
+      bases: source.bases,
       players: PLAYER_COLOR_NAMES,
       random: look.palette.random,
-      armorTiers: lane.data.armorRecipes.length,
+      armorTiers: source.armorTiers,
     },
     setup,
     (next) => changeSetup(next, false),
@@ -598,6 +588,23 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+}
+
+/**
+ * The source the URL names; the served content falls back to the demo figure, with a notice saying
+ * why, when it carries no human looks.
+ */
+async function openSource(
+  params: URLSearchParams,
+): Promise<{ readonly source: EditorSource; readonly notice: string | null }> {
+  if (parseSourceKind(params) === 'synthetic')
+    return { source: syntheticEditorSource(), notice: 'demo figure (source=synthetic)' };
+  const served = servedEditorSource(await loadIr());
+  if (!('unavailable' in served)) return { source: served, notice: null };
+  return {
+    source: syntheticEditorSource(),
+    notice: `${served.unavailable} Showing the demo figure; run \`npm run build:content\` for the game's looks.`,
+  };
 }
 
 function wrap(value: number, length: number): number {

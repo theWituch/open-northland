@@ -80,6 +80,8 @@ keyed by atlas stem and frame. Nothing the game reads is written. Looks of sever
 atlas, and an edit then shows in each. `tribe=<id>&look=<job>&head=<n>&clip=<n>&dir=<block>&frame=<n>`
 select the frame (`tribe=2` is the Franks); the panel changes them, and tribe, look or head changes
 reload the page. A body without a `[bobseq]` table of its own plays the one the game gives it.
+`source=synthetic` opens the project's own demo figure and palettes instead, with no original material;
+it also opens when no human looks are served.
 
 | Input | Effect |
 | --- | --- |

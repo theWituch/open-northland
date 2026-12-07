@@ -1,7 +1,7 @@
 import type { CharacterPalette } from '@open-northland/render';
-import { FEMALE_JOBS } from '../../catalog/jobs.js';
-import type { ContentIr } from '../../content/ir/rows.js';
-import { lookFrom } from '../../content/settler-gfx/tribe-looks.js';
+import { FEMALE_JOBS } from '../../../catalog/jobs.js';
+import type { ContentIr } from '../../../content/ir/rows.js';
+import { lookFrom } from '../../../content/settler-gfx/tribe-looks.js';
 
 /** One editable human look: a `[jobbasegraphics]` record's body, heads and palettes. */
 export interface EditorLook {

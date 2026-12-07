@@ -1,4 +1,4 @@
-import { decodeAtlasFrames } from '@open-northland/data';
+import { type BobAtlasFrame, decodeAtlasFrames } from '@open-northland/data';
 import { EditablePageSource, indexAtlasFrames, lookupFrame, type SpriteAtlas } from '@open-northland/render';
 import { loadServedBobAtlas } from '../../content/bob-atlases.js';
 import { fetchImageData } from '../../content/net.js';
@@ -44,9 +44,31 @@ export async function loadEditableLayer(stem: string): Promise<EditableLayer | n
       `sprite editor: ${stem} sheet is ${image.width}x${image.height}, not its manifest's size`,
     );
   }
-  const pristineBytes = indexCoverageBytes(image);
+  return editableLayerFrom(stem, {
+    width: geometry.width,
+    height: geometry.height,
+    frames: decodeAtlasFrames(geometry),
+    bytes: indexCoverageBytes(image),
+  });
+}
+
+/** An indexed sheet as the editor reads it: its frames and {@link TEXEL_BYTES} a texel. */
+export interface IndexedSheet {
+  readonly width: number;
+  readonly height: number;
+  readonly frames: readonly BobAtlasFrame[];
+  readonly bytes: Uint8Array;
+}
+
+/** `sheet` as `stem`'s editable layer, with the edits kept for that stem applied. */
+export async function editableLayerFrom(stem: string, sheet: IndexedSheet): Promise<EditableLayer> {
+  const { width, height } = sheet;
+  if (sheet.bytes.length !== width * height * TEXEL_BYTES) {
+    throw new Error(`sprite editor: ${stem} holds ${sheet.bytes.length} bytes for ${width}x${height}`);
+  }
+  const pristineBytes = sheet.bytes;
   const workingBytes = pristineBytes.slice();
-  const atlas = indexAtlasFrames(geometry.width, geometry.height, decodeAtlasFrames(geometry));
+  const atlas = indexAtlasFrames(width, height, sheet.frames);
   const buffers = new Map<number, FrameBuffer>();
   const pristineBuffers = new Map<number, FrameBuffer>();
   const bufferOf = (cache: Map<number, FrameBuffer>, bytes: Uint8Array, bob: number): FrameBuffer | null => {
@@ -54,15 +76,15 @@ export async function loadEditableLayer(stem: string): Promise<EditableLayer | n
     if (held !== undefined) return held;
     const frame = lookupFrame(atlas, bob);
     if (frame === null) return null;
-    const buffer = new FrameBuffer(bytes, geometry.width, frame);
+    const buffer = new FrameBuffer(bytes, width, frame);
     cache.set(bob, buffer);
     return buffer;
   };
   const layer: EditableLayer = {
     stem,
     atlas,
-    working: new EditablePageSource(workingBytes, geometry.width, geometry.height),
-    pristine: new EditablePageSource(pristineBytes, geometry.width, geometry.height),
+    working: new EditablePageSource(workingBytes, width, height),
+    pristine: new EditablePageSource(pristineBytes, width, height),
     buffer: (bob) => bufferOf(buffers, workingBytes, bob),
     pristineBuffer: (bob) => bufferOf(pristineBuffers, pristineBytes, bob),
   };
@@ -77,7 +99,7 @@ export async function loadEditableLayer(stem: string): Promise<EditableLayer | n
       buffer.write(edit.bytes);
       buffer.takeDirty();
     } else {
-      // The served frame changed shape since the edit was made: it no longer applies.
+      // The frame changed shape since the edit was made: it no longer applies.
       dropped.push(edit.bob);
     }
   }
