@@ -46,7 +46,7 @@ const OUTLINE_SHADE = 3;
 const EYE_SHADE = 1;
 const WALK_BOUNCE: readonly number[] = [0, 1, 0, 1];
 const ARM_SWING: readonly number[] = [0, 1, 0, -1];
-const LEG_SWING: readonly number[] = [0, 2, 0, -2];
+const LEG_SWING: readonly number[] = [0, 3, 0, -3];
 const WAVE_RAISE: readonly number[] = [0, 3, 6, 9, 6, 3];
 
 interface Pose {
@@ -147,8 +147,8 @@ function paintBody(pose: Pose): PaintedFrame {
   } else {
     const swing = LEG_SWING[walk] ?? 0;
     for (const s of [-swing, swing]) {
-      p.box(cx - 2 + s, legTop, cx + 1 + s, bootTop - 1, DEMO_BAND.trousers);
-      p.box(cx - 2 + s + side, bootTop, cx + 1 + s + side, bottom, DEMO_BAND.boots);
+      p.box(cx - 1 + s, legTop, cx + 1 + s, bootTop - 1, DEMO_BAND.trousers);
+      p.box(cx - 1 + s + side, bootTop, cx + 1 + s + side, bottom, DEMO_BAND.boots);
     }
   }
   // Neck, torso and belt.

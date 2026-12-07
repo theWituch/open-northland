@@ -13,12 +13,17 @@ function getter(url) {
   };
 }
 
-export async function verifyPreview(url, expected) {
-  const get = getter(url);
-  const identity = await (await get('/__dev/checkout')).json();
+/** Check that `url` is served by `expected.checkout` at its current client build; content unchecked. */
+export async function verifyPreviewIdentity(url, expected) {
+  const identity = await (await getter(url)('/__dev/checkout')).json();
   assert.equal(identity.checkout, expected.checkout, 'Preview serves a different checkout');
   assert.equal(identity.clientBuild, expected.clientBuild, 'Preview has a stale client build; restart it');
-  await verifyContent(url, get);
+  return identity;
+}
+
+export async function verifyPreview(url, expected) {
+  const identity = await verifyPreviewIdentity(url, expected);
+  await verifyContent(url, getter(url));
   return identity;
 }
 

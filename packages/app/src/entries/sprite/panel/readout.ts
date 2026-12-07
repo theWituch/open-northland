@@ -28,6 +28,8 @@ export function mountReadout(parent: HTMLElement): {
 } {
   const hoverLine = el('div', 'margin-top:8px;white-space:pre-wrap');
   const statusLine = el('div', 'opacity:0.75;white-space:pre-wrap');
+  hoverLine.dataset.part = 'hover';
+  statusLine.dataset.part = 'status';
   parent.append(hoverLine, statusLine);
   let shownStatus = '';
   return {

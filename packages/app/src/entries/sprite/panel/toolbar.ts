@@ -51,6 +51,7 @@ export function mountToolbar(parent: HTMLElement, handlers: ToolbarHandlers): (s
   }));
   const toolRow = el('div', 'display:flex;flex-wrap:wrap;gap:4px;margin:3px 0');
   toolRow.append(...tools.map((t) => t.b));
+  toolRow.dataset.part = 'tool-row';
 
   const body = button('body', () => handlers.onTarget('body'));
   const head = button('head', () => handlers.onTarget('head'));
@@ -60,6 +61,7 @@ export function mountToolbar(parent: HTMLElement, handlers: ToolbarHandlers): (s
   swatches.width = BANDS * SWATCH_PX;
   swatches.height = SHADES * SWATCH_PX;
   swatches.title = 'band (column) and shade (row, dark at the top)';
+  swatches.dataset.part = 'swatches';
   swatches.addEventListener('click', (event) => {
     const band = Math.floor(event.offsetX / SWATCH_PX);
     const shade = Math.floor(event.offsetY / SWATCH_PX);
@@ -71,6 +73,7 @@ export function mountToolbar(parent: HTMLElement, handlers: ToolbarHandlers): (s
   const onion = button('onion', handlers.onOnion, 'onion skin of the neighbouring frames (O)');
   const unedited = button('unedited', handlers.onUnedited, 'show the served frame (U)');
   const actions = el('div', 'display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0');
+  actions.dataset.part = 'actions';
   actions.append(
     undo,
     redo,

@@ -3,7 +3,11 @@ import { cpus, loadavg, platform } from 'node:os';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { loadConfigFromFile } from 'vite';
-import { verifyBuildPreview, verifyPreview } from '../../packages/app/scripts/dev-verify.mjs';
+import {
+  verifyBuildPreview,
+  verifyPreview,
+  verifyPreviewIdentity,
+} from '../../packages/app/scripts/dev-verify.mjs';
 import { repoRoot } from '../content/dir.mjs';
 import { seedHarnessSettings } from './harness-settings.mjs';
 
@@ -181,12 +185,22 @@ async function checkoutDefines() {
   return loaded.config.define;
 }
 
-/** Check that `previewUrl` is served by this checkout's current client build over generated content. */
-export async function verifyDevServer(previewUrl) {
-  return verifyPreview(previewUrl, {
+/** What a preview of this checkout reports: its real path and current client build. */
+async function expectedPreview() {
+  return {
     checkout: await realpath(repoRoot),
     clientBuild: JSON.parse((await checkoutDefines()).__CLIENT_BUILD__),
-  });
+  };
+}
+
+/** Check that `previewUrl` is served by this checkout's current client build over generated content. */
+export async function verifyDevServer(previewUrl) {
+  return verifyPreview(previewUrl, await expectedPreview());
+}
+
+/** Check that `previewUrl` is served by this checkout's current client build, generated content or not. */
+export async function verifyDevServerIdentity(previewUrl) {
+  return verifyPreviewIdentity(previewUrl, await expectedPreview());
 }
 
 const SERVER_PROBE_TIMEOUT_MS = 5000;
