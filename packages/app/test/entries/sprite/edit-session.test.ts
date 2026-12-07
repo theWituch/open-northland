@@ -6,18 +6,28 @@ const PAGE_W = 6;
 const PAGE_H = 4;
 const RECT = { x: 1, y: 1, width: 3, height: 2 };
 const BOB = 7;
+const OTHER_BOB = 8;
+const OTHER_RECT = { x: 4, y: 0, width: 2, height: 1 };
 
-/** One stem whose frame `BOB` is a transparent 3x2 rectangle of a 6x4 page. */
+/** One stem whose frame `BOB` is a transparent 3x2 rectangle of a 6x4 page, `OTHER_BOB` a 2x1 one. */
 function layer(): LayerFrames & { readonly page: Uint8Array } {
   const page = new Uint8Array(PAGE_W * PAGE_H * TEXEL_BYTES);
   const pristine = page.slice();
-  const buffer = new FrameBuffer(page, PAGE_W, RECT);
-  const served = new FrameBuffer(pristine, PAGE_W, RECT);
+  const frames = new Map([
+    [BOB, { buffer: new FrameBuffer(page, PAGE_W, RECT), served: new FrameBuffer(pristine, PAGE_W, RECT) }],
+    [
+      OTHER_BOB,
+      {
+        buffer: new FrameBuffer(page, PAGE_W, OTHER_RECT),
+        served: new FrameBuffer(pristine, PAGE_W, OTHER_RECT),
+      },
+    ],
+  ]);
   return {
     stem: 'body.indexed',
     page,
-    buffer: (bob) => (bob === BOB ? buffer : null),
-    pristineBuffer: (bob) => (bob === BOB ? served : null),
+    buffer: (bob) => frames.get(bob)?.buffer ?? null,
+    pristineBuffer: (bob) => frames.get(bob)?.served ?? null,
   };
 }
 
@@ -81,5 +91,18 @@ describe('EditSession', () => {
     expect(l.buffer(BOB)?.coverage(2, 0)).toBe(0);
     session.undo();
     expect(l.buffer(BOB)?.coverage(2, 0)).toBe(255);
+  });
+
+  it('recolours a band across several frames as one undo step', () => {
+    const l = layer();
+    const session = new EditSession([l], () => {});
+    for (const bob of [BOB, OTHER_BOB]) {
+      session.beginStroke(l, bob, 0, 0, 'pencil', { band: 2, shade: 5 });
+      session.endStroke();
+    }
+    session.recolourBand(l, [BOB, OTHER_BOB], 2, 9);
+    expect([l.buffer(BOB)?.index(0, 0), l.buffer(OTHER_BOB)?.index(0, 0)]).toEqual([0x95, 0x95]);
+    session.undo();
+    expect([l.buffer(BOB)?.index(0, 0), l.buffer(OTHER_BOB)?.index(0, 0)]).toEqual([0x25, 0x25]);
   });
 });

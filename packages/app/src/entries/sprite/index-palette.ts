@@ -6,7 +6,7 @@
 
 export const BANDS = 16;
 export const SHADES = 16;
-const PALETTE_COLOURS = BANDS * SHADES;
+export const PALETTE_COLOURS = BANDS * SHADES;
 const RGB = 3;
 
 export const bandOf = (index: number): number => Math.floor(index / SHADES);

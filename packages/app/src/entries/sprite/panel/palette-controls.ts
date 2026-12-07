@@ -12,13 +12,16 @@ export interface PaletteChoices {
   readonly armorTiers: number;
 }
 
-/** The palette setup's selectors; every change hands the whole new setup to `onChange`. */
+/**
+ * The palette setup's selectors; every change hands the whole new setup to `onChange`. The returned
+ * function shows a setup changed elsewhere (the player and random keys).
+ */
 export function mountPaletteControls(
   parent: HTMLElement,
   choices: PaletteChoices,
   setup: PaletteSetup,
   onChange: (setup: PaletteSetup) => void,
-): void {
+): (setup: PaletteSetup) => void {
   let current = setup;
   const change = (next: Partial<PaletteSetup>): void => {
     current = { ...current, ...next };
@@ -49,6 +52,14 @@ export function mountPaletteControls(
     (a) => change({ armorTier: a === NONE ? null : Number(a) }),
   );
   parent.append(body.row, head.row, player.row, random.row, armor.row);
+  return (next) => {
+    current = next;
+    body.select.value = next.bodyBase;
+    head.select.value = next.headBase;
+    player.select.value = String(next.player);
+    random.select.value = next.random ?? NONE;
+    armor.select.value = next.armorTier === null ? NONE : String(next.armorTier);
+  };
 }
 
 function plain(value: string): SelectOption {
