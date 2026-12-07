@@ -82,15 +82,22 @@ describe('EditSession', () => {
     expect(session.history.canUndo).toBe(false);
   });
 
-  it('resets a frame to the served bytes as one undoable step', () => {
+  it('resets frames to the served bytes as one undoable step', () => {
     const l = layer();
     const session = new EditSession([l], () => {});
-    session.beginStroke(l, BOB, 2, 0, 'pencil', { band: 5, shade: 5 });
-    session.endStroke();
-    session.resetFrame(l, BOB);
-    expect(l.buffer(BOB)?.coverage(2, 0)).toBe(0);
+    for (const bob of [BOB, OTHER_BOB]) {
+      session.beginStroke(l, bob, 1, 0, 'pencil', { band: 5, shade: 5 });
+      session.endStroke();
+    }
+    session.resetFrames([
+      { layer: l, bob: BOB },
+      { layer: l, bob: OTHER_BOB },
+    ]);
+    expect(l.buffer(BOB)?.coverage(1, 0)).toBe(0);
+    expect(l.buffer(OTHER_BOB)?.coverage(1, 0)).toBe(0);
     session.undo();
-    expect(l.buffer(BOB)?.coverage(2, 0)).toBe(255);
+    expect(l.buffer(BOB)?.coverage(1, 0)).toBe(255);
+    expect(l.buffer(OTHER_BOB)?.coverage(1, 0)).toBe(255);
   });
 
   it('recolours a band across several frames as one undo step', () => {

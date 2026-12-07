@@ -64,7 +64,7 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
   // A look keyed by any of its jobs opens; an unknown one falls to the tribe's first look.
   const look = looks.find((l) => l.jobs.includes(urlSelection.look)) ?? looks[0];
   if (tribe === undefined || look === undefined) {
-    mountMessage('Sprite editor', 'No human [jobbasegraphics] look is served. Run `npm run build:content`.');
+    mountMessage('Sprite editor', 'No look to edit.');
     return;
   }
   // Held as consts so the panel's functions see them narrowed.
@@ -91,9 +91,13 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     return;
   }
   let selection = clampSelection(requested, headStems.length, clips);
-  // The URL names what opened, so a reload or a shared link returns to it.
+  /** The URL names what shows, the demo figure included, so a reload or a shared link returns to it. */
+  const writeUrl = (search: URLSearchParams, shown: SpriteSelection): void => {
+    writeSelection(search, shown);
+    if (source.kind === 'synthetic') search.set('source', 'synthetic');
+  };
   const openedSearch = new URLSearchParams(window.location.search);
-  writeSelection(openedSearch, selection);
+  writeUrl(openedSearch, selection);
   window.history.replaceState(null, '', `?${openedSearch.toString()}`);
 
   registerEditablePageUploader();
@@ -165,7 +169,7 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     {
       onReload: (next) => {
         const search = new URLSearchParams(window.location.search);
-        writeSelection(search, next);
+        writeUrl(search, next);
         session.endStroke();
         // The queued edits land before the page goes.
         void writes.then(() => {
@@ -213,8 +217,10 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
       edit(() => {
         const bobs = bobsAt();
         if (bobs === null) return;
-        session.resetFrame(body, bobs.body);
-        if (head !== null) session.resetFrame(head, bobs.head);
+        session.resetFrames([
+          { layer: body, bob: bobs.body },
+          ...(head === null ? [] : [{ layer: head, bob: bobs.head }]),
+        ]);
       }),
     onResetAll: resetAll,
   });
@@ -278,7 +284,7 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     selection = clampSelection(next, headStems.length, clips);
     showSelection(selection);
     const search = new URLSearchParams(window.location.search);
-    writeSelection(search, selection);
+    writeUrl(search, selection);
     window.history.replaceState(null, '', `?${search.toString()}`);
   }
 
@@ -296,7 +302,9 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
   /** Discard every kept edit of the loaded atlases. */
   function resetAll(): void {
     session.endStroke();
-    for (const layer of layers) for (const bob of layer.atlas.frames.keys()) session.resetFrame(layer, bob);
+    session.resetFrames(
+      layers.flatMap((layer) => [...layer.atlas.frames.keys()].map((bob) => ({ layer, bob }))),
+    );
     session.history.clear();
     refreshPanel();
   }
@@ -626,7 +634,7 @@ async function openSource(
   if (!('unavailable' in served)) return { source: served, notice: null };
   return {
     source: syntheticEditorSource(),
-    notice: `${served.unavailable} Showing the demo figure; run \`npm run build:content\` for the game's looks.`,
+    notice: `${served.unavailable} Showing the demo figure; run \`npm run build:content\` and open ?sprite for the game's looks.`,
   };
 }
 

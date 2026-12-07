@@ -52,9 +52,11 @@ The mouse wheel over the clip or facing list steps through it without opening it
 
 ## Share or return to a frame
 
-The address always names what you see:
-`?sprite&tribe=1&look=6&head=0&clip=0&dir=6&frame=2`. Reloading returns to the same frame, and the
-same link opens it on another machine with the same content. An index past the end of its list
-opens the last entry.
+The address always names what you see, such as
+`?sprite&tribe=1&look=6&head=0&clip=0&dir=6&frame=2` for the Viking civilian, or
+`?sprite&source=synthetic&tribe=1&look=1&head=0&clip=0&dir=6&frame=2` for the demo figure.
+Reloading returns to the same frame, and the same link opens it on another machine with the same
+content. An unknown tribe or look opens the first one; a head, clip, facing or frame past the end of
+its list opens the last one.
 
 **Next:** [Navigating the canvas](03-navigating-the-canvas.md)

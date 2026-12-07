@@ -27,7 +27,7 @@ reloads; the edits themselves stay.
 
 ## Reset
 
-- **reset frame** puts back the served body and head of the shown frame. Ctrl+Z undoes it.
+- **reset frame** puts back the served body and head of the shown frame. One Ctrl+Z undoes it.
 - **reset all** discards every kept edit of the atlases the page has loaded, every frame and clip of
   this body and head, and clears the history: it cannot be undone.
 
