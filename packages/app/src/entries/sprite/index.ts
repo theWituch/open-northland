@@ -219,13 +219,16 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     onResetAll: resetAll,
   });
   const readoutBox = el('div', '');
+  readoutBox.dataset.part = 'readout';
+  const help = el('div', 'margin-top:8px;opacity:0.6;white-space:pre-wrap;font-size:11px', SHORTCUT_HELP);
+  help.dataset.part = 'help';
   const readout = mountReadout(readoutBox);
   panel.append(
     section('Frame', selectorBox),
     section('Palette', paletteBox),
     section('Tools', toolBox),
     readoutBox,
-    el('div', 'margin-top:8px;opacity:0.6;white-space:pre-wrap;font-size:11px', SHORTCUT_HELP),
+    help,
   );
   document.body.append(panel);
 
@@ -588,6 +591,26 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  // Read-only, for the documentation screenshots to find the drawn frame on screen.
+  window.__spriteEditor = {
+    camera: () => camera,
+    frameBounds: () => {
+      const bounds = frameBounds(composeAt(0));
+      return bounds === null
+        ? null
+        : { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+    },
+  };
+}
+
+declare global {
+  interface Window {
+    __spriteEditor?: {
+      readonly camera: () => EditorCamera;
+      /** The shown frame's native rectangle from the feet anchor. */
+      readonly frameBounds: () => { x: number; y: number; width: number; height: number } | null;
+    };
+  }
 }
 
 /**

@@ -70,8 +70,10 @@ export function fillSelect(select: HTMLSelectElement, options: readonly SelectOp
   select.value = value;
 }
 
+/** `data-row` names the row by its label, for the documentation screenshots to find it. */
 export function labelledRow(label: string, ...controls: HTMLElement[]): HTMLElement {
   const row = el('div', ROW_STYLE);
+  row.dataset.row = label;
   row.append(el('span', LABEL_STYLE, label), ...controls);
   return row;
 }
@@ -90,8 +92,10 @@ export function setPressed(b: HTMLButtonElement, on: boolean): void {
   b.setAttribute('aria-pressed', String(on));
 }
 
+/** `data-part` names the section by its lower-cased title. */
 export function section(title: string, ...children: HTMLElement[]): HTMLElement {
   const box = el('div', SECTION_STYLE);
+  box.dataset.part = title.toLowerCase();
   box.append(el('div', 'font-weight:700;margin-bottom:4px', title), ...children);
   return box;
 }

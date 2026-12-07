@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { SHOT_NAMES, SHOTS_DIR } from './docs/sprite-editor/shots.mjs';
 import { isForbiddenGameFile, isReviewRequiredFile } from './game-asset-policy.mjs';
 
 const reviewedBinaryAssets = new Set([
@@ -187,6 +188,10 @@ for (const theme of ['iron', 'bone', 'amber', 'steel']) {
     }
   }
 }
+
+// The sprite editor guides' screenshots: captures of its synthetic demo figure and palettes, which the
+// project draws in code, so no original material; `npm run docs:sprite-shots` writes exactly these.
+for (const name of SHOT_NAMES) reviewedBinaryAssets.add(`${SHOTS_DIR}/${name}.webp`);
 
 // The largest art build input is a 14 MiB character clip; a bigger blob is a human-only source
 // and belongs in Git LFS, where its index entry is a pointer of a few hundred bytes.

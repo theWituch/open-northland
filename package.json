@@ -62,6 +62,7 @@
     "web:image": "docker buildx build --file deploy/web/Dockerfile --build-context app=packages/app/dist --build-context content=content --tag open-northland-web --load deploy/web",
     "dev": "node scripts/content/build-content.mjs --if-stale && npm run dev --workspace @open-northland/app --",
     "dev:ports": "scripts/dev/ports.sh",
+    "docs:sprite-shots": "node scripts/docs/sprite-editor/capture.mjs",
     "dev:verify": "npm run dev:verify --workspace @open-northland/app --",
     "dev:reset": "scripts/dev/reset.sh",
     "shot": "npm run shot --workspace @open-northland/app --",
@@ -79,6 +80,7 @@
     "esbuild": "^0.28.2",
     "jsdom": "^31.0.1",
     "playwright": "^1.65.1",
+    "sharp": "^0.35.5",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },

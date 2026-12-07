@@ -3,7 +3,7 @@ import { cpus, loadavg, platform } from 'node:os';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { loadConfigFromFile } from 'vite';
-import { verifyPreview } from '../../packages/app/scripts/dev-verify.mjs';
+import { verifyPreview, verifyPreviewIdentity } from '../../packages/app/scripts/dev-verify.mjs';
 import { repoRoot } from '../content/dir.mjs';
 import { seedHarnessSettings } from './harness-settings.mjs';
 
@@ -149,18 +149,28 @@ export function checkpointSession(save) {
   return { header, stateHash: stamp.stateHash, params };
 }
 
-/** Check that `previewUrl` is served by this checkout's current client build over generated content. */
-export async function verifyDevServer(previewUrl) {
+/** What a preview of this checkout reports: its real path and current client build. */
+async function expectedPreview() {
   const loaded = await loadConfigFromFile(
     { command: 'serve', mode: 'development' },
     undefined,
     resolve(repoRoot, 'packages/app'),
   );
   if (!loaded) throw new Error('Cannot load this checkout Vite config');
-  return verifyPreview(previewUrl, {
+  return {
     checkout: await realpath(repoRoot),
     clientBuild: JSON.parse(loaded.config.define.__CLIENT_BUILD__),
-  });
+  };
+}
+
+/** Check that `previewUrl` (a URL) is served by this checkout's current client build over generated content. */
+export async function verifyDevServer(previewUrl) {
+  return verifyPreview(previewUrl, await expectedPreview());
+}
+
+/** Check that `previewUrl` is served by this checkout's current client build, generated content or not. */
+export async function verifyDevServerIdentity(previewUrl) {
+  return verifyPreviewIdentity(previewUrl, await expectedPreview());
 }
 
 /** The camera that centres world-screen `point` at `scale`. */

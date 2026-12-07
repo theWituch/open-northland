@@ -4,20 +4,27 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfigFromFile } from 'vite';
 
-export async function verifyPreview(url, expected) {
-  async function get(path, type = 'application/json', method = 'GET') {
-    const response = await fetch(new URL(path, url), { method, signal: AbortSignal.timeout(5000) });
-    assert.ok(response.ok, `${path}: HTTP ${response.status}; prepare generated content before handoff`);
-    assert.ok(response.headers.get('content-type')?.startsWith(type), `${path}: expected ${type}`);
-    return response;
-  }
-  const identity = await (await get('/__dev/checkout')).json();
+async function get(url, path, type = 'application/json', method = 'GET') {
+  const response = await fetch(new URL(path, url), { method, signal: AbortSignal.timeout(5000) });
+  assert.ok(response.ok, `${path}: HTTP ${response.status}; prepare generated content before handoff`);
+  assert.ok(response.headers.get('content-type')?.startsWith(type), `${path}: expected ${type}`);
+  return response;
+}
+
+/** Check that `url` is served by `expected.checkout` at its current client build; content unchecked. */
+export async function verifyPreviewIdentity(url, expected) {
+  const identity = await (await get(url, '/__dev/checkout')).json();
   assert.equal(identity.checkout, expected.checkout, 'Preview serves a different checkout');
   assert.equal(identity.clientBuild, expected.clientBuild, 'Preview has a stale client build; restart it');
+  return identity;
+}
 
-  await get('/ir.json', 'application/json', 'HEAD');
-  const maps = await (await get('/maps-index.json')).json();
-  const bobs = await (await get('/bobs-index.json')).json();
+export async function verifyPreview(url, expected) {
+  const identity = await verifyPreviewIdentity(url, expected);
+
+  await get(url, '/ir.json', 'application/json', 'HEAD');
+  const maps = await (await get(url, '/maps-index.json')).json();
+  const bobs = await (await get(url, '/bobs-index.json')).json();
   assert.ok(Array.isArray(maps) && maps.length > 0, 'Generated maps index is empty');
   assert.ok(Array.isArray(bobs) && bobs.length > 0, 'Generated sprites index is empty');
   // The editor route wins over `map` and names its map in its own value; a bare `?editor` opens the
@@ -30,11 +37,12 @@ export async function verifyPreview(url, expected) {
   );
   const mapPath = `/maps/${encodeURIComponent(map)}`;
   for (const suffix of ['.terrain.json', '.meta.json'])
-    await get(`${mapPath}${suffix}`, 'application/json', 'HEAD');
-  await get('/bobs/atlases.json', 'application/json', 'HEAD');
+    await get(url, `${mapPath}${suffix}`, 'application/json', 'HEAD');
+  await get(url, '/bobs/atlases.json', 'application/json', 'HEAD');
   // A recoloured stem's sheet is a grey+alpha PNG, a graded-alpha sheet a PNG, any other a lossless WebP.
   const sheet = bobs[0].image;
   await get(
+    url,
     `/bobs/${encodeURIComponent(sheet)}`,
     sheet.endsWith('.png') ? 'image/png' : 'image/webp',
     'HEAD',
