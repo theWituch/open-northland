@@ -22,6 +22,7 @@ Other references:
 
 - [`API.md`](API.md): catalogue API, offline replay and map import flow
 - [`BROWSER-DEVELOPMENT.md`](BROWSER-DEVELOPMENT.md): browser entries and screenshots
+- [`guides/sprite-editor/`](guides/sprite-editor/README.md): step-by-step guides to the sprite editor
 - [`PERFORMANCE.md`](PERFORMANCE.md): profiling and benchmark commands
 - [`BUILDING.md`](BUILDING.md): builds, packaging and images
 - [`SCENES.md`](SCENES.md): acceptance scenes for tests and human review

@@ -74,6 +74,8 @@ Desktop gate controls are `ON_ORIGINAL_GAME_CHECK=1` and `ON_ORIGINAL_GAME_DIR=<
 
 ## Sprite editor
 
+Step-by-step guides with screenshots: [guides/sprite-editor](guides/sprite-editor/README.md).
+
 `?sprite` edits the indexed body and head frames of one human look, a tribe's `[jobbasegraphics]`
 record, in memory and keeps the edits in the browser's IndexedDB (`open-northland-sprite-edits`),
 keyed by atlas stem and frame. Nothing the game reads is written. Looks of several tribes can share an
