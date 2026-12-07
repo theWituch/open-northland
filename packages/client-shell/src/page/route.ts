@@ -4,6 +4,7 @@ export type RouteId =
   | 'shot'
   | 'scene'
   | 'anim'
+  | 'sprite'
   | 'icons'
   | 'sounds'
   | 'relay'

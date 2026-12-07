@@ -24,6 +24,7 @@ const PLACE_OF_ROUTE: Readonly<Record<RouteId, Exclude<UpdatePlace, 'editor'>>> 
   checkout: 'menu',
   shot: 'menu',
   anim: 'menu',
+  sprite: 'menu',
   icons: 'menu',
   sounds: 'menu',
   editor: 'menu',
