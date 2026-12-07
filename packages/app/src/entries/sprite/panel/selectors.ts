@@ -10,13 +10,14 @@ import { button, fillSelect, labelledRow, type SelectOption, selectRow } from '.
 const BLOCK_FACINGS: readonly string[] = ['SW', 'W', 'NW', 'NE', 'E', 'SE', 'S', 'N'];
 
 export interface SelectorChoices {
-  readonly characters: readonly SelectOption[];
+  readonly tribes: readonly SelectOption[];
+  readonly looks: readonly SelectOption[];
   readonly heads: readonly SelectOption[];
   readonly clips: readonly GalleryClip[];
 }
 
 /**
- * Character and head reload the page (they load other atlases); clip, facing and frame change live
+ * Tribe, look and head reload the page (they load other atlases); clip, facing and frame change live
  * through `onSelect`. The returned function shows a selection made elsewhere (the frame keys).
  */
 export function mountSelectors(
@@ -30,8 +31,13 @@ export function mountSelectors(
 ): (selection: SpriteSelection) => void {
   let current = selection;
   const clipOptions = choices.clips.map((c, i) => ({ value: String(i), label: c.label }));
-  const character = selectRow('character', choices.characters, current.char, (char) =>
-    handlers.onReload({ ...current, char, head: 0, clip: 0, frame: 0 }),
+  const reset = { head: 0, clip: 0, dir: 0, frame: 0 };
+  // Another tribe's looks are other jobs: no look matches, so its first one shows.
+  const tribe = selectRow('tribe', choices.tribes, String(current.tribe), (t) =>
+    handlers.onReload({ ...current, ...reset, tribe: Number(t), look: 0 }),
+  );
+  const look = selectRow('look', choices.looks, String(current.look), (l) =>
+    handlers.onReload({ ...current, ...reset, look: Number(l) }),
   );
   const head = selectRow('head', choices.heads, String(current.head), (h) =>
     handlers.onReload({ ...current, head: Number(h) }),
@@ -53,7 +59,7 @@ export function mountSelectors(
     frameLabel,
     button('▶', step(1), 'next frame (→)'),
   );
-  parent.append(character.row, head.row, clip.row, facing.row, frameRow);
+  parent.append(tribe.row, look.row, head.row, clip.row, facing.row, frameRow);
 
   const show = (next: SpriteSelection): void => {
     current = next;

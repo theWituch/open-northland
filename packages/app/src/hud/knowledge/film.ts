@@ -32,7 +32,7 @@ import {
   STORE_PILEUP_ATOMIC,
   TALK_ATOMIC,
 } from '../../catalog/atomics.js';
-import { JOB_BABY_FEMALE, JOB_CHILD_FEMALE, JOB_HEROINE_BOW, JOB_WOMAN } from '../../catalog/jobs.js';
+import { FEMALE_JOBS } from '../../catalog/jobs.js';
 import { animalBinding } from '../../content/animal-gfx/bindings.js';
 import { VIKING_TRIBE } from '../../content/building-gfx/index.js';
 import {
@@ -86,13 +86,6 @@ const FILM_PLAYER = PLAYER_COLOR_NAMES.indexOf('grey');
 const FILM_SEED = 1;
 /** The unloaded row of `[gfxwalkatomic]`. */
 const UNLOADED = 0;
-
-const FEMALE_JOBS: ReadonlySet<number> = new Set([
-  JOB_BABY_FEMALE,
-  JOB_CHILD_FEMALE,
-  JOB_WOMAN,
-  JOB_HEROINE_BOW,
-]);
 
 /** Records of daily life any worker plays: what is left of a job's records is its trade. */
 const NOT_TRADE_ACTIONS: ReadonlySet<number> = new Set([

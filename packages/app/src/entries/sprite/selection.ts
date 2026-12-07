@@ -1,12 +1,14 @@
 import type { GalleryClip } from '@open-northland/render';
 
 /**
- * What the sprite editor shows: a character, its head look, a clip, a facing and a frame of that
- * facing's strip. Kept in the URL, so a reload returns to the same frame.
+ * What the sprite editor shows: a tribe's look, its head, a clip, a facing and a frame of that facing's
+ * strip. Kept in the URL, so a reload returns to the same frame.
  */
 export interface SpriteSelection {
-  readonly char: string;
-  /** Index into the character's head looks. */
+  readonly tribe: number;
+  /** The look's first job, which keys it among the tribe's looks. */
+  readonly look: number;
+  /** Index into the look's heads. */
   readonly head: number;
   /** Index into the body's clips. */
   readonly clip: number;
@@ -16,9 +18,14 @@ export interface SpriteSelection {
   readonly frame: number;
 }
 
-export function parseSelection(params: URLSearchParams, defaultChar: string): SpriteSelection {
+/** The URL's selection; an absent tribe or look reads as `defaults`. */
+export function parseSelection(
+  params: URLSearchParams,
+  defaults: { readonly tribe: number; readonly look: number },
+): SpriteSelection {
   return {
-    char: params.get('char') ?? defaultChar,
+    tribe: params.has('tribe') ? nonNegative(params.get('tribe')) : defaults.tribe,
+    look: params.has('look') ? nonNegative(params.get('look')) : defaults.look,
     head: nonNegative(params.get('head')),
     clip: nonNegative(params.get('clip')),
     dir: nonNegative(params.get('dir')),
@@ -27,7 +34,8 @@ export function parseSelection(params: URLSearchParams, defaultChar: string): Sp
 }
 
 export function writeSelection(params: URLSearchParams, selection: SpriteSelection): void {
-  params.set('char', selection.char);
+  params.set('tribe', String(selection.tribe));
+  params.set('look', String(selection.look));
   params.set('head', String(selection.head));
   params.set('clip', String(selection.clip));
   params.set('dir', String(selection.dir));

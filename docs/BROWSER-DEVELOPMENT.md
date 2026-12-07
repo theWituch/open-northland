@@ -74,10 +74,12 @@ Desktop gate controls are `ON_ORIGINAL_GAME_CHECK=1` and `ON_ORIGINAL_GAME_DIR=<
 
 ## Sprite editor
 
-`?sprite` edits one viking character's indexed body and head frames in memory and keeps the edits
-in the browser's IndexedDB (`open-northland-sprite-edits`), keyed by atlas stem and frame. Nothing
-the game reads is written. `char=<id>&head=<n>&clip=<n>&dir=<block>&frame=<n>` select the frame; the
-panel changes them, and character or head changes reload the page.
+`?sprite` edits the indexed body and head frames of one human look, a tribe's `[jobbasegraphics]`
+record, in memory and keeps the edits in the browser's IndexedDB (`open-northland-sprite-edits`),
+keyed by atlas stem and frame. Nothing the game reads is written. Looks of several tribes can share an
+atlas, and an edit then shows in each. `tribe=<id>&look=<job>&head=<n>&clip=<n>&dir=<block>&frame=<n>`
+select the frame (`tribe=2` is the Franks); the panel changes them, and tribe, look or head changes
+reload the page. A body without a `[bobseq]` table of its own plays the one the game gives it.
 
 | Input | Effect |
 | --- | --- |
