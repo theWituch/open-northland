@@ -2,7 +2,8 @@
 
 **Area:** app, tooling, pipeline · **Focus:** sprite editor · **Priority:** P3
 **Needs user:** the output and source choices below, after trying the proof of concept
-**Blocked by:** [Proof of concept](01-poc.md)
+**Blocked by:** the user's verdict on the `?sprite` proof of concept
+([usage](../../BROWSER-DEVELOPMENT.md#sprite-editor)): is editing comfortable, and must frames grow?
 
 The proof of concept keeps edits in the browser. Using them in game needs a saved form and a way to
 apply it, and the output must stay outside the repository ([epic non-goals](README.md#non-goals)).

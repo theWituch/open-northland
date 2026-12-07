@@ -13,6 +13,7 @@ import {
   DEFAULT_CHARACTER_PALETTE,
   findCharacter,
   INDEXED_CHARACTER_PALETTE,
+  isFemaleCharacter,
   PLAYER_COLOR_COUNT,
   VIKING_CHARACTERS,
   type VikingCharacter,
@@ -153,8 +154,6 @@ async function renderCharacterGallery(canvas: HTMLCanvasElement, params: URLSear
   await startGallery(canvas, params, cells, { char, view }, lut);
 }
 
-/** The characters the gallery composes as women's palettes. */
-const FEMALE_CHARACTERS: ReadonlySet<string> = new Set(['woman', 'girl']);
 /** The one human every gallery cell shows: a fixed seed, so a reload rolls the same clothes. */
 const GALLERY_SEED = 1;
 
@@ -172,7 +171,7 @@ async function galleryPalette(char: VikingCharacter): Promise<GalleryPalette | u
     HumanPaletteLut.rowsFor(PLAYER_COLOR_COUNT),
   );
   const identity = createHumanPaletteIdentity(bodyCharacterPalette(ir, VIKING_TRIBE, char.bodyBmd));
-  identity.female = FEMALE_CHARACTERS.has(char.id);
+  identity.female = isFemaleCharacter(char);
   identity.seed = GALLERY_SEED;
   const rows = Array.from({ length: PLAYER_COLOR_COUNT }, (_, player) => {
     identity.player = player;

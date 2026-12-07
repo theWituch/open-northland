@@ -12,6 +12,7 @@
 | `?editor&new=<skirmish\|scenario>` | Map editor on a new unsaved map; `width` and `height` in cells, `ground` (one of the first screen's grounds) and `name` are optional |
 | `?relay=<ws url>&room=<id\|new>` | Relay session; see [Relay server](DEVELOPMENT.md#relay-server) |
 | `?anim` | Character animation gallery |
+| `?sprite` | Sprite editor: paints a human bob frame by palette band and shade; [controls](#sprite-editor) |
 | `?icons` | Sprite-frame gallery |
 | `?sounds` | Sound studio using the game's mixer |
 | `?shot` | Screenshot harness entry |
@@ -70,6 +71,30 @@ settlements do not count toward elimination. Omit `intro=off` to test briefings.
 Without `lang`, the browser language is used, falling back to English. Missing map translations use
 available source text. Project UI translations live in `packages/app/src/i18n/catalogs/`.
 Desktop gate controls are `ON_ORIGINAL_GAME_CHECK=1` and `ON_ORIGINAL_GAME_DIR=<folder>`.
+
+## Sprite editor
+
+`?sprite` edits one viking character's indexed body and head frames in memory and keeps the edits
+in the browser's IndexedDB (`open-northland-sprite-edits`), keyed by atlas stem and frame. Nothing
+the game reads is written. `char=<id>&head=<n>&clip=<n>&dir=<block>&frame=<n>` select the frame; the
+panel changes them, and character or head changes reload the page.
+
+| Input | Effect |
+| --- | --- |
+| Space tap (under 200 ms) | Toggle colour and index view (a hue per band, brightness by shade) |
+| Space hold | Play the clip from the edited frame; release returns to it |
+| Left drag | Paint with the current tool into the chosen layer (body or head) |
+| `B` `E` `R` `L` `D` `I` | Pencil, eraser, recolour band keeping shade, lighten, darken, pick |
+| Alt+click | Pick band, shade and layer under the pointer |
+| Shift+click with recolour | Move the clicked texel's whole band in the frame |
+| Middle drag, wheel | Pan, zoom |
+| ←/→, ↑/↓ | Previous/next frame, facing |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| `O`, `U` | Onion skin of the neighbouring frames, show the served frame |
+
+The palette section picks the body and head bases, player colour, one `gfxpaletterandom` recipe and
+an armor tier. "reset frame" and "reset all" discard the kept edits. Painting addresses only the
+frame's existing atlas rectangle.
 
 ## Graphics checks
 

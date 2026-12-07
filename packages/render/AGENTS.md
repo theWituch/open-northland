@@ -26,6 +26,7 @@ src under `test/data/` and `test/gpu/`; shared helpers live in `test/support/`.
 | `gpu/placement/`, `gpu/selection/`, `gpu/world-views/` | placement wash, ghost and its plot, construction-site plots, planned nodes; selection styles and rings; portrait insets and map views |
 | `gpu/blood/`, `gpu/frost/`, `gpu/building-damage/`, `gpu/demolition/` | blood stains; the frost coat, ice blocks and their shards; damage paint, rubble, fire, also on vehicles; collapse, dismantle and a ship's sinking |
 | `gpu/sway/`, `gpu/weather/`, `gpu/lighting/`, `gpu/ground-foot/`, `gpu/ground-waves/`, `gpu/gallery/` | cloth, vegetation and ship motion; weather; scene light; grounded feet; shore waves; animation gallery |
+| `gpu/sprite-editor/` | the sprite editor's view and the indexed pages it writes |
 
 A building's art is found by its look alone (`readBuildingLook`, `BuildingLookBinding.byLook`). A
 settler's art keys by the job he is played as (`playedJobOf`); a head-count keys by `PersonJobOf`.

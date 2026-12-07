@@ -10,6 +10,7 @@ export type RouteId =
   | 'shot'
   | 'scene'
   | 'anim'
+  | 'sprite'
   | 'icons'
   | 'sounds'
   | 'relay'
@@ -55,6 +56,11 @@ const ROUTES: readonly Route[] = [
     id: 'anim',
     matches: (params) => params.has('anim'),
     load: () => import('./entries/anim/index.js').then((m) => m.renderAnimationGallery),
+  },
+  {
+    id: 'sprite',
+    matches: (params) => params.has('sprite'),
+    load: () => import('./entries/sprite/index.js').then((m) => m.renderSpriteEditor),
   },
   {
     id: 'icons',

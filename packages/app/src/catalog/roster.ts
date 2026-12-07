@@ -144,6 +144,13 @@ export function findCharacter(id: string | null): VikingCharacter {
   return VIKING_CHARACTERS.find((c) => c.id === id) ?? DEFAULT_CHARACTER;
 }
 
+/** The characters whose palettes compose as women's (`woman_NN` player recipes). */
+const FEMALE_CHARACTERS: ReadonlySet<string> = new Set(['woman', 'girl']);
+
+export function isFemaleCharacter(character: VikingCharacter): boolean {
+  return FEMALE_CHARACTERS.has(character.id);
+}
+
 /** The served atlas stem for a roster body/head bmd, at the roster's own default palette. */
 export function characterStem(bmd: string, palette: string = DEFAULT_CHARACTER_PALETTE): string {
   return lookStem(bmd, palette);

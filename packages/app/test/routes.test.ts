@@ -20,6 +20,7 @@ describe('routeFor', () => {
     ['?shot', 'shot'],
     ['?scene=battle', 'scene'],
     ['?anim', 'anim'],
+    ['?sprite', 'sprite'],
     ['?icons', 'icons'],
     ['?sounds', 'sounds'],
     ['?map=alpha', 'map'],

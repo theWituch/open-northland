@@ -30,9 +30,9 @@ the result in the game's own palettes. This epic adds that editor.
 
 ## Order
 
-1. [Proof of concept](01-poc.md): selection, palette setup, both views, Space gesture and painting
-   in memory on the served atlas, with no pipeline or core changes. Its verdict decides whether the
-   rest goes ahead.
+1. Proof of concept: the `?sprite` entry ([usage](../../BROWSER-DEVELOPMENT.md#sprite-editor)) paints
+   frames in memory on the served atlas and keeps edits in IndexedDB. The user's verdict on it
+   decides whether the rest goes ahead.
 2. [Saving and applying edits](02-saving.md): output format, source and in-game application, chosen
    with the user after the proof of concept.
 3. [Round trip and checks](03-round-trip.md): indexed PNG import/export, multi-palette preview,

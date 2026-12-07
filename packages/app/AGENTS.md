@@ -279,7 +279,7 @@ world, then apply the recorded command log to the stored tick.
 
 Group code by user-facing concern, one feature folder each:
 
-- `entries/`: URL modes; a mode with parts is a folder (`anim/`, `scene/`, `sound/`, `main-menu/`);
+- `entries/`: URL modes; a mode with parts is a folder (`anim/`, `sprite/`, `scene/`, `sound/`, `main-menu/`);
 - `editor/`: the map editor, a folder per stage (`stages/<stage>/`) and per part (`shell/`,
   `view/`, `save/`, `library/`, `check/`, ...); parts several stages share sit beside them, never in
   a stage: `controls/`, `units/`, `marks/`, `tints/` (the vertex colour palette Podłoże and Obiekty
