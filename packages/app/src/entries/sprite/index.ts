@@ -1,4 +1,12 @@
+import { el, mountMessage, PANEL_STYLE } from '@open-northland/client-shell/overlay';
+import { VIKING_TRIBE } from '@open-northland/content/building-gfx/index';
+import { JOB_CIVILIST } from '@open-northland/content/catalog/jobs';
+import { INDEXED_CHARACTER_PALETTE } from '@open-northland/content/catalog/roster';
+import { bodySequences } from '@open-northland/content/ir/joins';
+import { loadIr } from '@open-northland/content/ir/load';
+import { humanPaletteBook } from '@open-northland/content/sprite-sheet/human-palettes';
 import { HumanPalettes, PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { diag } from '@open-northland/platform/log';
 import {
   createWindowPixiApp,
   type EditorViewMode,
@@ -6,14 +14,8 @@ import {
   registerEditablePageUploader,
   SpriteEditorView,
 } from '@open-northland/render';
-import { INDEXED_CHARACTER_PALETTE } from '@open-northland/content/catalog/roster';
-import { characterLabel, characterStems, findCharacter, headLabel, isFemaleCharacter, VIKING_CHARACTERS } from '../anim/characters.js';
-import { VIKING_TRIBE } from '@open-northland/content/building-gfx/index';
-import { loadBodyClips, loadIr } from '@open-northland/content/ir/load';
-import { bodyCharacterPalette, humanPaletteBook } from '@open-northland/content/sprite-sheet/human-palettes';
-import { diag } from '@open-northland/platform/log';
-import { el, mountMessage, PANEL_STYLE } from '@open-northland/client-shell/overlay';
 import { buildGalleryClips } from '../anim/cells.js';
+import { characterStem } from '../anim/characters.js';
 import { type EditorCamera, fitCamera, texelAt, zoomAt } from './camera.js';
 import { EditSession } from './edit-session.js';
 import { deleteFrameEdit, saveFrameEdit } from './edit-store.js';
@@ -21,6 +23,7 @@ import { type EditableLayer, loadEditableLayer } from './editable-layer.js';
 import { type BandShade, pick, type ToolId } from './frame/tools.js';
 import { composeFrame, type EditorLayers, layerOf, layerTexel, shownBobs, topTexel } from './frame-lookup.js';
 import { indexViewPalette } from './index-palette.js';
+import { editorTribes, tribeEditorLooks } from './looks.js';
 import { composePaletteSetup, defaultPaletteSetup, type PaletteSetup } from './palette-setup.js';
 import { section } from './panel/controls.js';
 import { mountPaletteControls } from './panel/palette-controls.js';
@@ -57,16 +60,26 @@ const HELP = [
 ].join('\n');
 
 export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLSearchParams): Promise<void> {
-  const char = findCharacter(params.get('char'));
-  const { bodyStem, headStems } = characterStems(char, INDEXED_CHARACTER_PALETTE);
-  const requested = { ...parseSelection(params, char.id), char: char.id };
-  const [ir, rows] = await Promise.all([loadIr(), loadBodyClips(char.imagelib)]);
+  const ir = await loadIr();
   const book = humanPaletteBook(ir);
   const lane = HumanPalettes.safeParse(ir?.humanPalettes);
   if (book === undefined || !lane.success) {
     mountMessage('Sprite editor', 'No human palette data is served. Run `npm run build:content`.');
     return;
   }
+  const tribes = editorTribes(ir);
+  const urlSelection = parseSelection(params, { tribe: VIKING_TRIBE, look: JOB_CIVILIST });
+  const tribe = tribes.find((t) => t.id === urlSelection.tribe) ?? tribes[0];
+  const looks = tribe === undefined ? [] : tribeEditorLooks(ir, tribe.id);
+  // A look keyed by any of its jobs opens; an unknown one falls to the tribe's first look.
+  const look = looks.find((l) => l.jobs.includes(urlSelection.look)) ?? looks[0];
+  if (tribe === undefined || look === undefined) {
+    mountMessage('Sprite editor', 'No human [jobbasegraphics] look is served. Run `npm run build:content`.');
+    return;
+  }
+  const requested = { ...urlSelection, tribe: tribe.id, look: look.job };
+  const bodyStem = characterStem(look.bodyBmd, INDEXED_CHARACTER_PALETTE);
+  const headStems = look.headBmds.map((h) => characterStem(h, INDEXED_CHARACTER_PALETTE));
   const headStem = headStems[Math.min(requested.head, Math.max(0, headStems.length - 1))];
   const [body, head] = await Promise.all([
     loadEditableLayer(bodyStem),
@@ -79,20 +92,24 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     );
     return;
   }
-  const clips = buildGalleryClips(rows, head?.atlas);
+  // The clips the game plays on this body: its own [bobseq] table or the one covering its frames.
+  const clips = buildGalleryClips([...bodySequences(ir, look.bodyBmd, body.atlas).values()], head?.atlas);
   if (clips.length === 0) {
-    mountMessage('Sprite editor', `${char.imagelib} has no [bobseq] rows.`);
+    mountMessage('Sprite editor', `No [bobseq] table covers ${look.bodyBmd}.`);
     return;
   }
   let selection = clampSelection(requested, headStems.length, clips);
+  // The URL names what opened, so a reload or a shared link returns to it.
+  const openedSearch = new URLSearchParams(window.location.search);
+  writeSelection(openedSearch, selection);
+  window.history.replaceState(null, '', `?${openedSearch.toString()}`);
 
   registerEditablePageUploader();
   const app = await createWindowPixiApp(canvas);
   const view = new SpriteEditorView(app, 2);
   const indexPalette = indexViewPalette();
-  const look = bodyCharacterPalette(ir, VIKING_TRIBE, char.bodyBmd);
-  let setup = defaultPaletteSetup(look, isFemaleCharacter(char));
-  let composed = composePaletteSetup(book, look, setup);
+  let setup = defaultPaletteSetup(look.palette, look.female);
+  let composed = composePaletteSetup(book, look.palette, setup);
   view.setPalettes(composed.body, composed.head, indexPalette);
 
   let writes = Promise.resolve();
@@ -138,8 +155,9 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
   const showSelection = mountSelectors(
     selectorBox,
     {
-      characters: VIKING_CHARACTERS.map((c) => ({ value: c.id, label: characterLabel(c) })),
-      heads: char.headBmds.map((h, i) => ({ value: String(i), label: headLabel(h) })),
+      tribes: tribes.map((t) => ({ value: String(t.id), label: `${t.id} ${t.label}` })),
+      looks: looks.map((l) => ({ value: String(l.job), label: l.label })),
+      heads: look.headBmds.map((h, i) => ({ value: String(i), label: h })),
       clips,
     },
     selection,
@@ -162,13 +180,13 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     {
       bases: Object.keys(lane.data.bases),
       players: PLAYER_COLOR_NAMES,
-      random: look.random,
+      random: look.palette.random,
       armorTiers: lane.data.armorRecipes.length,
     },
     setup,
     (next: PaletteSetup) => {
       setup = next;
-      composed = composePaletteSetup(book, look, setup);
+      composed = composePaletteSetup(book, look.palette, setup);
       view.setPalettes(composed.body, composed.head, indexPalette);
       refreshPanel();
     },

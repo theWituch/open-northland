@@ -1,9 +1,9 @@
-import { decodeAtlasFrames } from '@open-northland/data';
-import { EditablePageSource, indexAtlasFrames, lookupFrame, type SpriteAtlas } from '@open-northland/render';
 import { loadServedBobAtlas } from '@open-northland/content/bob-atlases';
 import { fetchImageData } from '@open-northland/content/net';
 import { atlasImagePath } from '@open-northland/content/url';
+import { decodeAtlasFrames } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
+import { EditablePageSource, indexAtlasFrames, lookupFrame, type SpriteAtlas } from '@open-northland/render';
 import { deleteFrameEdit, loadStemEdits } from './edit-store.js';
 import { FrameBuffer, TEXEL_BYTES } from './frame/buffer.js';
 

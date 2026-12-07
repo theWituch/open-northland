@@ -95,3 +95,11 @@ export const HOMELESS_JOBS: ReadonlySet<number> = new Set([
   ...Array.from({ length: JOB_ARCHER_LONG - JOB_SOLDIER_UNARMED + 1 }, (_, i) => JOB_SOLDIER_UNARMED + i),
   ...Array.from({ length: JOB_HEROINE_BOW - JOB_HERO_UNARMED + 1 }, (_, i) => JOB_HERO_UNARMED + i),
 ]);
+
+/** The jobs whose humans compose women's palettes (`woman_NN` player recipes). */
+export const FEMALE_JOBS: ReadonlySet<number> = new Set([
+  JOB_BABY_FEMALE,
+  JOB_CHILD_FEMALE,
+  JOB_WOMAN,
+  JOB_HEROINE_BOW,
+]);

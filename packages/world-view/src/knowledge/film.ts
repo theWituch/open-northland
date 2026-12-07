@@ -18,12 +18,7 @@ import {
   STORE_PILEUP_ATOMIC,
   TALK_ATOMIC,
 } from '@open-northland/content/catalog/atomics';
-import {
-  JOB_BABY_FEMALE,
-  JOB_CHILD_FEMALE,
-  JOB_HEROINE_BOW,
-  JOB_WOMAN,
-} from '@open-northland/content/catalog/jobs';
+import { FEMALE_JOBS } from '@open-northland/content/catalog/jobs';
 import { clipLookupChain, figureClips, gfxAtomicProgramsByAction } from '@open-northland/content/ir/joins';
 import type {
   BobSeqRow,
@@ -87,13 +82,6 @@ const FILM_PLAYER = PLAYER_COLOR_NAMES.indexOf('grey');
 const FILM_SEED = 1;
 /** The unloaded row of `[gfxwalkatomic]`. */
 const UNLOADED = 0;
-
-const FEMALE_JOBS: ReadonlySet<number> = new Set([
-  JOB_BABY_FEMALE,
-  JOB_CHILD_FEMALE,
-  JOB_WOMAN,
-  JOB_HEROINE_BOW,
-]);
 
 /** Records of daily life any worker plays: what is left of a job's records is its trade. */
 const NOT_TRADE_ACTIONS: ReadonlySet<number> = new Set([
