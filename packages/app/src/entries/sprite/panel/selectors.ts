@@ -33,14 +33,27 @@ export function mountSelectors(
   const clipOptions = choices.clips.map((c, i) => ({ value: String(i), label: c.label }));
   const reset = { head: 0, clip: 0, dir: 0, frame: 0 };
   // Another tribe's looks are other jobs: no look matches, so its first one shows.
-  const tribe = selectRow('tribe', choices.tribes, String(current.tribe), (t) =>
-    handlers.onReload({ ...current, ...reset, tribe: Number(t), look: 0 }),
+  const reloads = { wheel: false };
+  const tribe = selectRow(
+    'tribe',
+    choices.tribes,
+    String(current.tribe),
+    (t) => handlers.onReload({ ...current, ...reset, tribe: Number(t), look: 0 }),
+    reloads,
   );
-  const look = selectRow('look', choices.looks, String(current.look), (l) =>
-    handlers.onReload({ ...current, ...reset, look: Number(l) }),
+  const look = selectRow(
+    'look',
+    choices.looks,
+    String(current.look),
+    (l) => handlers.onReload({ ...current, ...reset, look: Number(l) }),
+    reloads,
   );
-  const head = selectRow('head', choices.heads, String(current.head), (h) =>
-    handlers.onReload({ ...current, head: Number(h) }),
+  const head = selectRow(
+    'head',
+    choices.heads,
+    String(current.head),
+    (h) => handlers.onReload({ ...current, head: Number(h) }),
+    reloads,
   );
   const clip = selectRow('clip', clipOptions, String(current.clip), (c) =>
     handlers.onSelect({ ...current, clip: Number(c), frame: 0 }),

@@ -22,17 +22,25 @@ export interface SelectOption {
   readonly label: string;
 }
 
-/** A labelled `<select>` row; `onChange` hears the chosen value, also when the wheel over it steps
- *  through the options. */
+/**
+ * A labelled `<select>` row; `onChange` hears the chosen value, also when the wheel over it steps
+ * through the options. `wheel: false` leaves a select whose change reloads the page to clicks.
+ */
 export function selectRow(
   label: string,
   options: readonly SelectOption[],
   value: string,
   onChange: (value: string) => void,
+  { wheel = true }: { readonly wheel?: boolean } = {},
 ): { readonly row: HTMLElement; readonly select: HTMLSelectElement } {
   const select = el('select', SELECT_STYLE);
   fillSelect(select, options, value);
   select.addEventListener('change', () => onChange(select.value));
+  if (wheel) stepOnWheel(select, onChange);
+  return { row: labelledRow(label, select), select };
+}
+
+function stepOnWheel(select: HTMLSelectElement, onChange: (value: string) => void): void {
   const steps = new WheelSteps();
   select.addEventListener(
     'wheel',
@@ -48,7 +56,6 @@ export function selectRow(
     },
     { passive: false },
   );
-  return { row: labelledRow(label, select), select };
 }
 
 export function fillSelect(select: HTMLSelectElement, options: readonly SelectOption[], value: string): void {

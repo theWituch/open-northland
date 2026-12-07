@@ -411,7 +411,7 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
         preview.begin('player', setup.player);
         run({ kind: 'player', step });
       } else if (event.shiftKey) {
-        const step = frameWheel.take(event, event.timeStamp);
+        const step = frameWheel.take(event, event.timeStamp, true);
         if (step === 0) return;
         preview.begin('frame', selection.frame);
         run({ kind: 'frame', step });
@@ -450,12 +450,12 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     event.preventDefault();
     run(action);
   });
+  // A release always lands, even in a text field focused while the key was down.
   window.addEventListener('keyup', (event) => {
-    if (isTextField(event.target)) return;
     for (const view of held) if (HELD_KEYS[view] === event.code) setHeld(view, false);
     endPreview(event.key);
     if (event.code !== 'Space') return;
-    event.preventDefault();
+    if (!isTextField(event.target)) event.preventDefault();
     applySpace(gesture.keyUp(performance.now()));
   });
   window.addEventListener('blur', () => {
@@ -562,7 +562,7 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     if (effect === 'toggle-view') {
       mode = mode === 'colour' ? 'index' : 'colour';
       refreshPanel();
-    } else if (effect === 'play-start') {
+    } else if (effect === 'play-start' && !looping) {
       playStartMs = performance.now();
     }
   }

@@ -106,7 +106,7 @@ reload the page. A body without a `[bobseq]` table of its own plays the one the 
 | Shift+`[`/Shift+`]` | Previous/next random recipe, (none) included |
 | Hold `C` | Grey every palette entry no player colour changes, so the team-coloured pixels stand out |
 | Hold `` ` `` | Show the served frame |
-| Wheel over a panel list | Step through its options |
+| Wheel over a panel list | Step through its options; tribe, look and head, which reload the page, take clicks only |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | `O`, `U` | Onion skin of the neighbouring frames, show the served frame |
 

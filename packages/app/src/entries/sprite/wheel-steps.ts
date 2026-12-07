@@ -20,9 +20,13 @@ export class WheelSteps {
   private pending = 0;
   private lastMs = Number.NEGATIVE_INFINITY;
 
-  take(event: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode'>, nowMs: number): number {
-    // Chrome on Windows turns Shift+wheel into a horizontal delta.
-    const raw = event.deltaY !== 0 ? event.deltaY : event.deltaX;
+  /** `horizontal` also reads a sideways delta, which Chrome on Windows turns a Shift+wheel into. */
+  take(
+    event: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode'>,
+    nowMs: number,
+    horizontal = false,
+  ): number {
+    const raw = event.deltaY !== 0 || !horizontal ? event.deltaY : event.deltaX;
     const px =
       event.deltaMode === DOM_DELTA_LINE
         ? raw * LINE_PX
