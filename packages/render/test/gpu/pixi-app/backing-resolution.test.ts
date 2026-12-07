@@ -1,7 +1,9 @@
+import { CanvasSource, Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
   AUTO_UPSCALE_RATIO,
   backingResolutionFor,
+  resizeWindowView,
   resolveBackingDensity,
   windowResolutionFor,
   worldUpscaleFor,
@@ -96,5 +98,28 @@ describe('resolveBackingDensity', () => {
     expect(resolveBackingDensity('auto', 1.25, 1.2, true)).toBe('xbr');
     expect(resolveBackingDensity('auto', 2, 1, false)).toBe('sharp');
     expect(resolveBackingDensity('auto', 1, 1.5, false)).toBe('sharp');
+  });
+});
+
+describe('resizeWindowView', () => {
+  it('follows a browser zoom that keeps the backing store pixel size', () => {
+    const canvas = { width: 1400, height: 900, style: { width: '1400px', height: '900px' } };
+    const source = new CanvasSource({
+      resource: canvas as unknown as HTMLCanvasElement,
+      width: 1400,
+      height: 900,
+      resolution: 1,
+      autoDensity: true,
+    });
+    const texture = new Texture({ source });
+    const renderer = {
+      view: { texture },
+      resize: (width: number, height: number, resolution?: number) =>
+        source.resize(width, height, resolution),
+    } as unknown as Parameters<typeof resizeWindowView>[0];
+    // Zooming out to 50% doubles the CSS size and halves the DPR: 2800 x 0.5 is still 1400 pixels.
+    resizeWindowView(renderer, 2800, 1800, 0.5);
+    expect([canvas.width, canvas.style.width, canvas.style.height]).toEqual([1400, '2800px', '1800px']);
+    expect([texture.frame.width, texture.frame.height]).toEqual([2800, 1800]);
   });
 });

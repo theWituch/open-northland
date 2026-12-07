@@ -1,4 +1,12 @@
-import { Application, Assets, ImageSource, type Texture, type TextureSource } from 'pixi.js';
+import {
+  Application,
+  Assets,
+  CanvasSource,
+  ImageSource,
+  type Renderer,
+  type Texture,
+  type TextureSource,
+} from 'pixi.js';
 import { type AtlasSheetLayout, markIndexedSource, markPixelArtSource } from '../pixel-art/registry.js';
 import { enableShaderExtensions } from '../shaders/program-source.js';
 import { keepAtlasPageResident, registerAtlasPageUploader } from '../textures/atlas-residency.js';
@@ -156,6 +164,28 @@ export function windowResolutionFor(
 }
 
 /**
+ * Resize the renderer's view to `width x height` CSS px at `resolution`. A browser zoom scales the CSS
+ * size and the DPR together, leaving the backing store's pixel size unchanged, and Pixi (8.23)
+ * then skips the resize: the canvas keeps its old CSS size and the screen and render target their old
+ * logical size, so the drawn scene no longer lines up with pointer coordinates. Announce that resize.
+ */
+export function resizeWindowView(
+  renderer: Pick<Renderer, 'resize' | 'view'>,
+  width: number,
+  height: number,
+  resolution: number,
+): void {
+  const source = renderer.view.texture.source;
+  const pixelWidth = source.pixelWidth;
+  const pixelHeight = source.pixelHeight;
+  renderer.resize(width, height, resolution);
+  if (source.pixelWidth !== pixelWidth || source.pixelHeight !== pixelHeight) return;
+  source.emit('resize', source);
+  if (source instanceof CanvasSource) source.resizeCanvas();
+  renderer.resize(width, height, resolution);
+}
+
+/**
  * Re-apply {@link backingResolutionFor} whenever the effective DPR changes (browser zoom, a move to a
  * differently scaled monitor). The matchMedia query only matches the current DPR, so each fire
  * re-subscribes at the new value; the resize listener backstops browsers without `resolution` queries,
@@ -168,7 +198,7 @@ function watchBackingResolution(app: Application, resolutionScale: number, densi
   const apply = (): void => {
     const next = windowResolutionFor(window.devicePixelRatio || 1, resolutionScale, density);
     if (next !== app.renderer.resolution) {
-      app.renderer.resize(window.innerWidth, window.innerHeight, next);
+      resizeWindowView(app.renderer, window.innerWidth, window.innerHeight, next);
     }
   };
   window.addEventListener('resize', apply, { signal: scope.signal });

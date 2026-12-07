@@ -1,10 +1,16 @@
 import { afterAll, afterEach, expect, it, vi } from 'vitest';
 
 const mocks = { resize: vi.fn(), destroys: [] as Array<{ destroy(): void }> };
+/** The view's backing store, which every resize here grows, as a DPR change does. */
+const viewSource = { pixelWidth: 0, pixelHeight: 0 };
 class FakeApplication {
   renderer = {
     resolution: 1,
-    resize: mocks.resize,
+    view: { texture: { source: viewSource } },
+    resize: (...args: unknown[]) => {
+      mocks.resize(...args);
+      viewSource.pixelWidth++;
+    },
     runners: { destroy: { add: (hook: { destroy(): void }) => mocks.destroys.push(hook) } },
     renderPipes: { renderGroup: { execute: () => undefined } },
   };
