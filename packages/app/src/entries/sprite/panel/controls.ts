@@ -1,4 +1,5 @@
 import { BUTTON_STYLE, el } from '../../../view/overlay.js';
+import { WheelSteps } from '../wheel-steps.js';
 
 /** Plain-DOM pieces the editor panel's sections share. */
 
@@ -21,7 +22,8 @@ export interface SelectOption {
   readonly label: string;
 }
 
-/** A labelled `<select>` row; `onChange` hears the chosen value. */
+/** A labelled `<select>` row; `onChange` hears the chosen value, also when the wheel over it steps
+ *  through the options. */
 export function selectRow(
   label: string,
   options: readonly SelectOption[],
@@ -31,6 +33,21 @@ export function selectRow(
   const select = el('select', SELECT_STYLE);
   fillSelect(select, options, value);
   select.addEventListener('change', () => onChange(select.value));
+  const steps = new WheelSteps();
+  select.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault();
+      const next = Math.min(
+        select.options.length - 1,
+        Math.max(0, select.selectedIndex + steps.take(event, event.timeStamp)),
+      );
+      if (next === select.selectedIndex || next < 0) return;
+      select.selectedIndex = next;
+      onChange(select.value);
+    },
+    { passive: false },
+  );
   return { row: labelledRow(label, select), select };
 }
 

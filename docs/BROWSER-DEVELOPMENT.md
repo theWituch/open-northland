@@ -85,14 +85,33 @@ reload the page. A body without a `[bobseq]` table of its own plays the one the 
 | --- | --- |
 | Space tap (under 200 ms) | Toggle colour and index view (a hue per band, brightness by shade) |
 | Space hold | Play the clip from the edited frame; release returns to it |
+| Enter | Loop playback until pressed again |
+| Shift+`,`, Shift+`.` | Slower, faster playback (0.25x to 4x) |
 | Left drag | Paint with the current tool into the chosen layer (body or head) |
 | `B` `E` `R` `L` `D` `I` | Pencil, eraser, recolour band keeping shade, lighten, darken, pick |
 | Alt+click | Pick band, shade and layer under the pointer |
+| `X`, `-`, `=` | Swap with the second brush, darker, lighter brush shade |
+| `T` | Paint into the body or the head |
 | Shift+click with recolour | Move the clicked texel's whole band in the frame |
-| Middle drag, wheel | Pan, zoom |
-| ←/→, ↑/↓ | Previous/next frame, facing |
+| Ctrl+Shift+click with recolour | Move that band in every frame and facing of the clip, one undo step |
+| Middle drag, wheel, `F` | Pan, zoom, fit the frame |
+| ←/→, `,`/`.` | Previous/next frame |
+| Shift+wheel | Preview the previous/next frame; releasing Shift returns to the edited one |
+| Home, End | First, last frame |
+| ↑/↓ | Next/previous facing |
+| `[`/`]` | Previous/next player colour |
+| Ctrl+wheel | Preview the previous/next player colour; releasing Ctrl returns to the chosen one |
+| Left click or Enter while previewing | Keep the previewed frame or colour (the click paints nothing) |
+| `0`–`9` | Player colour 0–9 |
+| Shift+`[`/Shift+`]` | Previous/next random recipe, (none) included |
+| Hold `C` | Grey every palette entry no player colour changes, so the team-coloured pixels stand out |
+| Hold `` ` `` | Show the served frame |
+| Wheel over a panel list | Step through its options |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | `O`, `U` | Onion skin of the neighbouring frames, show the served frame |
+
+Symbol and digit keys bind by their place on the keyboard, letters by the typed character. Ctrl+S
+does nothing: edits are kept as they land.
 
 The palette section picks the body and head bases, player colour, one `gfxpaletterandom` recipe and
 an armor tier. "reset frame" and "reset all" discard the kept edits. Painting addresses only the

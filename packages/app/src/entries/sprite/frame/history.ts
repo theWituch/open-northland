@@ -1,11 +1,14 @@
-/** One undoable change: a frame's bytes before and after it. */
-export interface HistoryEntry {
+/** A frame's bytes before and after a change. */
+export interface FrameChange {
   /** The atlas stem and frame the bytes belong to. */
   readonly stem: string;
   readonly bob: number;
   readonly before: Uint8Array;
   readonly after: Uint8Array;
 }
+
+/** One undoable change: every frame it wrote. */
+export type HistoryEntry = readonly FrameChange[];
 
 /** Undo steps kept; the oldest goes first. */
 const HISTORY_DEPTH = 200;

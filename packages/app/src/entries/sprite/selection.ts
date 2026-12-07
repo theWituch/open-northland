@@ -75,6 +75,20 @@ export function frameBobs(
   return { body: clip.start + offset, head: (clip.headStart ?? clip.start) + offset };
 }
 
+/** Every body and head bob of `clip`, all facings and frames. */
+export function clipBobs(clip: GalleryClip): { readonly body: number[]; readonly head: number[] } {
+  const body: number[] = [];
+  const head: number[] = [];
+  for (let dir = 0; dir < Math.max(1, clip.dirs); dir++) {
+    for (let frame = 0; frame < stripLength(clip); frame++) {
+      const bobs = frameBobs(clip, dir, frame);
+      body.push(bobs.body);
+      head.push(bobs.head);
+    }
+  }
+  return { body, head };
+}
+
 function nonNegative(raw: string | null): number {
   const n = raw === null ? Number.NaN : Number.parseInt(raw, 10);
   return Number.isInteger(n) && n >= 0 ? n : 0;

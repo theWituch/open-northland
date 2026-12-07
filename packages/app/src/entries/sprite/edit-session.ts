@@ -1,5 +1,5 @@
 import { type FrameBuffer, type PageRect, sameBytes } from './frame/buffer.js';
-import { EditHistory, type HistoryEntry } from './frame/history.js';
+import { EditHistory, type FrameChange, type HistoryEntry } from './frame/history.js';
 import { applyTool, type BandShade, lineTexels, recolourBand, type ToolId } from './frame/tools.js';
 
 /** The frames of one atlas stem: the copy being edited and the served one. */
@@ -87,13 +87,19 @@ export class EditSession {
     this.commit(stroke.layer, stroke.bob, stroke.buffer, stroke.before);
   }
 
-  /** Move every texel of band `from` in the frame to band `to`, as one undo step. */
-  recolourBand(layer: LayerFrames, bob: number, from: number, to: number): void {
-    const buffer = layer.buffer(bob);
-    if (buffer === null) return;
-    const before = buffer.read();
-    if (recolourBand(buffer, from, to)) this.noteWritten(buffer, layer.stem);
-    this.commit(layer, bob, buffer, before);
+  /** Move every texel of band `from` in each of `bobs` to band `to`, as one undo step. */
+  recolourBand(layer: LayerFrames, bobs: readonly number[], from: number, to: number): void {
+    this.endStroke();
+    const changes: FrameChange[] = [];
+    for (const bob of new Set(bobs)) {
+      const buffer = layer.buffer(bob);
+      if (buffer === null) continue;
+      const before = buffer.read();
+      if (!recolourBand(buffer, from, to)) continue;
+      this.noteWritten(buffer, layer.stem);
+      changes.push(this.persistChange(layer, bob, buffer, before));
+    }
+    if (changes.length > 0) this.history.push(changes);
   }
 
   /** Put the served frame back, as one undo step. */
@@ -144,22 +150,32 @@ export class EditSession {
   }
 
   private commit(layer: LayerFrames, bob: number, buffer: FrameBuffer, before: Uint8Array): void {
+    if (sameBytes(before, buffer.read())) return;
+    this.history.push([this.persistChange(layer, bob, buffer, before)]);
+  }
+
+  private persistChange(
+    layer: LayerFrames,
+    bob: number,
+    buffer: FrameBuffer,
+    before: Uint8Array,
+  ): FrameChange {
     const after = buffer.read();
-    if (sameBytes(before, after)) return;
-    this.history.push({ stem: layer.stem, bob, before, after });
     this.persistFrame(layer, bob, after);
+    return { stem: layer.stem, bob, before, after };
   }
 
   private restore(entry: HistoryEntry | null, side: 'before' | 'after'): void {
-    if (entry === null) return;
-    const { stem, bob } = entry;
-    const layer = this.byStem.get(stem);
-    const buffer = layer?.buffer(bob) ?? null;
-    if (layer === undefined || buffer === null) return;
-    const bytes = entry[side];
-    buffer.write(bytes);
-    this.noteWritten(buffer, stem);
-    this.persistFrame(layer, bob, bytes);
+    for (const change of entry ?? []) {
+      const { stem, bob } = change;
+      const layer = this.byStem.get(stem);
+      const buffer = layer?.buffer(bob) ?? null;
+      if (layer === undefined || buffer === null) continue;
+      const bytes = change[side];
+      buffer.write(bytes);
+      this.noteWritten(buffer, stem);
+      this.persistFrame(layer, bob, bytes);
+    }
   }
 
   private persistFrame(layer: LayerFrames, bob: number, bytes: Uint8Array): void {

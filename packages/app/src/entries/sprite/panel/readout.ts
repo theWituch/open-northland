@@ -14,7 +14,11 @@ export interface HoverTexel {
 export interface StatusState {
   readonly mode: 'colour' | 'index';
   readonly playing: boolean;
+  /** Playback speed, 1 the gallery's. */
+  readonly speed: number;
   readonly zoom: number;
+  /** A modifier-held wheel change shows and returns on release. */
+  readonly previewing: boolean;
 }
 
 /** The hover readout and status line; the returned functions update them. */
@@ -23,15 +27,17 @@ export function mountReadout(parent: HTMLElement): {
   readonly status: (state: StatusState) => void;
 } {
   const hoverLine = el('div', 'margin-top:8px;white-space:pre-wrap');
-  const statusLine = el('div', 'opacity:0.75');
+  const statusLine = el('div', 'opacity:0.75;white-space:pre-wrap');
   parent.append(hoverLine, statusLine);
   let shownStatus = '';
   return {
     hover: (texel) => {
       hoverLine.textContent = describeTexel(texel);
     },
-    status: ({ mode, playing, zoom }) => {
-      const text = `${mode} view · ${playing ? 'playing' : 'editing'} · ${zoom}x`;
+    status: ({ mode, playing, speed, zoom, previewing }) => {
+      const pace = speed === 1 ? '' : ` at ${speed}x`;
+      const keep = previewing ? '\npreview: click or Enter keeps it' : '';
+      const text = `${mode} view · ${playing ? 'playing' : 'editing'}${pace} · ${zoom}x zoom${keep}`;
       if (text === shownStatus) return;
       shownStatus = text;
       statusLine.textContent = text;
