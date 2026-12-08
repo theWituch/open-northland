@@ -1,9 +1,10 @@
 import { readCappedBody } from './body.js';
 
-/** The subset of `fetch` the API calls, so a test hands in its own. */
+/** The subset of `fetch` the API calls, so a test hands in its own. `manual` hands back a redirect
+ *  for the caller to vet. */
 export type Fetch = (
   url: string,
-  init?: { readonly signal?: AbortSignal; readonly redirect?: 'error' },
+  init?: { readonly signal?: AbortSignal; readonly redirect?: 'error' | 'manual' },
 ) => Promise<Response>;
 
 /** The largest page the upstream Strapi honours. */

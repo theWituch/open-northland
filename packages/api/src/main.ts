@@ -16,6 +16,7 @@ import { NewsFile } from './news/news-file.js';
 import { ReportEndpoint } from './reports/endpoint.js';
 import { type ApiServer, startApiServer } from './server.js';
 import { DataStore } from './store.js';
+import { isLiveCatalog } from './upstream/urls.js';
 
 let stopAll: () => Promise<void>;
 try {
@@ -66,7 +67,13 @@ try {
     }
   }
   const sync = new CatalogSync(
-    { fetch, upstream: config.upstream, store, log: logLine },
+    {
+      fetch,
+      upstream: config.upstream,
+      store,
+      log: logLine,
+      checkExternalLinks: isLiveCatalog(config.upstream),
+    },
     config.syncIntervalMs,
     (synced) => conversions.setCatalog(synced),
   );

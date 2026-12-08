@@ -14,6 +14,7 @@ import { titleKey } from './fold.js';
 /**
  * What a player can do with an entry:
  * - `external`: the file lives on another site; only its page opens, the player downloads it there;
+ * - `removed`: the other site said at the API's last check that the file is gone; nothing opens;
  * - `manual`: the server kept the file but could not unpack it; the player downloads it from our API
  *   and unpacks it by hand;
  * - `failed`: the server could not fetch or convert it and kept no file; only its reason shows;
@@ -28,6 +29,7 @@ import { titleKey } from './fold.js';
  */
 export type CatalogueStatus =
   | 'external'
+  | 'removed'
   | 'manual'
   | 'failed'
   | 'pending'
@@ -186,7 +188,8 @@ function serverStatus(
   irVersion: number,
   serverFormat: number | null,
 ): CatalogueStatus {
-  if (entry.file.kind === 'external') return 'external';
+  if (entry.file.kind === 'external')
+    return entry.file.availability?.state === 'missing' ? 'removed' : 'external';
   const conversion = entry.conversion;
   if (conversion === undefined || conversion.verdict === 'pending') return 'pending';
   if (conversion.verdict === 'failed') return entry.file.path === undefined ? 'failed' : 'manual';

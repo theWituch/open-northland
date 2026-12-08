@@ -135,7 +135,15 @@ export const itMapCatalogue = {
   empty: 'Il catalogo non contiene mappe.',
   noMatch: 'Nessuna mappa corrisponde alla ricerca e ai filtri.',
   panelEmpty: 'Nessuna mappa da mostrare',
+  /** Added after `status.external` when the API's last check of the page did not reach the file. */
+  linkCheck: {
+    blocked: 'Il sito ha bloccato il nostro controllo, quindi il file potrebbe esserci ancora.',
+    unreachable:
+      'Il sito non ha risposto al nostro ultimo controllo; se la pagina non si apre, riprova più tardi.',
+  },
   status: {
+    removed:
+      "Il sito che ospitava il file di questa mappa dice che il file non c'è più, quindi non si può scaricare. La pagina della mappa su culturesnation.pl può indicare un'altra fonte.",
     external: 'Questa mappa non si può scaricare nel gioco: il suo file è su un altro sito. Scaricala da lì.',
     manual: 'Il gioco non riesce a estrarre questo file ({message}). Scaricalo ed estrailo tu.',
     failed: 'Impossibile prepararla per il gioco',
@@ -151,6 +159,7 @@ export const itMapCatalogue = {
       "Il gioco include un'altra versione di questa mappa (o solo parte del pacchetto). Scarica la versione del catalogo per giocarla accanto a quella del gioco.",
   },
   badges: {
+    removed: 'File rimosso',
     external: 'Download manuale',
     manual: 'Download manuale',
     failed: 'Non riuscita',

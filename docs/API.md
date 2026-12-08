@@ -53,7 +53,15 @@ the app, or use `?api=http://127.0.0.1:8790` for one session. Electron uses the 
 3. Convert each eligible `archive` or `c2m` in a disposable Node worker, with the repository's
    translation overlays. External hosts stay as manual download links. A timeout or crash stops that
    worker; the queue continues with a fresh one.
-4. Publish conversion results after the batch. The catalogue ETag changes with its contents.
+4. In the same sync, check the page of each external file on hostuje.net, moddb.com,
+   drive.google.com and mediafire.com once, without retries, and only when the upstream is the live
+   catalogue (an offline mirror's sync reaches no other host). The entry's `file.availability` keeps
+   the state and its time: `missing` (404/410, a same-host redirect to one, or hostuje.net's „Nie
+   odnaleziono pliku” page), `blocked` (401/403/429, a Cloudflare challenge or a redirect off those
+   hosts), `unreachable` (no answer, a timeout or another status) or `reachable`. Only `missing`
+   says the file is gone; the game then offers no download link. Pages on other hosts are never
+   requested and carry no `availability`.
+5. Publish conversion results after the batch. The catalogue ETag changes with its contents.
 
 Conversions are `pending`, `ok` or `failed`. Failure reasons are `no-map`, `too-large`,
 `unsupported-archive`, `decode-failed` and `download-failed`; worker failures use `decode-failed`.

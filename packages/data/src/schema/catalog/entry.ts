@@ -16,6 +16,21 @@ const keptFile = {
   path: z.string().startsWith('/v1/maps/').optional(),
 };
 
+/** What the API's last look at an external file's page found:
+ * - `reachable`: the page answered; nothing proves it still offers the file;
+ * - `missing`: the host says the file is gone (HTTP 404/410, or its own "no such file" page);
+ * - `blocked`: the host refused the check (401/403/429, a bot challenge or a sign-in redirect),
+ *   which says nothing about the file;
+ * - `unreachable`: no answer, a timeout or a server error; worth trying again later. */
+export const CatalogLinkState = z.enum(['reachable', 'missing', 'blocked', 'unreachable']);
+export type CatalogLinkState = z.infer<typeof CatalogLinkState>;
+
+export const CatalogLinkCheck = z.strictObject({
+  state: CatalogLinkState,
+  checkedAt: z.iso.datetime(),
+});
+export type CatalogLinkCheck = z.infer<typeof CatalogLinkCheck>;
+
 /** Where a catalogue map's download lives. */
 export const CatalogFile = z.discriminatedUnion('kind', [
   /** An archive on the catalogue's own host, which the API fetches and unpacks. */
@@ -24,7 +39,12 @@ export const CatalogFile = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('c2m'), ...keptFile }),
   /** A page on another host. The URL is only a link for a person to open: nothing proves it leads
    *  straight to a file. */
-  z.strictObject({ kind: z.literal('external'), url: z.url() }),
+  z.strictObject({
+    kind: z.literal('external'),
+    url: z.url(),
+    /** The last check of `url`; absent on a host the API does not check. */
+    availability: CatalogLinkCheck.optional(),
+  }),
 ]);
 export type CatalogFile = z.infer<typeof CatalogFile>;
 

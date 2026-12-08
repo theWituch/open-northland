@@ -11,3 +11,9 @@ export function permittedDownloadUrl(url: URL, upstream: string): boolean {
   if (url.username !== '' || url.password !== '') return false;
   return CATALOG_ORIGINS.has(url.origin) || url.origin === new URL(upstream).origin;
 }
+
+/** Whether the upstream is the live catalogue rather than an offline mirror, whose sync must not
+ *  reach other hosts. */
+export function isLiveCatalog(upstream: string): boolean {
+  return CATALOG_ORIGINS.has(new URL(upstream).origin);
+}

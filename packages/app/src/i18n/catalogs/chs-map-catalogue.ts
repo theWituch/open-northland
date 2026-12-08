@@ -115,7 +115,14 @@ export const chsMapCatalogue = {
   empty: '地图库中没有地图。',
   noMatch: '没有符合搜索和筛选条件的地图。',
   panelEmpty: '没有可显示的地图',
+  /** Added after `status.external` when the API's last check of the page did not reach the file. */
+  linkCheck: {
+    blocked: '该网站阻止了我们的检查，文件可能仍然存在。',
+    unreachable: '该网站在上次检查时没有响应；如果页面打不开，请稍后再试。',
+  },
   status: {
+    removed:
+      '存放这张地图文件的网站表示文件已不存在，因此无法下载。culturesnation.pl 上的地图页面可能会提供其他来源。',
     external: '这张地图无法在游戏内下载：它的文件位于其他网站。请前往该网站下载。',
     manual: '游戏无法解压此文件（{message}）。请下载后自行解压。',
     failed: '无法为游戏准备此地图',
@@ -130,6 +137,7 @@ export const chsMapCatalogue = {
     inGameChanged: '游戏自带这张地图的另一个版本（或只带了地图包的一部分）。下载地图库版本即可同时游玩。',
   },
   badges: {
+    removed: '文件已删除',
     external: '手动下载',
     manual: '手动下载',
     failed: '失败',

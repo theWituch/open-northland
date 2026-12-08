@@ -23,8 +23,9 @@ campaign "DOLINA PEŁNA NIESPODZIANEK" (Drive) and the "PDP" campaign series (ho
   a host answering with an HTML page instead of an archive counts as a failed download.
 - The upstream mock serves the recorded pages and files so the offline run still covers them.
 
-Failure classification and user-facing availability are owned by
-[unavailable catalogue links](catalogue-unavailable-links.md).
+The sync already checks these hosts' pages and records `missing`, `blocked` or `unreachable` in
+`file.availability` (`packages/api/src/catalog/availability.ts`); a resolver starts from a
+`reachable` page and reuses that module's host list and redirect rules.
 
 Non-goals: hosts that need an account or a browser-only step, and any retry schedule that polls a
 host more often than the catalogue sync itself.

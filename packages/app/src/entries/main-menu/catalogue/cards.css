@@ -149,6 +149,7 @@
 }
 
 .catalogue-badge.is-failed,
+.catalogue-badge.is-removed,
 .catalogue-badge.is-gameTooOld {
   border-color: var(--wax-danger);
   color: var(--danger);

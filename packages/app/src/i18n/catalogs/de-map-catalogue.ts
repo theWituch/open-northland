@@ -117,7 +117,15 @@ export const deMapCatalogue = {
   empty: 'Der Katalog enthält keine Karten.',
   noMatch: 'Keine Karte passt zu Suche und Filtern.',
   panelEmpty: 'Keine Karte zum Anzeigen',
+  /** Added after `status.external` when the API's last check of the page did not reach the file. */
+  linkCheck: {
+    blocked: 'Die Website hat unsere Prüfung blockiert, die Datei kann also noch dort sein.',
+    unreachable:
+      'Die Website hat bei unserer letzten Prüfung nicht geantwortet; öffnet sich die Seite nicht, versuche es später erneut.',
+  },
   status: {
+    removed:
+      'Die Website mit der Datei dieser Karte meldet, dass die Datei entfernt wurde. Sie kann nicht heruntergeladen werden. Die Seite der Karte auf culturesnation.pl nennt vielleicht eine andere Quelle.',
     external:
       'Diese Karte lässt sich nicht im Spiel herunterladen: Die Datei liegt auf einer anderen Webseite. Lade sie dort herunter.',
     manual:
@@ -135,6 +143,7 @@ export const deMapCatalogue = {
       'Das Spiel hat eine andere Version dieser Karte (oder nur einen Teil des Pakets). Lade die Katalogversion herunter, um sie neben der eingebauten zu spielen.',
   },
   badges: {
+    removed: 'Datei entfernt',
     external: 'Manueller Download',
     manual: 'Manueller Download',
     failed: 'Fehler',

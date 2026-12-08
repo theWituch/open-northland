@@ -19,6 +19,7 @@ import {
   type CatalogConvertedMap,
   type CatalogEntry,
   type CatalogKind,
+  type CatalogLinkState,
   catalogBrowseEntry,
   EMPTY_NEWS_DOCUMENT,
   type MapsIndexEntry,
@@ -78,6 +79,8 @@ interface EntrySpec {
   /** How the server got on with the entry; `ok` by default. `failed` lost the download and kept no
    *  file, `manual` kept a file it could not unpack, `mapless` kept an archive that holds no map. */
   readonly state?: 'ok' | 'pending' | 'failed' | 'manual' | 'mapless' | 'external' | 'newer' | 'older';
+  /** What the server's last check of an `external` entry's page found; unchecked when absent. */
+  readonly link?: CatalogLinkState;
 }
 
 /** The failure each failed state reports. */
@@ -288,6 +291,34 @@ const SPECS: readonly EntrySpec[] = [
     languages: [],
     maps: [],
     state: 'external',
+  },
+  {
+    id: 'cn-usunieta',
+    title: 'Mapa usunięta z hostingu',
+    author: 'Mirek',
+    kind: 'single',
+    categoryLabel: CATEGORY.single,
+    likes: 2,
+    downloads: 0,
+    published: '2012-03-03',
+    languages: [],
+    maps: [],
+    state: 'external',
+    link: 'missing',
+  },
+  {
+    id: 'cn-za-blokada',
+    title: 'Mapa za blokadą hostingu',
+    author: 'Mirek',
+    kind: 'multi',
+    categoryLabel: CATEGORY.multi,
+    likes: 4,
+    downloads: 0,
+    published: '2014-04-04',
+    languages: [],
+    maps: [],
+    state: 'external',
+    link: 'blocked',
   },
   {
     id: 'cn-nowsza',
@@ -504,7 +535,13 @@ export function mockCatalogue(options: MockCatalogueOptions) {
       ...(hasPicture ? { thumbnail: `/v1/maps/${spec.id}/thumbnail` } : {}),
       file:
         state === 'external'
-          ? { kind: 'external', url: 'https://example.org/some-map' }
+          ? {
+              kind: 'external',
+              url: 'https://example.org/some-map',
+              ...(spec.link === undefined
+                ? {}
+                : { availability: { state: spec.link, checkedAt: iso(spec.published) } }),
+            }
           : {
               kind: 'archive',
               ...(spec.megabytes === undefined ? {} : { bytes: Math.round(spec.megabytes * BYTES_PER_MB) }),

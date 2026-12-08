@@ -2,6 +2,7 @@ import type { Catalog } from '@open-northland/data';
 import { errorMessage } from '../log.js';
 import type { DataStore } from '../store.js';
 import { type Fetch, fetchCatalogPages } from '../upstream/strapi.js';
+import { checkExternalLinks } from './availability.js';
 import { type NormalizedRecord, normalizeRecords } from './normalize.js';
 import { type Log, syncThumbnails } from './thumbnails.js';
 
@@ -10,6 +11,8 @@ export interface SyncOptions {
   readonly upstream: string;
   readonly store: DataStore;
   readonly log: Log;
+  /** Check each external file's page on its host; off for an offline mirror. */
+  readonly checkExternalLinks?: boolean;
   readonly signal?: AbortSignal;
 }
 
@@ -34,23 +37,27 @@ async function storedEntryCount(store: DataStore): Promise<number> {
   return Array.isArray(parsed) ? parsed.length : 0;
 }
 
-/** One sync: download every page, normalize, keep the raw pages, refresh thumbnails and replace
- *  `catalog.json`. Throws before touching the data dir when the upstream fails or lists no map while a
- *  non-empty catalogue is stored, so the last good catalogue stays. */
+/** One sync: download every page, normalize, check external pages, keep the raw pages, refresh
+ *  thumbnails and replace `catalog.json`. Throws before touching the data dir when the upstream fails
+ *  or lists no map while a non-empty catalogue is stored, so the last good catalogue stays. */
 export async function syncCatalog(
   options: SyncOptions,
   now: () => Date = () => new Date(),
 ): Promise<SyncedCatalog> {
   const { fetch, upstream, store, log, signal } = options;
   const pages = await fetchCatalogPages(fetch, upstream, signal);
-  const { records, skipped } = normalizeRecords(
+  const normalized = normalizeRecords(
     pages.flatMap(({ records: pageRecords }) => pageRecords),
     upstream,
   );
-  for (const { upstreamId, reason } of skipped) log('record skipped', { upstreamId, reason });
-  if (records.length === 0 && (await storedEntryCount(store)) > 0) {
+  for (const { upstreamId, reason } of normalized.skipped) log('record skipped', { upstreamId, reason });
+  if (normalized.records.length === 0 && (await storedEntryCount(store)) > 0) {
     throw new Error('upstream lists no map; the stored catalogue stays');
   }
+  const records =
+    options.checkExternalLinks === true
+      ? await checkExternalLinks(fetch, normalized.records, log, now, signal)
+      : normalized.records;
   signal?.throwIfAborted();
   await store.writeRawPages(pages);
   const catalog: Catalog = await syncThumbnails(fetch, store, records, log, signal);

@@ -108,6 +108,25 @@ describe('catalogue entries the player downloads by hand', () => {
     ]);
   });
 
+  it('offers no download for a file its host deleted, and keeps the link of a host that blocked the check', () => {
+    const removed = card('cn-usunieta');
+    expect(badgeOf(removed)?.textContent).toBe('Plik usunięty');
+    const removedPanel = detail('cn-usunieta');
+    expect(statusOf(removedPanel)).toBe(text().status.removed);
+    expect(links(removedPanel.querySelector('.catalogue-detail__actions') as HTMLElement)).toEqual([
+      { text: text().mapPage, href: pageOf('cn-usunieta') },
+    ]);
+
+    // A refused check is no evidence the file is gone: the entry stays a manual download.
+    expect(badgeOf(card('cn-za-blokada'))?.textContent).toBe('Ręczne pobieranie');
+    const blockedPanel = detail('cn-za-blokada');
+    expect(statusOf(blockedPanel)).toBe(`${text().status.external} ${text().linkCheck.blocked}`);
+    expect(links(blockedPanel.querySelector('.catalogue-detail__actions') as HTMLElement)).toEqual([
+      { text: text().openPage, href: 'https://example.org/some-map' },
+      { text: text().mapPage, href: pageOf('cn-za-blokada') },
+    ]);
+  });
+
   it('keeps a failed download without a kept file to its reason and its page', () => {
     expect(badgeOf(card('cn-zepsuta'))?.textContent).toBe(text().badges.failed);
     const actions = detail('cn-zepsuta').querySelector('.catalogue-detail__actions') as HTMLElement;

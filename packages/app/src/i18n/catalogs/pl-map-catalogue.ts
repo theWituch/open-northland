@@ -119,7 +119,15 @@ export const plMapCatalogue = {
   empty: 'Katalog nie zawiera żadnych map.',
   noMatch: 'Żadna mapa nie pasuje do wyszukiwania i filtrów.',
   panelEmpty: 'Brak map do pokazania',
+  /** Added after `status.external` when the API's last check of the page did not reach the file. */
+  linkCheck: {
+    blocked: 'Serwis zablokował nasze sprawdzenie, więc plik może tam nadal być.',
+    unreachable:
+      'Serwis nie odpowiedział przy ostatnim sprawdzeniu; jeśli strona się nie otworzy, spróbuj później.',
+  },
   status: {
+    removed:
+      'Strona, na której leżał plik tej mapy, podaje, że pliku już nie ma, więc nie da się go pobrać. Strona mapy na culturesnation.pl może wskazać inne źródło.',
     external: 'Tej mapy nie da się pobrać w grze: plik leży na innej stronie. Pobierz go stamtąd.',
     manual: 'Gra nie potrafi rozpakować tego pliku ({message}). Pobierz go i rozpakuj samodzielnie.',
     failed: 'Nie udało się przygotować dla gry',
@@ -135,6 +143,7 @@ export const plMapCatalogue = {
       'Gra ma inną wersję tej mapy (albo tylko część paczki). Pobierz wersję z katalogu, by grać w nią obok wbudowanej.',
   },
   badges: {
+    removed: 'Plik usunięty',
     external: 'Ręczne pobieranie',
     manual: 'Ręczne pobieranie',
     failed: 'Błąd',

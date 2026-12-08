@@ -1,26 +1,23 @@
-# Distinguish deleted catalogue files from blocked download hosts
+# Serve a verified replacement link for a catalogue file its host deleted
 
-**Area:** api, app · **Priority:** P2
+**Area:** api, data · **Priority:** P3
+**Blocked by:** [catalogue curation](../features/map-catalogue-curation.md)
 
-The catalogue audit could not download seven external entries. Hostuje pages for Leśne Wzgórza
-and Leśna Wojna reported that the file was absent. ModDB returned HTTP 403 with a challenge page for
-8-MY CUD - FINAŁOWA BITWA, Legenda Sześciu Synów v1.0, Bitwa o Cztery Wzgorza, Jezioro Mgieł
-and Miasto portowe Kalos. A blocked request is not evidence that the file has expired.
+The sync records each external file's last page check in `file.availability`
+(`packages/api/src/catalog/availability.ts`), and the game offers no download for a `missing` one.
+Hostuje.net answers „404 Nie odnaleziono pliku” for Leśne Wzgórza (`ke00nvoj5kougrppgkosp5bg`)
+and Leśna Wojna (`ujzzze1gvcdialvwcagzxv0a`), so they stay listed without a working link. The five
+moddb.com entries are `blocked` by a Cloudflare challenge, which says nothing about their files.
 
 ## Scope
 
-- Classify confirmed missing files, access/challenge blocks and transient failures separately;
-  preserve source URL and last checked outcome. Recheck current evidence before curating entries.
-- Give catalogue users a truthful availability message and a manual source link when useful.
-  Do not advertise a confirmed deleted file as a working download or deny an entry merely for 403.
-- Support a verified replacement link through the existing
-  [curation](../features/map-catalogue-curation.md) mechanism; do not invent mirrors or bypass host
-  access controls. Revalidate availability during normal sync without aggressive retry loops.
-- Coordinate with [external-host resolvers](external-file-hosts.md), which own successful download
-  extraction; this ticket owns failure classification and its user-facing state.
+- Once the curation selection by `source.documentId` exists, let it name a replacement file URL
+  for an entry with an owner-approved source basis. The replacement goes through the same page check
+  and, when the [external-host resolvers](external-file-hosts.md) handle its host, their download.
+- Do not invent mirrors, bypass a host's access control or treat a `blocked` page as `missing`.
 
 ## Verify
 
-Synthetic HTTP/page fixtures distinguish missing, challenge, temporary failure and recovered link.
-Check API-to-catalogue presentation and recheck all seven entries, reporting unresolved cases rather
-than claiming deleted upstream content has been restored.
+- A synthetic catalogue with a `missing` entry and a curated replacement serves the replacement URL
+  and its own check; removing the replacement restores the `missing` state on the next sync.
+- Recheck the two hostuje.net entries and report any still without a verified source.

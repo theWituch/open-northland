@@ -115,7 +115,14 @@ export const chtMapCatalogue = {
   empty: '地圖庫中沒有任何地圖。',
   noMatch: '沒有符合搜尋與篩選條件的地圖。',
   panelEmpty: '沒有可顯示的地圖',
+  /** Added after `status.external` when the API's last check of the page did not reach the file. */
+  linkCheck: {
+    blocked: '該網站阻擋了我們的檢查，檔案可能仍然存在。',
+    unreachable: '該網站在上次檢查時沒有回應；如果頁面打不開，請稍後再試。',
+  },
   status: {
+    removed:
+      '存放這張地圖檔案的網站表示檔案已不存在，因此無法下載。culturesnation.pl 上的地圖頁面可能會提供其他來源。',
     external: '這張地圖無法在遊戲內下載：它的檔案位於其他網站。請到該網站下載。',
     manual: '遊戲無法解壓縮這個檔案（{message}）。請下載後自行解壓縮。',
     failed: '無法為遊戲準備此地圖',
@@ -130,6 +137,7 @@ export const chtMapCatalogue = {
     inGameChanged: '遊戲附帶這張地圖的另一個版本（或只有地圖包的一部分）。下載地圖庫版本即可並存遊玩。',
   },
   badges: {
+    removed: '檔案已刪除',
     external: '手動下載',
     manual: '手動下載',
     failed: '失敗',

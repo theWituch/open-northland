@@ -117,7 +117,14 @@ export const enMapCatalogue = {
   empty: 'The catalogue lists no maps.',
   noMatch: 'No map matches the search and filters.',
   panelEmpty: 'No map to show',
+  /** Added after `status.external` when the API's last check of the page did not reach the file. */
+  linkCheck: {
+    blocked: 'Its host blocked our check, so the file may still be there.',
+    unreachable: 'Its host did not answer our last check; if the page does not open, try again later.',
+  },
   status: {
+    removed:
+      "The website hosting this map's file says the file is gone, so it cannot be downloaded. The map's culturesnation.pl page may name another source.",
     external: 'This map cannot download in the game: its file is on another website. Download it there.',
     manual: 'The game cannot unpack this file ({message}). Download it and unpack it yourself.',
     failed: 'Could not be prepared for the game',
@@ -133,6 +140,7 @@ export const enMapCatalogue = {
       'The game ships another version of this map (or only part of the pack). Download the catalogue version to play it alongside.',
   },
   badges: {
+    removed: 'File removed',
     external: 'Manual download',
     manual: 'Manual download',
     failed: 'Failed',

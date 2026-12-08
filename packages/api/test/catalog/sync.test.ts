@@ -170,6 +170,57 @@ describe('syncCatalog', () => {
     expect(synced.catalog[0]?.thumbnail).toBeUndefined();
     expect(await readdir(join(dir, 'thumbnails'))).toEqual([]);
   });
+
+  it("keeps each checked external page's last state, and an offline mirror's sync checks none", async () => {
+    const hostuje = 'https://hostuje.net/file.php?id=8ae96694f39006521477e2af1c7d025c';
+    const upstream = new FakeUpstream([
+      [
+        ...ACCEPTED_RECORDS.slice(0, 3),
+        strapiRecord({
+          id: 31,
+          documentId: 'hhhhhhhhhhhhhhhhhhhhhhhh',
+          title: 'Leśna Wojna',
+          category: 'Mapy Singleplayer',
+          fileUrl: hostuje,
+        }),
+      ],
+    ]);
+    let filePage = '<h1>404 Nie odnaleziono pliku</h1>';
+    const fetch: typeof upstream.fetch = async (url, init) =>
+      url === hostuje ? new Response(filePage) : upstream.fetch(url, init);
+    const linkStates = (catalog: Catalog) =>
+      catalog.flatMap(({ title, file }) =>
+        file.kind === 'external' ? [[title, file.availability?.state]] : [],
+      );
+    const at = (iso: string) => () => new Date(iso);
+
+    await syncCatalog({ fetch, upstream: UPSTREAM, store, log });
+    expect(upstream.requests).not.toContain(hostuje);
+
+    const first = await syncCatalog(
+      { fetch, upstream: UPSTREAM, store, log, checkExternalLinks: true },
+      at('2026-12-01T00:00:00Z'),
+    );
+    // The example.com page is on no checked host, so it is never requested.
+    expect(linkStates(first.catalog)).toEqual([
+      ['The Long Road', undefined],
+      ['Leśna Wojna', 'missing'],
+    ]);
+    expect(linkStates(await readCatalog())).toEqual(linkStates(first.catalog));
+    expect(upstream.requests.some((url) => url.includes('example.com'))).toBe(false);
+
+    filePage = '<h1>Pobieranie pliku LesnaWojna.rar</h1>';
+    const second = await syncCatalog(
+      { fetch, upstream: UPSTREAM, store, log, checkExternalLinks: true },
+      at('2026-12-02T00:00:00Z'),
+    );
+    const recovered = second.catalog.find((entry) => entry.title === 'Leśna Wojna')?.file;
+    expect(recovered).toEqual({
+      kind: 'external',
+      url: hostuje,
+      availability: { state: 'reachable', checkedAt: '2026-12-02T00:00:00.000Z' },
+    });
+  });
 });
 
 describe('CatalogSync', () => {

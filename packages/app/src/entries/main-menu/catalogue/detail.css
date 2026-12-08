@@ -263,6 +263,7 @@ ul.catalogue-desc__list > li::before {
 }
 
 .catalogue-detail__status.is-failed,
+.catalogue-detail__status.is-removed,
 .catalogue-detail__status.is-gameTooOld,
 .catalogue-detail__status.is-serverTooOld,
 .catalogue-detail__status.is-pending,

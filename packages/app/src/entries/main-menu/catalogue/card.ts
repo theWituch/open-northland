@@ -130,6 +130,7 @@ export function manualLink(
   className: string,
 ): HTMLAnchorElement | null {
   const { file } = row.entry;
+  if (row.status === 'removed') return null;
   if (file.kind === 'external')
     return pageLink(`${className} is-external`, messages().mapCatalogue.openPage, file.url);
   const href = row.status === 'manual' ? ctx.fileUrl(row.entry) : null;
@@ -213,6 +214,13 @@ export function statusLine(row: CatalogueRow): string | null {
       return formatMessage(text.status.manual, { message });
     case 'failed':
       return `${text.status.failed}. ${formatMessage(text.failedReason, { message })}`;
+    case 'external': {
+      const { file } = row.entry;
+      const state = file.kind === 'external' ? file.availability?.state : undefined;
+      return state === 'blocked' || state === 'unreachable'
+        ? `${text.status.external} ${text.linkCheck[state]}`
+        : text.status.external;
+    }
     default:
       return text.status[row.status];
   }
