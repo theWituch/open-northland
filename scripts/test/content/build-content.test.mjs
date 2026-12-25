@@ -447,6 +447,7 @@ test('--if-stale in a worktree clones the primary tree built from the same input
   // The swapping case runs last: it leaves a new tree at the primary's path.
   const cases = [
     ['a primary tree of other inputs', { ...stamp, irVersion: stamp.irVersion + 1 }, copyTree],
+    ['a primary tree with a local sprite library', { ...stamp, localSprites: ['ls_trees'] }, copyTree],
     ['a primary tree that cannot be copied', stamp, async () => false],
     ['a primary tree swapped in during the clone', stamp, copyWhileSwapped],
   ];

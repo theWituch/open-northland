@@ -183,6 +183,13 @@ and a worktree's own `content/` is the clone `npm run dev` or `npm run build` le
 sub-maps and maps that start one need the full `build:content`, which joins them. Both need the
 workspace built (`npx tsc --build`).
 
+`npm run sprites:convert -- <library>... --data-root <unpacked pack>` does the same for sprite
+libraries, such as ones just saved in the [sprite editor](guides/sprite-editor/README.md): it converts
+the named `.bmd` files into this checkout's own `content/`, and the next page load of a running game
+shows them. The pack's rules must be the ones the content was built from. The build stamp then lists
+the libraries under `localSprites`, so no worktree clones that content; `npm run build:content` brings
+the pinned pack back.
+
 ## Translation overlays
 
 `translations/<lang>/` holds text the data pack does not ship: imported fan translations and the

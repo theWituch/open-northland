@@ -58,6 +58,7 @@
     "missions:coverage": "tsc --build && node scripts/content/mission-coverage.mjs",
     "mission:script": "node scripts/content/mission-script.mjs",
     "map:convert": "node scripts/content/convert-map.mjs",
+    "sprites:convert": "node scripts/content/convert-sprites.mjs",
     "tickets:list": "node scripts/list-tickets.mjs",
     "desktop": "npm run build && npm run start --workspace @open-northland/desktop",
     "desktop:dist": "npm run build && npm run dist --workspace @open-northland/desktop",

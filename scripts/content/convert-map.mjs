@@ -14,10 +14,11 @@
 //                checkout, else of the primary checkout).
 // Needs the workspace built (npx tsc --build).
 import { existsSync, readFileSync } from 'node:fs';
-import { readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, relative } from 'node:path';
 import { readDataPack } from '../data-pack.mjs';
-import { contentDir, primaryCheckoutRoot, repoRoot } from './dir.mjs';
+import { repoRoot } from './dir.mjs';
+import { ownContentDir, unpackedDataRoot } from './own-content.mjs';
 
 let pipeline;
 let mapImport;
@@ -59,40 +60,6 @@ const MAPS_DIR = 'maps';
 const TEXTURES_DIR = 'textures';
 const MAPS_INDEX_FILE = 'maps-index.json';
 
-/** The content directory this run writes: it must really live inside this checkout. */
-async function ownContentDir() {
-  const requested = resolve(repoRoot, flag('--content') ?? contentDir());
-  if (!existsSync(join(requested, 'ir.json')) || !existsSync(join(requested, MAPS_INDEX_FILE))) {
-    throw new Error(`${requested} holds no generated content (ir.json, ${MAPS_INDEX_FILE})`);
-  }
-  const real = await realpath(requested);
-  const checkout = await realpath(repoRoot);
-  if (real !== checkout && !real.startsWith(checkout + sep)) {
-    throw new Error(
-      `${requested} resolves to ${real}, outside this checkout. A worktree writes its own copy: ` +
-        `rm -f content && cp -R "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/content" content`,
-    );
-  }
-  return real;
-}
-
-async function dataRoot() {
-  const explicit = flag('--data-root');
-  const candidates =
-    explicit === undefined
-      ? [
-          join(repoRoot, '.cache', 'data', 'unpacked'),
-          join(primaryCheckoutRoot(), '.cache', 'data', 'unpacked'),
-        ]
-      : [resolve(repoRoot, explicit)];
-  const root = candidates.find((dir) => existsSync(join(dir, 'manifest.json')));
-  if (root === undefined) {
-    throw new Error(`no unpacked data pack at ${candidates.join(' or ')}; run npm run build:content once`);
-  }
-  await readDataPack(root);
-  return root;
-}
-
 /** The folder of the base map converting to `mapId`, as a root-relative path, with its map files. */
 function mapFolder(found) {
   const mapDats = found.filter(({ rel }) => rel.toLowerCase().endsWith(`/${mapImport.MAP_DAT_FILE}`));
@@ -110,8 +77,9 @@ function mapFolder(found) {
   return { folder, files: found.filter(({ rel }) => rel.startsWith(`${folder}/`)) };
 }
 
-const content = await ownContentDir();
-const pack = await dataRoot();
+const content = await ownContentDir(flag('--content'), ['ir.json', MAPS_INDEX_FILE]);
+const pack = unpackedDataRoot(flag('--data-root'));
+await readDataPack(pack);
 const base = join(pack, 'base');
 const overlays = await translations.loadTranslationOverlays();
 const roots = { data: base, overlays };

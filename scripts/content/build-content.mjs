@@ -35,8 +35,8 @@ const CONTENT_STAGING_PREFIX = 'content-';
  *  within minutes, and a build that stops between steps never runs its cleanup. */
 const STALE_STAGING_MS = 60 * 60 * 1000;
 /** Records which archive, IR version, map format and map document indent a content tree was converted
- *  from; `--if-stale` compares it. */
-const BUILD_STAMP_NAME = 'build-stamp.json';
+ *  from; `--if-stale` compares it. `sprites:convert` adds `localSprites`, the libraries it replaced. */
+export const BUILD_STAMP_NAME = 'build-stamp.json';
 // Read from source: the pipeline compiles packages/data itself, so dist/ may not exist yet.
 const IR_VERSION_SOURCE = resolve(repoRoot, 'packages/data/src/schema/content/ir-version.ts');
 const MAP_FORMAT_VERSION_SOURCE = resolve(repoRoot, 'packages/map-format/src/version.ts');
@@ -383,6 +383,11 @@ export async function buildContent(zip, log, stamp, { outDir, dataRootOptions, c
 /** Clone the primary checkout's content tree when its stamp matches this checkout's inputs. */
 async function clonePrimaryContent(primaryOutDir, outDir, stamp, log, clone) {
   if (!(await contentIsCurrent(primaryOutDir, stamp))) return false;
+  const { localSprites } = JSON.parse(await readFile(join(primaryOutDir, BUILD_STAMP_NAME), 'utf8'));
+  if (localSprites !== undefined) {
+    log(`${primaryOutDir} is not cloned: it shows local versions of ${localSprites.join(', ')}`);
+    return false;
+  }
   let made = false;
   const replaced = await replaceContent(outDir, async (staging) => {
     await rm(staging, { recursive: true, force: true });
