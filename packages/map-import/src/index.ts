@@ -31,7 +31,6 @@ export { excludeStringTableCopies, findMapFolders, mapIdFromPath } from './folde
 export { HYPERTEXT_GRAPHICS_DIR, isMapTextFile, MAP_CIF_FILE, MAP_DAT_FILE } from './layout.js';
 export { LEGACY_SPELLINGS } from './legacy-spellings.js';
 export { DEFAULT_IMPORT_LIMITS, type ImportLimits, NO_IMPORT_LIMITS } from './limits.js';
-export type { MapStringTables } from './meta.js';
 export {
   type MapLanguageText,
   type MapOverlayOutcome,
@@ -60,5 +59,4 @@ export {
 } from './sub-maps.js';
 export { type ConversionTables, conversionTables } from './tables.js';
 export { type MapDatTerrainFile, mapDatToTerrain } from './terrain/index.js';
-export { applyMapObjectEdits, sameMapObject } from './terrain/object-edits.js';
 export { isMapTreePath, type MapTree, treeFromFolder } from './tree.js';

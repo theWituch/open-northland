@@ -246,7 +246,7 @@ describe('gui stage', () => {
     expect(rus.jobsPlural).toEqual({ 9: 'ЖЖ' });
   });
 
-  it('trims game-object names and collapses their runs of spaces before corrections read them', async () => {
+  it('trims game-object names and collapses their runs of spaces', async () => {
     await writeGame(
       join('Data', 'text', 'eng', 'strings', 'gameobjects', 'goods.cif'),
       buildStringCif([

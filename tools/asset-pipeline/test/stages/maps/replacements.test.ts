@@ -20,7 +20,6 @@ import { CORPUS_GROUNDS, CORPUS_ROWS } from '../../../../../packages/map-format/
 import { TABLES } from '../../../../../packages/map-import/test/support/maps.js';
 import { DATA_MAP_REPLACEMENTS_DIR } from '../../../src/roots.js';
 import {
-  assertReplacedOriginalsUncorrected,
   type MapReplacement,
   readMapReplacements,
   replaceShippedMaps,
@@ -221,48 +220,5 @@ describe('map replacements', () => {
     ).toThrow(
       /gone\.zip: replaces map gone, which the pack does not ship\n.*joined_cave\.zip: replaces map joined_cave, which ships joined into another map as a sub-map/,
     );
-  });
-});
-
-describe('assertReplacedOriginalsUncorrected', () => {
-  const replaced = [{ replaces: MAP_ID }];
-  const title = { pol: 'Najazd na fiord' };
-  const converted = [
-    { id: MAP_ID, folder: 'maps/community/Fjord_Raid', documents: { meta: { title } } },
-    { id: `${MAP_ID}_sub`, folder: 'maps/community/fjord_raid_sub', documents: { meta: { title } } },
-    { id: 'other', folder: 'maps/community/other', documents: { meta: { title } } },
-  ];
-  const briefing = (folder: string, lang: string) => `${folder}/text/${lang}/briefings/briefings.txt`;
-  const titleFix = { scope: MAP_ID, lang: 'pol', id: 99, to: title.pol };
-
-  it("names each fix of a replaced map's text and terrain, its joined sub-maps' included", () => {
-    const joined = new Map([[`${MAP_ID}_sub`, { mapId: MAP_ID }]]);
-    expect(() =>
-      assertReplacedOriginalsUncorrected(replaced, converted, joined, {
-        corrections: [
-          { id: 'raid-pol', file: briefing('maps/community/fjord_raid', 'pol') },
-          { id: 'raid-sub-eng', file: briefing('maps/community/fjord_raid_sub', 'eng') },
-          { id: 'raid-mine', file: 'maps/community/fjord_raid/map.dat', format: 'mapdat' },
-          { id: 'raid-script', file: 'maps/community/fjord_raid/map.cif', format: 'cif' },
-          { id: 'other-pol', file: briefing('maps/community/other', 'pol') },
-        ],
-        mapStrings: [
-          titleFix,
-          { scope: MAP_ID, lang: 'pol', id: 0, to: 'Spal fiord!' },
-          { ...titleFix, scope: 'other', id: 0, to: 'x' },
-        ],
-      }),
-    ).toThrow(
-      /delete them: correction raid-pol, correction raid-sub-eng, correction raid-mine, map string correction fjord_raid pol 0$/,
-    );
-  });
-
-  it('passes the title fixes of a replaced map and the fixes of maps that ship as converted', () => {
-    expect(() =>
-      assertReplacedOriginalsUncorrected(replaced, converted, new Map(), {
-        corrections: [{ id: 'raid-sub-eng', file: briefing('maps/community/fjord_raid_sub', 'eng') }],
-        mapStrings: [titleFix],
-      }),
-    ).not.toThrow();
   });
 });

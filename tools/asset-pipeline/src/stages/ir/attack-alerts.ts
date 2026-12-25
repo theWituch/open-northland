@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import {
   type AnimalType,
   ATTACK_FRONTS,
@@ -11,7 +12,6 @@ import { errorMessage } from '../../errors.js';
 import {
   collectSourceFiles,
   DATA_ATTACK_ALERTS_DIR,
-  readSourceFile,
   resolveSourceFile,
   type SourceRoots,
 } from '../../roots.js';
@@ -35,7 +35,7 @@ export async function addAttackAlerts(
 ): Promise<SoundBank> {
   const path = await resolveSourceFile(roots, ATTACK_ALERTS_FILE);
   if (path === undefined) return bank;
-  const text = new TextDecoder().decode(await readSourceFile(roots, path));
+  const text = new TextDecoder().decode(await readFile(path));
   let json: unknown;
   try {
     json = JSON.parse(text);

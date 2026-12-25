@@ -27,7 +27,7 @@ Seven records, ids 1..6 (0 is "none"). `logicdefines.inc` names them `CART_HAND 
 | `logiccommander n` | The trade the `SetVehicle` result spawns as captain ; nothing else reads it. Carts 1 and 2: 25 (trader); ships: 24 (carrier); catapult: 31 (soldier); the ox-less cart (6) authors none. The commander seat itself goes to the first attached human with an allowed job. IR: `VehicleType.commanderJob`. |
 | `passengervector a b` | Door geometry: direction offset `a` from the facing, distance `b`. `b` is also the ring radius searched around a dock click (ships: 2 4). |
 | `stockvector` | Parsed, no logic reader found (*open*; probably a render-side cargo point). |
-| `vehicleslots` | Carried-vehicle slots: small ship 1, big ship 0. |
+| `vehicleslots` | Carried-vehicle slots: small ship 1, big ship 0 in the original. The data pack gives the big ship 1, for a hand or an ox cart and no catapult (owner's choice): a trader's cart crosses the sea this way. |
 | `logicdragginganimaltribe` | Animal tribe the cart recruits (ox cart without ox: tribe 10). |
 | `logictransformvehicleType` | Type the vehicle becomes when the animal arrives (6 -> 2). |
 
@@ -743,7 +743,7 @@ tribe binds the Viking big ship with its records (the data pack's, owner's choic
 `ve_test_ship.bmd` whose rows still index the 98-frame `LS_vehicles` layout, so its loaded hull
 (bobs 66..94) has no frame; the ox-less cart has records for Viking and Frank only; the handcart's drive reuses
 `vehicles_bullcart_walk`; Byzantine carts and the Saracen ox cart have a wait but no drive. The
-yards' `[GfxHouse]` records have two holes the `houses` correction fixes: the Egyptian and
+yards' `[GfxHouse]` records have two holes the data pack fixes: the Egyptian and
 Byzantine catapult yards name bob 32 of `CR_Veh_Body_00.bmd`, an ox-cart frame, where the other
 tribes name bob 32 of `ls_vehicles.bmd`, the catapult; every ship yard names `ls_houses_viking_s.bmd`
 as its shadow, whose bob 4 is empty, where `ls_houses_vehicles_s.bmd` holds that bob's shadow. Every

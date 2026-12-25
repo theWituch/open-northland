@@ -10,7 +10,7 @@ own text, key by key. File names, digests and fields are documented in
 - Overlays are JSON. Never commit an `.ini`, `.hlt`, `.txt` or `.cif` copy of a map's text.
 - `ita`, `chs` and `cht` may overlay anything. `pol`, `eng`, `ger` and `rus` may overlay only a community map:
   over a campaign map, an original tutorial, an object table or a book they would commit a copy of the
-  original's text. Those edits are [pipeline corrections](../tools/asset-pipeline/AGENTS.md#corrections).
+  original's text. Those edits belong [in the data pack](../tools/asset-pipeline/AGENTS.md#errors-in-the-pack).
 - An overlay whose `basis` is its own language is our edit of a community map. It holds only the changed ids
   and labels, each with its whole string or block.
 - Keep the markup of the source text: `@` goal prefixes, `%s` placeholders and tags such as `<picture:...>`.
@@ -25,7 +25,7 @@ own text, key by key. File names, digests and fields are documented in
   their keys in `<name>.edit.json` beside the overlay, and its terms in `glossary-project.csv`.
 - A `cht` file marked `derived: "chs"` is generated: edit the `chs` file and run
   `npm run translations:derive-cht`.
-- In-game help text changes in `tools/asset-pipeline/corrections/strings/tables.json` and, for Chinese, in
+- In-game help text changes in the data pack and, for Chinese, in
   `chs/objects/goodsHelp.edit.json` or `housesHelp.edit.json` with their derived `cht`.
 - The `chs` film subtitles (`campaigns/<campaign>/films/*.srt`) are kept as their author wrote them, and there
   are no `cht` ones: do not derive them. Other subtitle languages are ours to edit. Each spoken language follows

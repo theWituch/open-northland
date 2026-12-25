@@ -35,7 +35,7 @@ import { loadBuildingSets } from './building-sets.js';
 import { loadCifTable, loadIniTable } from './cif-tables.js';
 import { buildGatheringPipeline } from './gathering-pipeline.js';
 import { loadHumanPalettes } from './human-palettes.js';
-import { correctJobExperience } from './job-experience.js';
+import { assertJobExperienceConsistent } from './job-experience.js';
 import { loadJobGraphics } from './job-graphics.js';
 import { resolveLandscapeGroups } from './landscape-groups.js';
 import { withPersonLanes } from './people.js';
@@ -165,7 +165,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     landscapeGroups,
   });
   const buildingsWithRecipes = fillBuildingRecipes(frost.buildings, frost.goods, tribes);
-  const correctedJobExperience = correctJobExperience(jobExperience, tribes);
+  assertJobExperienceConsistent(jobExperience, tribes);
   const {
     buildingSets,
     buildingLooks,
@@ -184,7 +184,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     manifest: { version: IR_VERSION, generatedFrom: { data: basename(roots.data) } },
     goods: frost.goods,
     jobs: people.jobs,
-    jobExperience: correctedJobExperience,
+    jobExperience,
     buildings: people.buildings,
     weapons,
     armor,

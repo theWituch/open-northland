@@ -68,15 +68,15 @@ discarded. The three druid potion records use the second slot to share one track
 between a small and a large potion. The original files at most ten records per profession; the
 corrected joiner holds nine.
 
-### CulturesNation experience corrections
+### CulturesNation experience records
 
 The original files each record under the `job` it names and never consults `jobEnablesGood`, so a
-product moved to another workshop silently trains and reads its new profession's general track. Three
-records CulturesNation moved and one it superseded are corrected during content conversion, confirmed
-with the mod's authors as authoring mistakes. Each keeps its `type` id, so no requirement row and no
-saved experience bucket moves.
+product moved to another workshop silently trains and reads its new profession's general track. The
+data pack repairs three records CulturesNation moved and one it superseded, confirmed with the mod's
+authors as authoring mistakes. Each keeps its `type` id, so no requirement row and no saved experience
+bucket moves.
 
-| Record | Ships as | Converted to |
+| Record | CulturesNation | Data pack |
 | --- | --- | --- |
 | 29 | smith iron tool (job 13, good 32) | carpenter iron tool (job 9) |
 | 20 | armorer balista (job 10, good 63) | carpenter catapult (job 9) |
@@ -87,8 +87,7 @@ saved experience bucket moves.
 goods, the armoury the wooden spear. Record 55 is dropped rather than re-owned because the collector's
 own `collector mushroom` record already specializes that pairing, and no `needfor*` row names 55.
 
-Conversion applies a correction only while the record still matches what the mod ships, then fails the
-content build when any surviving specialization names a profession the tribe table does not enable for
+Conversion fails the content build when any specialization names a profession the tribe table does not enable for
 its good, or when two records claim the same profession and good. Products that deliberately fall back
 to a general track remain: the hunter's leather, meat and prey, the fisher's fish, and the coiner's six
 amulets.
@@ -133,7 +132,7 @@ or the school's door out of the worker's reach; the dialog greys such courses wi
 Reissuing the same course keeps its progress (the original restarts the count, an approximation);
 choosing another starts a new course. A completed course grants only the chosen qualification, not a
 general education currency. The data gives leather armour only an experience threshold, the one crafted
-ware without a course; a pipeline correction adds a five-lesson course beside the tunic's, an owner
+ware without a course; the data pack adds a five-lesson course beside the tunic's, an owner
 decision that departs from the original. Changing profession releases the old workplace. Moving cancels the order;
 needs can interrupt it without losing progress. A school lost to demolition or another owner cancels
 the course. Military recruitment remains the barracks' responsibility.

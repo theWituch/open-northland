@@ -109,7 +109,7 @@ are the original's behavior; the dragon's tribe record, the blood and the skins 
 The names a map uses for pack records ([MAP-FORMAT.md](formats/MAP-FORMAT.md#content-names)) are
 public API from release 0.9.0, so a pack release keeps them:
 
-- A name is added, never renamed or removed. A rename, by the pack or a correction, adds the old name
+- A name is added, never renamed or removed. A rename adds the old name
   to `CONTENT_NAME_ALIASES` (`packages/map-format/src/content/aliases.ts`) in the same commit; no
   map format version changes for it.
 - Within its kind a name joins one record under the content joins' folding. The real-content pin
@@ -117,7 +117,7 @@ public API from release 0.9.0, so a pack release keeps them:
   name disappears without an alias or an unpinned one appears; `UPDATE_NAME_PIN=1` re-pins an
   intended change in the same commit.
 
-The pack or the corrections rename these records. The importer converts an original map's spelling
+The pack renames these records. The importer converts an original map's spelling
 (`LEGACY_SPELLINGS`, `packages/map-import/src/legacy-spellings.ts`); a map of the format holds the
 pack's spelling only.
 
@@ -237,9 +237,7 @@ zip is not served, and the editor opens the map as a copy, as it opens every shi
   or object type its terrain names and the pack lacks, and a script that does not lower. A transition
   the pack lacks stays a warning, as a conversion keeps one too.
 - **Texts.** Its texts document carries every language it shows. The repository's translation
-  overlays and map string corrections apply to converted maps only; a correction in
-  `corrections/strings/maps.json` naming such a map fails the run as never read. Fix its text in the
-  pack.
+  overlays apply to converted maps only. Fix its text in the pack.
 
 The run fails, naming the file and the problem, for any other file in the folder, a file named after
 another id, a zip the game's import refuses, a map the format's check refuses against this pack's
@@ -266,13 +264,10 @@ copy's: description, language, music, room defaults, picture, sub-maps and asset
 (`validateMap`).
 
 The run fails for a zip of a map the pack does not convert, or that it joins into another map as a
-sub-map, and for a fix of the original that no longer reaches the game, as the copy carries the map's
-terrain, briefings and texts and those of each sub-map joined into it: a correction of a briefing or of
-a `map.dat`, and a map string correction of a string other than the map's title. Delete those. The
-original still gives the map its title and place, so the corrections of its title and `map.cif` stay
-read, and so do its translation overlays, for the title alone: an overlay's other strings and its
-briefings no longer reach the game, and an edit overlay that only translates the removed fixes goes
-with them. The row keeps the sub-maps the original joined (`joined`), so their folders count as
+sub-map. The copy carries the map's terrain, briefings and texts and those of each sub-map joined into
+it, so a fix of those in the original's files no longer reaches the game. The original still gives the
+map its title and place, and its translation overlays are read for the title alone: an overlay's other
+strings and its briefings no longer reach the game. The row keeps the sub-maps the original joined (`joined`), so their folders count as
 shipped.
 
 To fix a shipped map again, copy it in the editor, fix and export the copy, and put its zip in place of

@@ -46,8 +46,8 @@ export const GAME_OBJECT_TABLES = ['goods', 'houses', 'jobs', 'experiences', 'tr
 
 /**
  * The object description tables (`Data/text/<lang>/strings/help/<file>.{ini,cif}`) by the name an overlay
- * file or string correction gives them, each with its source file. Their ids are type ids; `goods` alone
- * would name the name table.
+ * file gives them, each with its source file. Their ids are type ids; `goods` alone would name the name
+ * table.
  */
 export const OBJECT_HELP_FILES = { goodsHelp: 'goodshelp', housesHelp: 'houseshelp' } as const;
 export type ObjectHelpTable = keyof typeof OBJECT_HELP_FILES;
@@ -175,11 +175,10 @@ const TABLE_READS: readonly {
 
 /**
  * Decodes each language's {@link STRING_TABLES} and {@link GAME_OBJECT_TABLES} (with the
- * {@link PLURAL_TABLES}) into one
- * `content/gui/strings/<lang>.json` of `{ <table>: { <stringId>: <displayText> } }`, with the string
- * corrections applied. A missing table is reported missing and absent from that language's JSON, and a
- * language with no tables at all emits nothing. An overlay language's object-table overlays become its own JSON, or fill
- * the ids its shipped tables lack.
+ * {@link PLURAL_TABLES}) into one `content/gui/strings/<lang>.json` of
+ * `{ <table>: { <stringId>: <displayText> } }`. A missing table is reported missing and absent from that
+ * language's JSON, and a language with no tables at all emits nothing. An overlay language's object-table
+ * overlays become its own JSON, or fill the ids its shipped tables lack.
  */
 export async function convertGuiStrings(
   roots: SourceRoots,
@@ -201,7 +200,7 @@ export async function convertGuiStrings(
         continue;
       }
       for (const [key, byId] of Object.entries(decoded)) {
-        tables[key] = roots.stringCorrections?.correct(lang, key, byId) ?? byId;
+        tables[key] = byId;
         tableCount++;
         stringCount += Object.keys(byId).length;
       }
@@ -270,8 +269,8 @@ export function fillShippedTable<K extends string | number>(
 }
 
 /** Writes an overlay language's `gui/strings/<lang>.json` from its object-table overlays, normalised like
- *  the source tables, over the tables the pack ships in that language. A source language's object tables
- *  keep the corrections, so its overlay is refused. */
+ *  the source tables, over the tables the pack ships in that language. A source language's overlay is
+ *  refused: the data pack edits its object tables. */
 async function writeObjectOverlays(
   roots: SourceRoots,
   outDir: string,
@@ -280,7 +279,7 @@ async function writeObjectOverlays(
   shipped: Readonly<DecodedTables> | undefined,
 ): Promise<GuiStringsResult | undefined> {
   if (isSourceLanguage(lang)) {
-    reportNote(`gui: refused ${lang} object-table overlays: source-language text belongs in corrections`);
+    reportNote(`gui: refused ${lang} object-table overlays: source-language text belongs in the data pack`);
     return undefined;
   }
   const tables: DecodedTables = {};
@@ -291,7 +290,7 @@ async function writeObjectOverlays(
       continue;
     }
     const names = await withObjectEdit(lang, table, filed, (basis) =>
-      readGameObjectNames({ data: roots.data }, basis, table),
+      readGameObjectNames(roots, basis, table),
     );
     Object.assign(tables, exportedNames(table, names));
   }

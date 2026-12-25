@@ -8,15 +8,11 @@
 import { execFileSync } from 'node:child_process';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { TRANSLATIONS_ROOT } from '@open-northland/translations';
 import { LOCALIZATION_LANGUAGES } from './import/columns.js';
 import { formatReport } from './import/report.js';
 import { GLOSSARY_FILE, importCulturesLocalization } from './import/run.js';
-
-/** The asset pipeline's corrections, beside this tool in `tools/`. */
-const CORRECTIONS_DIR = fileURLToPath(new URL('../../asset-pipeline/corrections', import.meta.url));
 
 const USAGE =
   'usage: import-cultures-localization --source <CulturesGameLocalization> --data-root <unpacked pack> --out <translations dir>';
@@ -77,7 +73,6 @@ async function main(): Promise<void> {
   const result = await importCulturesLocalization({
     source,
     dataRoot: resolve(baseDir, values['data-root']),
-    corrections: CORRECTIONS_DIR,
     translations: TRANSLATIONS_ROOT,
   });
   for (const file of result.files)

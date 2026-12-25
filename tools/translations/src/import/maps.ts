@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MapOverlay, mapOverlayFileId, OVERLAY_VERSION } from '@open-northland/data';
 import { type MapLanguageText, mapSourceTextDigest } from '@open-northland/map-import';
+import type { MapOverlaysByDatKey } from '@open-northland/translations';
 import type { PackMap } from '../pack-text.js';
 import {
   BASIS_LANGUAGE,
@@ -9,7 +10,7 @@ import {
   LOCALIZATION_SOURCES,
   type LocalizationLanguage,
 } from './columns.js';
-import { correctedMapKeys, type GermanCorrections } from './corrected-keys.js';
+import { germanEditedKeys } from './german-edits.js';
 import { type GermanRoundTrip, germanRoundTrip, translateMap } from './map-translation.js';
 import { type LocalizationMap, readLocalizationMap } from './map-xml.js';
 
@@ -29,8 +30,8 @@ export interface MapLanguageResult {
   readonly markupMismatches: readonly string[];
   readonly retagged: readonly string[];
   readonly unframed: readonly string[];
-  /** Written keys whose German our corrections change, so the translation follows the original. */
-  readonly corrected: readonly string[];
+  /** Written keys whose German our German overlay changes, so the translation follows the original. */
+  readonly germanEdited: readonly string[];
 }
 
 /** One pack map the import matched, with the XML it took the text from. */
@@ -77,12 +78,12 @@ async function readXmls(source: string): Promise<Map<string, LocalizationMap>> {
   return xmls;
 }
 
-/** One matched pack map with our German text and the corrections that change it. */
+/** One matched pack map with our German text and the overlays that change it. */
 interface Target {
   readonly map: PackMap;
   readonly basis: MapLanguageText;
   readonly digest: string;
-  readonly corrections: GermanCorrections;
+  readonly germanEdits: MapOverlaysByDatKey;
 }
 
 /** The basis digest of `text` in the basis language. */
@@ -91,7 +92,7 @@ const basisDigest = (text: MapLanguageText): string => mapSourceTextDigest(text.
 function translateLanguage(
   xml: LocalizationMap,
   lang: LocalizationLanguage,
-  { map, basis, digest, corrections }: Target,
+  { map, basis, digest, germanEdits }: Target,
 ): { readonly result: MapLanguageResult; readonly file?: OverlayFile } {
   const translation = translateMap(xml, LOCALIZATION_SOURCES[lang].column, basis);
   const result: MapLanguageResult = {
@@ -101,7 +102,7 @@ function translateLanguage(
     markupMismatches: translation.markupMismatches,
     retagged: translation.retagged,
     unframed: translation.unframed,
-    corrected: correctedMapKeys(corrections, map, { text: basis, digest }, translation),
+    germanEdited: germanEditedKeys(germanEdits, map.text.datDigest, digest, translation),
   };
   if (result.strings + result.blocks === 0) return { result };
   const overlay = MapOverlay.parse({
@@ -151,7 +152,7 @@ async function projectMapOverlays(translations: string): Promise<Set<string>> {
 }
 
 /** One German text among the pack maps of a `map.dat`: the first map shipping it and its aliases. */
-interface DistinctText extends Omit<Target, 'corrections'> {
+interface DistinctText extends Omit<Target, 'germanEdits'> {
   readonly aliases: readonly string[];
 }
 
@@ -188,7 +189,7 @@ function distinctTexts(
 export async function importMaps(
   source: string,
   packMaps: ReadonlyMap<string, readonly PackMap[]>,
-  corrections: GermanCorrections,
+  germanEdits: MapOverlaysByDatKey,
   translations: string,
 ): Promise<MapImport> {
   const projectOwned = await projectMapOverlays(translations);
@@ -245,7 +246,7 @@ export async function importMaps(
       translated.add(text.map);
       const languages: Partial<Record<LocalizationLanguage, MapLanguageResult>> = {};
       for (const lang of LOCALIZATION_LANGUAGES) {
-        const { result, file } = translateLanguage(best.xml, lang, { ...text, corrections });
+        const { result, file } = translateLanguage(best.xml, lang, { ...text, germanEdits });
         languages[lang] = result;
         if (file !== undefined) files.push(file);
       }

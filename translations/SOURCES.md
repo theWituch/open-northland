@@ -36,8 +36,8 @@ Imported:
   The pools generate 2341 names and this table translates 282 of them; the rest show their raw
   spelling. Only `humannames.ini` is read: the term table's `人名` rows name the campaign's cast,
   and a row matched to a pool by spelling alone was a guess, not the pool's own text.
-- Some entries translate German that `tools/asset-pipeline/corrections/` or our `ger/maps/` overlays
-  fix (the tutorials' control instructions, a few goals and object names); the import lists them. The
+- Some entries translate German that the data pack or our `ger/maps/` overlays fix (the tutorials'
+  control instructions, a few goals and object names); the import lists those our overlays change. The
   project's Chinese for those keys lives in the `<name>.edit.json` files beside the imported files
   ([contract](AGENTS.md)); they are the project's own, written from the project's Polish with the
   imported Chinese as the base, their `cht` twins derived.
@@ -68,7 +68,7 @@ Overlays the project wrote itself, edited in place:
 - `glossary-project.csv`: the names and terms of the community maps, written for the project's own
   translation of those maps, in the columns of `glossary.csv`.
 - `chs/objects/goodsHelp.edit.json` and `housesHelp.edit.json`: the descriptions the project corrected
-  to match the game, written from the imported Chinese and the Polish corrections, with the name tables'
+  to match the game, written from the imported Chinese and the data pack's Polish, with the name tables'
   terms; unreviewed by a native speaker. Their `cht/objects/` twins are OpenCC conversions.
 - `chs/maps/` files for community maps the import did not cover: the project's translation from the
   Polish text, machine-translated with the glossary and edited by a reviewer; unreviewed by a native

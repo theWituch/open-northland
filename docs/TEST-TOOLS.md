@@ -241,7 +241,7 @@ transitions are not driven headlessly yet; play them in the browser.
 Probes are session tools, not committed tests: a full playthrough takes minutes, breaks on every
 script or balance change, and its findings become tickets or fixes with their own narrow tests.
 `npm run mission:script -- <map id>` prints the map's script, and `npm run map:convert -- <map id>`
-re-converts the map to check a correction to it ([DEVELOPMENT.md](DEVELOPMENT.md#local-game-content)).
+re-converts the map to check a fix to it ([DEVELOPMENT.md](DEVELOPMENT.md#local-game-content)).
 [PLAYTESTS.md](PLAYTESTS.md) lists every map's status and when a session updates its row.
 
 ## Visual and audio checks

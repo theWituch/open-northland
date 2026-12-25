@@ -3,7 +3,6 @@
  * converts: the translations audit and import read maps, object tables, descriptions and the history book through
  * these.
  */
-export { CORRECTIONS_DIR, loadSourceCorrections } from './corrections.js';
 export { findPathCaseInsensitive, type SourceRoots } from './roots.js';
 export { type CampaignMapTree, campaignMapId, readCampaignMapTree } from './stages/campaigns.js';
 export { helpText, readObjectHelp } from './stages/gui/help.js';

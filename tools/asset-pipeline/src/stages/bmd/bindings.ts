@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import {
   type BmdPaletteBinding,
-  cifLinesToSections,
+  cifBytesToSections,
   type DrawnBobs,
   extractBuildingGraphics,
   extractGraphicsBindings,
@@ -23,7 +24,7 @@ import {
   VEHICLE_GRAPHICS_FILE,
 } from '../../data-layout.js';
 import { reportMissing } from '../../report.js';
-import { readCifSourceLines, readSourceFile, resolveSourceFile, type SourceRoots } from '../../roots.js';
+import { resolveSourceFile, type SourceRoots } from '../../roots.js';
 import { loadBaseOnlyHouseRecords } from '../base-houses.js';
 
 /**
@@ -218,9 +219,8 @@ async function readSections(
   try {
     const path = await resolveSourceFile(roots, relPath);
     if (path === undefined) throw new Error('unresolved');
-    return encrypted
-      ? cifLinesToSections(await readCifSourceLines(roots, path))
-      : iniBytesToSections(await readSourceFile(roots, path));
+    const bytes = await readFile(path);
+    return encrypted ? cifBytesToSections(bytes) : iniBytesToSections(bytes);
   } catch {
     reportMissing('graphics bindings', relPath, 'not found or corrupt');
     return undefined;

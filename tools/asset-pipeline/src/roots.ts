@@ -1,11 +1,8 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { type CifLine, decodeCifStringArray } from '@open-northland/formats/cif';
 import type { TranslationOverlays } from '@open-northland/translations';
 import { type CampaignSource, readCampaigns, readDataPack } from '../../../scripts/data-pack.mjs';
-import type { SourceCorrections } from './corrections.js';
 import { walkFiles } from './files.js';
-import type { StringCorrections } from './string-corrections.js';
 
 /** The data subtrees the stages read by name; the on-disk spelling varies, so resolve them through
  *  `resolveSourceFile` or match them lower-cased. */
@@ -22,29 +19,8 @@ export const DATA_MAP_REPLACEMENTS_DIR = 'maps/replacements';
 /** The base source tree under the validated data pack root. */
 export interface SourceRoots {
   readonly data: string;
-  /** Fixes applied as stages read the data; without them it is read as shipped. */
-  readonly corrections?: SourceCorrections;
-  /** Fixes applied to decoded display strings; without them the tables keep the shipped text. */
-  readonly stringCorrections?: StringCorrections;
-  /** Fixes applied to decoded map string tables; without them the maps keep the shipped text. */
-  readonly mapStringCorrections?: StringCorrections;
   /** The repository's translation overlays; without them the outputs carry the pack's languages only. */
   readonly overlays?: TranslationOverlays;
-}
-
-/** Reads a data file as the run sees it, through the corrections that name it: by its data-relative
- *  path, or by `file` for a source outside the data root (a campaign map's tree path). */
-export function readSourceFile(roots: SourceRoots, path: string, file?: string): Promise<Uint8Array> {
-  return roots.corrections?.read(path, file) ?? readFile(path);
-}
-
-/** A base CIF table's decoded lines as the run sees them, through the CIF correction naming its
- *  data-relative path. */
-export async function readCifSourceLines(roots: SourceRoots, path: string): Promise<readonly CifLine[]> {
-  const bytes = await readSourceFile(roots, path);
-  const { lines } = decodeCifStringArray(bytes);
-  const file = relative(roots.data, path).split(sep).join('/');
-  return roots.corrections?.correctCifLines(file, bytes, lines) ?? lines;
 }
 
 /** One source file found under the root. */

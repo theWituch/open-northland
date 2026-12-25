@@ -18,7 +18,7 @@ import {
   LOCALIZATION_SOURCES,
   type LocalizationLanguage,
 } from './columns.js';
-import { type GermanCorrections, readGermanCorrections } from './corrected-keys.js';
+import { readGermanEdits } from './german-edits.js';
 import { formatCsv, glossaryFromLanguageUnion } from './glossary.js';
 import { normalizeWhitespace } from './map-xml.js';
 import { importMaps, type MapImport, type OverlayFile } from './maps.js';
@@ -37,9 +37,7 @@ export interface ImportOptions {
   readonly source: string;
   /** The unpacked data pack. */
   readonly dataRoot: string;
-  /** The asset pipeline's corrections folder, whose German fixes the report names. */
-  readonly corrections: string;
-  /** The translations folder, whose German map overlays the report names like corrections. */
+  /** The translations folder, whose German map overlays the report names. */
   readonly translations: string;
 }
 
@@ -53,8 +51,6 @@ export interface TableResult {
   readonly table: string;
   /** Type ids whose German name differs between the localization's table and ours, left out. */
   readonly drifted: readonly string[];
-  /** Written type ids whose German our corrections change, so the translation follows the original. */
-  readonly corrected: readonly string[];
   readonly languages: Readonly<
     Partial<Record<LocalizationLanguage, { names: number; plurals: number; unknown: number }>>
   >;
@@ -81,7 +77,6 @@ async function importTable(
   textRoot: string,
   pack: PackText,
   table: ObjectOverlayTable,
-  corrections: GermanCorrections,
   files: OverlayFile[],
 ): Promise<TableResult> {
   const basis = await pack.objectNames(BASIS_LANGUAGE, table);
@@ -91,13 +86,10 @@ async function importTable(
   const languages: Partial<
     Record<LocalizationLanguage, { names: number; plurals: number; unknown: number }>
   > = {};
-  const corrected = new Set<string>();
   for (const lang of LOCALIZATION_LANGUAGES) {
     const translated = await readLocalizedObjectTable(textRoot, LOCALIZATION_SOURCES[lang].textFolder, table);
     if (translated === undefined) continue;
     const { names, plurals, unknown } = translateObjectNames(translated, basis, drifted);
-    for (const id of corrections.tables.get(table) ?? [])
-      if (names[id] !== undefined || plurals[id] !== undefined) corrected.add(id);
     languages[lang] = { names: Object.keys(names).length, plurals: Object.keys(plurals).length, unknown };
     if (Object.keys(names).length + Object.keys(plurals).length === 0) continue;
     const overlay = ObjectTableOverlay.parse({
@@ -108,7 +100,7 @@ async function importTable(
     });
     files.push({ path: `${lang}/objects/${table}.json`, value: overlay });
   }
-  return { table, drifted, corrected: [...corrected].sort((a, b) => Number(a) - Number(b)), languages };
+  return { table, drifted, languages };
 }
 
 /** How many of the localization's German blocks equal ours once whitespace is normalised. */
@@ -161,12 +153,11 @@ async function importBook(
 export async function importCulturesLocalization(options: ImportOptions): Promise<ImportResult> {
   const textRoot = join(options.source, ...TEXT_DIR);
   const pack = await readPackText(options.dataRoot);
-  const corrections = await readGermanCorrections(options.corrections, options.translations);
-  const maps = await importMaps(options.source, await pack.maps(), corrections, options.translations);
+  const germanEdits = await readGermanEdits(options.translations);
+  const maps = await importMaps(options.source, await pack.maps(), germanEdits, options.translations);
   const files: OverlayFile[] = [...maps.files];
   const tables: TableResult[] = [];
-  for (const table of OBJECT_OVERLAY_TABLES)
-    tables.push(await importTable(textRoot, pack, table, corrections, files));
+  for (const table of OBJECT_OVERLAY_TABLES) tables.push(await importTable(textRoot, pack, table, files));
   const book = await importBook(textRoot, pack, files);
   const glossaryRows = glossaryFromLanguageUnion(
     await readFile(join(options.source, GLOSSARY_SOURCE), 'utf8'),

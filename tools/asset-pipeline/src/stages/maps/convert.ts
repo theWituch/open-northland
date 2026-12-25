@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MAP_ADDITIONS_FILE, type MapsIndexEntry } from '@open-northland/data';
 import {
@@ -22,8 +22,7 @@ import {
 import { writeFileWithParents } from '../../files.js';
 import { pipelineOpus } from '../../opus.js';
 import { reportMissing, reportNote } from '../../report.js';
-import { collectSourceFiles, readSourceFile, type SourceRoots } from '../../roots.js';
-import { correctMapStrings } from '../../string-corrections.js';
+import { collectSourceFiles, type SourceRoots } from '../../roots.js';
 import { MAPS_DIR } from '../content-tree.js';
 import { mapOverlaySource } from './overlays.js';
 import { mapProvenanceKind, takesSourceLanguageOverlays } from './provenance.js';
@@ -80,8 +79,7 @@ export function summarizeConversion(map: ConvertedMap): MapDatConversion {
   };
 }
 
-/** Every map folder file under the base data root, read through the corrections as the maps stage reads
- *  it; `include` narrows the lower-cased paths read. */
+/** Every map folder file under the base data root; `include` narrows the lower-cased paths read. */
 export async function readBaseMapTree(
   roots: SourceRoots,
   include: (path: string) => boolean = () => true,
@@ -90,17 +88,16 @@ export async function readBaseMapTree(
   const pathByRel = new Map(found.map(({ rel, path }) => [rel, path]));
   return treeFromFolder(
     found.map(({ rel }) => rel),
-    (rel) => readSourceFile(roots, pathByRel.get(rel) ?? join(roots.data, rel)),
+    (rel) => readFile(pathByRel.get(rel) ?? join(roots.data, rel)),
     NO_IMPORT_LIMITS,
   );
 }
 
 /**
  * Converts every map folder under the mod root, in path-sorted order so a re-run is reproducible.
- * The map files are read through the corrections, their decoded strings through the map-string
- * corrections, then the translation overlays; a source-language overlay applies to a community map
- * only. Two folders with one slug convert to one id, the later one winning. A `map.dat` that fails
- * to decode is logged and skipped; a missing mod root propagates.
+ * A source-language translation overlay applies to a community map only. Two folders with one slug
+ * convert to one id, the later one winning. A `map.dat` that fails to decode is logged and skipped; a
+ * missing mod root propagates.
  */
 export async function convertMapDatTree(
   roots: SourceRoots,
@@ -109,7 +106,6 @@ export async function convertMapDatTree(
 ): Promise<ConvertedMap[]> {
   const tree = await readBaseMapTree(roots);
   const folders = findMapFolders(tree);
-  const stringCorrections = roots.mapStringCorrections;
   const byId = new Map<string, ConvertedMap>();
   for (const [index, key] of folders.entries()) {
     // The provenance reads the folder path case-folded, so the lower-cased key classifies it alike.
@@ -123,18 +119,8 @@ export async function convertMapDatTree(
           provenance: mapProvenanceKind,
           limits: NO_IMPORT_LIMITS,
           opus: pipelineOpus,
-          ...(roots.corrections === undefined
-            ? {}
-            : {
-                correctCifLines: roots.corrections.correctCifLines,
-                correctObjects: roots.corrections.correctObjects,
-                shippedFile: roots.corrections.shipped,
-              }),
           ...(synthesizeMinimap === undefined ? {} : { minimap: synthesizeMinimap }),
           tables,
-          ...(stringCorrections === undefined
-            ? {}
-            : { correctStrings: (id, strings) => correctMapStrings(stringCorrections, id, strings) }),
           ...(overlays === undefined ? {} : { overlays }),
           onWarning: reportNote,
         },

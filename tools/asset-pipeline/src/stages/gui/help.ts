@@ -66,11 +66,11 @@ async function writeHelp(
 }
 
 /**
- * Decodes each language's goods and houses descriptions into `content/gui/help/<lang>.json`, with the
- * string corrections applied, and writes an overlay language's file from its description overlays, which
- * only fill the ids the pack's own text of that language lacks. A missing table is reported missing and
- * stays empty, and a language with neither emits nothing. A source language's overlay is refused, as `convertGuiStrings`
- * reports for its object tables.
+ * Decodes each language's goods and houses descriptions into `content/gui/help/<lang>.json`, and
+ * writes an overlay language's file from its description overlays, which only fill the ids the pack's own
+ * text of that language lacks. A missing table is reported missing and stays empty, and a language with
+ * neither emits nothing. A source language's overlay is refused, as `convertGuiStrings` reports for its
+ * object tables.
  */
 export async function convertGuiObjectHelp(
   roots: SourceRoots,
@@ -83,8 +83,7 @@ export async function convertGuiObjectHelp(
     const help: HelpBuilder = { goods: {}, houses: {} };
     for (const { key, table } of HELP_TABLES) {
       try {
-        const { names } = await readObjectHelp(roots, lang, table);
-        help[key] = roots.stringCorrections?.correct(lang, table, names) ?? names;
+        help[key] = (await readObjectHelp(roots, lang, table)).names;
       } catch (err) {
         reportMissing('gui', `help ${lang}/${table}`, errorMessage(err));
       }
@@ -99,7 +98,7 @@ export async function convertGuiObjectHelp(
       const filed = overlays.get(table);
       if (filed === undefined) continue;
       const overlay = await withObjectEdit(lang, table, filed, (basis) =>
-        readObjectHelp({ data: roots.data }, basis, table),
+        readObjectHelp(roots, basis, table),
       );
       help[key] = overlay.names;
     }

@@ -1,16 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { normalizeAssetPath } from '@open-northland/formats/ini';
-import {
-  collectSourceFiles,
-  readSourceFile,
-  resolveSourceFile,
-  type SourceFile,
-  type SourceRoots,
-} from '../roots.js';
+import { collectSourceFiles, resolveSourceFile, type SourceFile, type SourceRoots } from '../roots.js';
 
 /** The on-disk path of `relPath` through the pipeline's one source-path rule ({@link resolveSourceFile});
  *  throws when absent. */
-export async function requireSourceFile(roots: SourceRoots, relPath: string): Promise<string> {
+async function requireSourceFile(roots: SourceRoots, relPath: string): Promise<string> {
   const path = await resolveSourceFile(roots, relPath);
   if (path === undefined) {
     throw new Error(`${relPath} not found under ${roots.data}`);
@@ -18,16 +12,9 @@ export async function requireSourceFile(roots: SourceRoots, relPath: string): Pr
   return path;
 }
 
-/** Reads a source file as shipped, without corrections (`readSourceFile` in `roots.ts` applies them);
- *  throws when absent. */
+/** Reads a source file by its data-relative path; throws when absent. */
 export async function readShippedSourceFile(roots: SourceRoots, relPath: string): Promise<Uint8Array> {
   return readFile(await requireSourceFile(roots, relPath));
-}
-
-/** {@link readShippedSourceFile} through the corrections that name the file, for a rule table a
- *  correction may edit: every stage reading it must see the same records. */
-export async function readCorrectedSourceFile(roots: SourceRoots, relPath: string): Promise<Uint8Array> {
-  return readSourceFile(roots, await requireSourceFile(roots, relPath));
 }
 
 /** A normalized asset reference ({@link normalizeAssetPath}) → the source file that carries it. */

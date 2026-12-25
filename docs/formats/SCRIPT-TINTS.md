@@ -23,7 +23,7 @@ names those original entries; a converted map holds each entry's colour, every n
 `#808080`. Every whole-map write is a disc of range 255..1000 from one point, covering 77..100% of
 the map; every local write is range 3..80. wielka_inwazja's day and night chain
 was written with point (0,0) and range 0, one cell in a corner, which
-`tools/asset-pipeline/corrections/wielka-inwazja-day-night-range.json` fixes.
+the data pack fixes.
 
 | Intent | Maps | Palette |
 | --- | --- | --- |

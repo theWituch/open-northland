@@ -1,5 +1,5 @@
 import { MAP_ADDITIONS_FILE, MAP_ADDITIONS_VERSION } from '@open-northland/data';
-import { CIF_SLOT_DECODE_UNITS, type CifLine } from '@open-northland/formats/cif';
+import { CIF_SLOT_DECODE_UNITS } from '@open-northland/formats/cif';
 import { encodeMapDat, encodeMapSize, packMapLayer } from '@open-northland/formats/mapdat/index';
 import { encodePcx } from '@open-northland/formats/pcx';
 import {
@@ -13,14 +13,13 @@ import {
 import { zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
 import { encodeC2m } from '../../formats/test/fixtures/c2m.js';
-import { buildCifPool, buildStringCif } from '../../formats/test/fixtures/cif.js';
+import { buildCifPool } from '../../formats/test/fixtures/cif.js';
 import { buildMapDat } from '../../formats/test/fixtures/mapdat.js';
 import { openZip } from '../src/archives/open.js';
 import { type ConvertProgress, convertMapFolder, convertMapTree, renamedMap } from '../src/convert.js';
 import { MapImportError, type MapImportFailure } from '../src/errors.js';
 import { mapFiles } from '../src/files.js';
 import { DEFAULT_IMPORT_LIMITS, NO_IMPORT_LIMITS } from '../src/limits.js';
-import type { MapDatTerrainFile } from '../src/terrain/index.js';
 import { treeFromFolder } from '../src/tree.js';
 import { latin1, treeOf } from './support/folder.js';
 import { liftableMapDat, loweredScript, mapDat, plaintextMap, TABLES, under } from './support/maps.js';
@@ -573,93 +572,4 @@ it('serves the authored units in the script document, also when no script decode
   expect(unscripted.index.players).toBeUndefined();
   expect(unscripted.scriptDocument.units.map((unit) => unit.kind)).toEqual(['person']);
   expect(unscripted.scriptDocument.seats).toEqual([]);
-});
-
-it('corrects map CIF by source folder path even when the published campaign id is remapped', async () => {
-  const cif = buildStringCif([
-    { level: 1, text: 'MissionData' },
-    { level: 2, text: 'debuginfo "sample"' },
-    { level: 2, text: 'goal "True"' },
-    { level: 1, text: 'StaticObjects' },
-    { level: 2, text: 'sethuman 0 "viking" "collector" 0 0 1 0' },
-  ]);
-  const tree = treeOf({ 'Campaign/Stage/map.dat': mapDat(), 'Campaign/Stage/map.cif': cif });
-  const hook = vi.fn((file: string, bytes: Uint8Array, lines: readonly CifLine[]) => {
-    expect(file).toBe('Campaign/Stage/map.cif');
-    expect(bytes).toEqual(cif);
-    return lines.map((line) =>
-      line.text === 'goal "True"' ? { ...line, text: 'goal "GoodsGlobal" 0 "stone" 1' } : line,
-    );
-  });
-  const converted = await convertMapFolder(tree, 'campaign/stage', {
-    tables: TABLES,
-    opus: testOpus,
-    provenance: 'mod',
-    id: 'published-stage',
-    correctCifLines: hook,
-  });
-  expect(hook).toHaveBeenCalledOnce();
-  expect(converted.id).toBe('published-stage');
-  expect(loweredScript(converted).missions[0]?.goals[0]).toEqual({
-    opcode: 'GoodsGlobal',
-    player: 0,
-    good: { ref: 'name', name: 'stone' },
-    amount: 1,
-  });
-  expect(converted.scriptDocument.units.map((unit) => unit.kind)).toEqual(['person']);
-});
-
-it('propagates a CIF correction refusal instead of silently dropping optional map layers', async () => {
-  const tree = treeOf({
-    'map.dat': mapDat(),
-    'map.cif': buildStringCif([{ level: 1, text: 'MissionData' }]),
-  });
-  await expect(
-    convertMapFolder(tree, '', {
-      tables: TABLES,
-      opus: testOpus,
-      provenance: 'mod',
-      correctCifLines: () => {
-        throw new Error('source correction refused');
-      },
-    }),
-  ).rejects.toThrow('source correction refused');
-});
-
-it('corrects the decoded landscape objects by the map.dat tree path before the terrain is served', async () => {
-  const dat = mapDat();
-  const tree = treeOf({ 'Campaign/Stage/map.dat': dat });
-  const objects = { types: ['wall_02'], placements: [1, 1, 0], levels: [100], owners: [5] };
-  const hook = vi.fn((file: string, bytes: Uint8Array, terrain: MapDatTerrainFile) => {
-    expect(file).toBe('Campaign/Stage/map.dat');
-    expect(bytes).toEqual(dat);
-    expect(terrain.objects).toBeUndefined();
-    return objects;
-  });
-  const converted = await convertMapFolder(tree, 'campaign/stage', {
-    tables: TABLES,
-    opus: testOpus,
-    provenance: 'mod',
-    id: 'published-stage',
-    correctObjects: hook,
-  });
-  expect(hook).toHaveBeenCalledOnce();
-  // The node of (1, 1) on the 4-node-wide lattice of the 2 x 1 map.
-  const lifted = decodeTerrain(converted.terrainDocument).objects;
-  expect([lifted.names, lifted.nodes, lifted.levels, lifted.owners.seats]).toEqual([
-    ['wall_02'],
-    Uint32Array.of(5),
-    Uint8Array.of(100),
-    Uint8Array.of(5),
-  ]);
-  await expect(
-    convertMapFolder(tree, 'campaign/stage', {
-      tables: TABLES,
-      opus: testOpus,
-      provenance: 'mod',
-      correctObjects: () => {
-        throw new Error('source correction refused');
-      },
-    }),
-  ).rejects.toThrow('source correction refused');
 });

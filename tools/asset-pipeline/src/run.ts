@@ -6,7 +6,6 @@ import { groundTable, mapConversionView, mapConversionViewPath } from '@open-nor
 import { conversionTables } from '@open-northland/map-import';
 import { loadTranslationOverlays } from '@open-northland/translations';
 import type { Args } from './args.js';
-import { CORRECTIONS_DIR, loadSourceCorrections } from './corrections.js';
 import { errorMessage } from './errors.js';
 import { writeFileWithParents } from './files.js';
 import { type ConversionReport, collectReport, reportMissing } from './report.js';
@@ -33,7 +32,6 @@ import {
 } from './stages/listings.js';
 import {
   assertFormatMapIdsFree,
-  assertReplacedOriginalsUncorrected,
   assertStaticVerbsKnown,
   convertMapDatTree,
   formatMapNames,
@@ -55,12 +53,6 @@ import { convertSoundTree, loopedBedClips } from './stages/sounds/index.js';
 import { indexSourceAssets } from './stages/source-files.js';
 import { writeShippedMaps } from './stages/sub-maps.js';
 import { convertVehiclePaletteFamilies } from './stages/vehicle-colors.js';
-import {
-  loadMapStringCorrections,
-  loadStringCorrections,
-  MAP_STRING_CORRECTIONS_FILE,
-  STRING_CORRECTIONS_FILE,
-} from './string-corrections.js';
 
 /** Runs the full conversion of the base data root into the IR under `args.out`, and reports what it left
  *  out: a run that skipped a deliverable wrote a partial tree. */
@@ -71,13 +63,9 @@ export async function runPipeline(args: Args): Promise<ConversionReport> {
 async function convert(args: Args): Promise<void> {
   const pack = await resolveDataPack(args.dataRoot);
   const data = pack.base;
-  const corrections = await loadSourceCorrections(CORRECTIONS_DIR, data);
-  const stringCorrections = await loadStringCorrections(STRING_CORRECTIONS_FILE);
-  const mapStringCorrections = await loadMapStringCorrections(MAP_STRING_CORRECTIONS_FILE);
   const overlays = await loadTranslationOverlays();
-  const roots: SourceRoots = { data, corrections, stringCorrections, mapStringCorrections, overlays };
+  const roots: SourceRoots = { data, overlays };
   console.log(`[pipeline] data=${roots.data} out=${args.out}`);
-  for (const { id, file } of corrections.list) console.log(`[pipeline] correction ${id}: ${file}`);
   console.log(
     `[pipeline] translations: overlays for ${overlays.maps.size} map(s); object tables, books and campaign ` +
       `titles in ${overlays.objects.size}, ${overlays.books.size} and ${overlays.campaigns.size} language(s)`,
@@ -262,10 +250,6 @@ async function convert(args: Args): Promise<void> {
     tables,
     replacements,
   );
-  assertReplacedOriginalsUncorrected(replacements, convertedMaps, shipped.joined, {
-    corrections: corrections.list,
-    mapStrings: mapStringCorrections.list,
-  });
   const campaignIndex = await writeCampaignIndex(roots, pack.root, args.out, campaignMaps, shipped.joined);
   console.log(
     `[pipeline] campaigns: ${campaignIndex.campaigns.length} campaign(s), ` +
@@ -298,13 +282,6 @@ async function convert(args: Args): Promise<void> {
     console.log(`[pipeline] script lift report -> ${args.scriptReport}`);
   }
 
-  corrections.assertApplied();
-  stringCorrections.assertApplied();
-  mapStringCorrections.assertApplied();
-  console.log(
-    `[pipeline] corrections: ${corrections.list.length} file(s), ${stringCorrections.list.length} string(s), ` +
-      `${mapStringCorrections.list.length} map string(s) applied`,
-  );
   console.log(
     `[pipeline] translations: ${summarizeMapOverlays(converted, new Set(overlays.maps.keys()))}; ` +
       `campaign languages ${campaignIndex.campaigns.map((c) => `${c.id}:${c.languages.join('+')}`).join(' ') || 'none'}`,

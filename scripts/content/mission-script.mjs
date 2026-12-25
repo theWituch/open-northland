@@ -2,7 +2,7 @@
 // A readable dump of one generated map's mission script: every mission with its decoded goals and
 // results, the opcodes this build cannot run marked, goal texts and briefing pages in one language.
 // It reads the generated documents only, the script as the game lowers it, so it shows what the game
-// runs, corrections included.
+// runs.
 //
 // Usage: node scripts/content/mission-script.mjs <map id> [--lang pol|eng|ger|rus] [--pages] [--mission <n>]
 //   --pages      also print every briefing page's text (long)

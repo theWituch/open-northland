@@ -67,8 +67,7 @@ export interface PackMap {
 /** A history book's blocks by lower-cased block file, then label. */
 export type BookBlocks = ReadonlyMap<string, ReadonlyMap<string, string>>;
 
-/** The pack's source text as it shipped, read with the pipeline's readers but without its corrections:
- *  an overlay's basis is the shipped text. */
+/** The pack's source text, read with the pipeline's readers; an overlay's basis is this text. */
 export interface PackText {
   /** Every base and campaign map, by `mapOverlayDatKey` of its raw `map.dat` SHA-256, the key its
    *  overlays are filed under; one key can name several copies. Read on the first call, since it walks
@@ -129,7 +128,7 @@ async function readPackMaps(
   }
   for (const campaign of campaigns) {
     for (const map of campaign.maps) {
-      const read = await readCampaignMapTree(roots, dataRoot, campaign, map, isMapTextFile);
+      const read = await readCampaignMapTree(dataRoot, campaign, map, isMapTextFile);
       const text = await readMapSourceText(read.tree, read.key);
       const dat = mapDat(read.tree, read.key);
       if (text === undefined || dat === undefined) continue;

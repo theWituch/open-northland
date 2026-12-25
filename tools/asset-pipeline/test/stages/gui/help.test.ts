@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   type FiledObjectTableOverlay,
@@ -12,7 +12,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
 import { collectReport } from '../../../src/report.js';
 import { convertGuiObjectHelp, readObjectHelp } from '../../../src/stages/gui/help.js';
-import { loadStringCorrections } from '../../../src/string-corrections.js';
 import { type GameOutTemp, makeGameOutTemp } from '../../support/game-tree.js';
 
 const helpFile = (lang: string, file: string): string => `Data/text/${lang}/strings/help/${file}`;
@@ -58,26 +57,6 @@ describe('object help tables', () => {
     await convertGuiObjectHelp({ data: temp.game }, temp.out, ['rus']);
 
     expect(await readHelp(temp.out, 'rus')).toEqual({ goods: {}, houses: { 2: 'Ёж' } });
-  });
-
-  it('applies a string correction under the help scope, not the name table', async () => {
-    await temp.write(helpFile('pol', 'houseshelp.ini'), Buffer.from('[text]\nstringn 1 "stary tekst"\n'));
-    const file = join(temp.root, 'tables.json');
-    const entry = {
-      lang: 'pol',
-      table: 'housesHelp',
-      id: 1,
-      from: 'stary tekst',
-      to: 'nowy',
-      reason: 'test',
-    };
-    await writeFile(file, JSON.stringify([entry]));
-    const stringCorrections = await loadStringCorrections(file);
-
-    await convertGuiObjectHelp({ data: temp.game, stringCorrections }, temp.out, ['pol']);
-
-    expect(await readHelp(temp.out, 'pol')).toEqual({ goods: {}, houses: { 1: 'nowy' } });
-    expect(stringCorrections.unapplied()).toEqual([]);
   });
 
   it("writes an overlay language's file, with an edit only while its basis is the shipped table", async () => {

@@ -222,7 +222,7 @@ async function readLayout(root: string, errors: AuditFinding[]): Promise<ValidOv
         if (isSourceLanguage(lang) && kind !== 'maps') {
           errors.push({
             file,
-            message: 'a source language overlays only community maps; its own text keeps corrections',
+            message: 'a source language overlays only community maps; the data pack edits its own text',
           });
           continue;
         }

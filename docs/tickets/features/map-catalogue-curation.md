@@ -19,7 +19,7 @@ language list are described in [API](../../API.md#translation-overlays).
   including the categories carrying maps from the original series. Implement the selection by
   `source.documentId` with a Polish reason; excluded entries must not appear in public catalogue reads.
 - Prepare hash-pinned structural archive corrections, shared by catalogue and local map import.
-  Reuse the existing correction conventions and fail on changed input or an unapplied correction.
+  Fail on changed input or an unapplied correction.
   Community-map prose edits and translations use overlays, not structural corrections.
 - Add offline draft translation generation for missing languages using the existing overlay schema,
   source basis and glossary. Provider keys stay in the invoking process's environment. Drafts go to a

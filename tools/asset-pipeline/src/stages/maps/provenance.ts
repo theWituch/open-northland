@@ -12,7 +12,7 @@ export function mapProvenanceKind(folder: string): MapProvenanceKind {
 }
 
 /** The original game's tutorials, which the mod bundles under `maps/community/`: their text is the
- *  original's, so its edits stay pipeline corrections. */
+ *  original's, so the data pack edits it. */
 const ORIGINAL_TUTORIAL_FOLDERS: ReadonlySet<string> = new Set(
   ['001', '002', '003', '004', '005', '006', '007'].map((n) => `maps/community/tutorial_${n}`),
 );

@@ -12,13 +12,7 @@ import {
 import { readBriefingBlocks } from './briefing.js';
 import { sha256Hex } from './digest.js';
 import { DEFAULT_ROOT_NAME, type MapFolder, mapFolderOf } from './folder.js';
-import {
-  BRIEFINGS_DIR,
-  BRIEFINGS_FILE,
-  MAP_DAT_FILE,
-  STRING_TABLE_DIR,
-  STRING_TABLE_FILES,
-} from './layout.js';
+import { BRIEFINGS_DIR, BRIEFINGS_FILE, MAP_DAT_FILE, STRING_TABLE_DIR } from './layout.js';
 import { loadMapStringTables, type MapStringTables } from './meta.js';
 import type { MapTree } from './tree.js';
 
@@ -53,9 +47,8 @@ const NO_OVERLAYS: MapOverlayPlan = { applied: new Map(), outcomes: [] };
 
 /**
  * A map overlay's `basis.digest`: `jsonFingerprint({ strings, briefings })` over one language's string
- * table as `loadMapStringTables` decodes it and its `briefings.txt` blocks by label, both from the files
- * as the pack shipped them, before any correction. A language that lacks either contributes an empty
- * object for it.
+ * table as `loadMapStringTables` decodes it and its `briefings.txt` blocks by label, both from the map
+ * folder's files, before any overlay. A language that lacks either contributes an empty object for it.
  */
 export function mapSourceTextDigest(
   strings: Readonly<Record<number, string>>,
@@ -82,34 +75,6 @@ function briefingBlocksOrNone(folder: MapFolder, lang: Language): ReadonlyMap<st
   }
 }
 
-/** One language's text files, the ones a basis digest reads, by their path under the map folder. */
-function languageTextFiles(lang: Language): string[][] {
-  return [
-    ...STRING_TABLE_FILES.map((form) => [STRING_TABLE_DIR, lang, form]),
-    [STRING_TABLE_DIR, lang, BRIEFINGS_DIR, BRIEFINGS_FILE],
-  ];
-}
-
-/**
- * One language's basis digest. `shipped` answers the pack's bytes of a file a source correction
- * changed, by its path under the folder; such a language is decoded again from the shipped bytes.
- */
-function sourceDigest(
-  folder: MapFolder,
-  tables: MapStringTables,
-  lang: Language,
-  shipped: ((segments: readonly string[]) => Uint8Array | undefined) | undefined,
-): string {
-  if (shipped === undefined || languageTextFiles(lang).every((file) => shipped(file) === undefined))
-    return mapSourceTextDigest(tables[lang] ?? {}, briefingBlocksOrNone(folder, lang));
-  const original: MapFolder = {
-    ...folder,
-    read: (segments) => shipped(segments) ?? folder.read(segments),
-    warn: () => {},
-  };
-  return mapSourceTextDigest(loadMapStringTables(original)[lang] ?? {}, briefingBlocksOrNone(original, lang));
-}
-
 /** One language's text as a map folder ships it, the input of {@link mapSourceTextDigest}. */
 export interface MapLanguageText {
   readonly strings: Readonly<Record<number, string>>;
@@ -124,8 +89,7 @@ export interface MapSourceText {
 
 /**
  * Reads the overlay identity and source text of folder `key` of a trusted tree without converting the
- * map, for the translations audit; the tree holds the files as the pack shipped them. Undefined when
- * the folder holds no `map.dat`.
+ * map, for the translations audit. Undefined when the folder holds no `map.dat`.
  */
 export async function readMapSourceText(tree: MapTree, key: string): Promise<MapSourceText | undefined> {
   const folder = mapFolderOf(tree, key, DEFAULT_ROOT_NAME, () => {});
@@ -172,16 +136,14 @@ function basisLabel({ lang, digest }: OverlayBasis): string {
 
 /**
  * Decides which overlays of `datDigest` the map takes, warning about each one it leaves out or finds
- * stale. `tables` are the folder's decoded tables before any string correction, and `shipped` answers
- * the pack's bytes of a file a source correction changed. An overlay whose language is its basis
- * language edits the shipped text and is not redundant.
+ * stale. `tables` are the folder's decoded tables. An overlay whose language is its basis language edits
+ * the shipped text and is not redundant.
  */
 export function planMapOverlays(
   folder: MapFolder,
   tables: MapStringTables,
   datDigest: string,
   source: MapOverlaySource | undefined,
-  shipped?: (segments: readonly string[]) => Uint8Array | undefined,
 ): MapOverlayPlan {
   const overlays = source?.mapOverlays(datDigest);
   if (source === undefined || overlays === undefined || overlays.size === 0) return NO_OVERLAYS;
@@ -189,7 +151,7 @@ export function planMapOverlays(
   const digestOf = (lang: SourceLanguage): string => {
     const known = digests.get(lang);
     if (known !== undefined) return known;
-    const digest = sourceDigest(folder, tables, lang, shipped);
+    const digest = mapSourceTextDigest(tables[lang] ?? {}, briefingBlocksOrNone(folder, lang));
     digests.set(lang, digest);
     return digest;
   };
@@ -236,7 +198,7 @@ export function planMapOverlays(
   return { applied, outcomes };
 }
 
-/** `overlay` with `edit`'s entries over its own: the project's text for the keys its corrections changed. */
+/** `overlay` with `edit`'s entries over its own: the project's text for those keys. */
 function withEdit(overlay: MapOverlay, edit: MapOverlay): MapOverlay {
   return {
     ...overlay,

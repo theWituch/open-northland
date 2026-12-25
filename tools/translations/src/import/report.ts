@@ -78,7 +78,7 @@ export function formatReport(result: ImportResult, sourceCommit: string): string
     const markup: string[] = [];
     const retagged: string[] = [];
     const unframed: string[] = [];
-    const corrected: string[] = [];
+    const germanEdited: string[] = [];
     for (const map of maps.matched) {
       const result = map.languages[lang];
       if (result === undefined) continue;
@@ -89,7 +89,8 @@ export function formatReport(result: ImportResult, sourceCommit: string): string
       markup.push(...result.markupMismatches.map((key) => `${map.map.id} ${key}`));
       retagged.push(...result.retagged.map((key) => `${map.map.id} ${key}`));
       unframed.push(...result.unframed.map((key) => `${map.map.id} ${key}`));
-      if (result.corrected.length > 0) corrected.push(`${map.map.id} ${result.corrected.join(', ')}`);
+      if (result.germanEdited.length > 0)
+        germanEdited.push(`${map.map.id} ${result.germanEdited.join(', ')}`);
     }
     add(`${lang}: ${files} map overlays, ${stringCount} strings, ${blockCount} briefing blocks`);
     if (unknown.length > 0)
@@ -102,9 +103,9 @@ export function formatReport(result: ImportResult, sourceCommit: string): string
       add(`  tag arguments differed, taken from our German (${retagged.length}): ${retagged.join('; ')}`);
     if (unframed.length > 0)
       add(`  shaped unlike the German column, run edges kept (${unframed.length}): ${unframed.join('; ')}`);
-    if (corrected.length > 0)
+    if (germanEdited.length > 0)
       add(
-        `  our German of these keys is corrected, the translation follows the original: ${corrected.join('; ')}`,
+        `  our German of these keys is edited, the translation follows the original: ${germanEdited.join('; ')}`,
       );
   }
   add();
@@ -118,9 +119,7 @@ export function formatReport(result: ImportResult, sourceCommit: string): string
         : `${lang} ${counts.names} names, ${counts.plurals} plurals${counts.unknown > 0 ? `, ${counts.unknown} unknown ids left out` : ''}`;
     });
     const drifted = table.drifted.length > 0 ? `; German differs for ids ${table.drifted.join(', ')}` : '';
-    const corrected =
-      table.corrected.length > 0 ? `; our German corrected for ids ${table.corrected.join(', ')}` : '';
-    add(`  ${table.table}: ${parts.join('; ')}${drifted}${corrected}`);
+    add(`  ${table.table}: ${parts.join('; ')}${drifted}`);
   }
   if (result.book !== undefined) {
     const { book } = result;

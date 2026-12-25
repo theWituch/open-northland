@@ -11,11 +11,7 @@ The repository contains no file from a *Cultures* installation and no decoded co
 image, font, or 3D-model file must be a reviewed project asset. Review covers
 what the check cannot see, such as a probe dump or a capture in a text format. Decoded maps,
 graphics, rules, and audio are written under the ignored `content/` directory and never
-committed. The one exception is a pipeline correction: it quotes the few lines it replaces in one
-source file, so the pipeline can check that they still match. Most are script command lines, briefing
-block markers and display strings. Original text takes no source-language overlay (see below), so a
-correction of a campaign or tutorial briefing or goal still quotes the few lines of original prose it
-fixes, before and after the fix.
+committed. A fix to a file of the pack belongs in the pack, not here.
 
 The app bundles third-party typefaces in `packages/app/public/fonts/`: Alegreya Sans, Alegreya Sans SC,
 Cinzel and Noto Sans SC, under the SIL Open Font License 1.1. Their licence texts sit beside them as
@@ -55,13 +51,13 @@ each set's license and provenance recorded in [`translations/SOURCES.md`](../tra
 An imported or project-written translation holds only the translated text keyed by string id or block
 label. An overlay in a source language is the project's edit of a community map's text: the edited
 ids and blocks in the project's wording, never a campaign map's or an original tutorial's text, which
-stay pipeline corrections. The one exception is the glossary, `translations/glossary.csv` and
+the data pack edits. The one exception is the glossary, `translations/glossary.csv` and
 `translations/glossary-project.csv`: beside each Chinese or Italian term it keeps the German, English
 and Polish term it translates (names of characters, places, objects and maps).
 
 The official Italian text of the original lives only in the data pack. The repository's `ita` overlays
 are the project's own translation of the text the pack lacks, never a copy or an edit of the official
-Italian text, and no correction quotes it; the glossary's `ita` column holds single terms and names.
+Italian text; the glossary's `ita` column holds single terms and names.
 
 Independently authored film subtitles under `translations/<lang>/campaigns/<campaign>/films/`
 are also permitted: transcriptions of the narration and their translations, with provenance in

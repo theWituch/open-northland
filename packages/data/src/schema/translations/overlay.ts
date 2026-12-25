@@ -73,8 +73,8 @@ export function mapOverlayFileId(map: string, datDigest: string, basisDigest?: s
 
 /**
  * The suffix of a project edit over an imported overlay: `<name>.edit.json` beside `<name>.json` holds
- * the project's text for the keys the project's corrections or source-language edits changed, since the
- * import translates the text as the pack shipped it. The loader attaches it to the overlay of `<name>`.
+ * the project's text for keys whose imported translation no longer says what the game's text does, since
+ * the import translates the original's text. The loader attaches it to the overlay of `<name>`.
  */
 export const OVERLAY_EDIT_SUFFIX = '.edit';
 

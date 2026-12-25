@@ -17,7 +17,6 @@ import { decodeGreyAlphaPng } from '@open-northland/formats/png';
 import { describe, expect, it } from 'vitest';
 import { packLineControl } from '../../../../../packages/formats/test/fixtures/bmd.js';
 import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
-import { CORRECTIONS_DIR, loadSourceCorrections } from '../../../src/corrections.js';
 import { resolveDataPack } from '../../../src/roots.js';
 import { encodePalettedSheet } from '../../../src/stages/atlas-image.js';
 import { resolveGraphicsBindings } from '../../../src/stages/bmd/index.js';
@@ -75,8 +74,7 @@ const dataRoot = process.env.ON_DATA_ROOT;
 
 describe.runIf(dataRoot !== undefined && existsSync(dataRoot))('every pack binding coloured at load', () => {
   it('equals the RGB atlas the bob set bakes through the binding palette', async () => {
-    const data = (await resolveDataPack(dataRoot ?? '')).base;
-    const roots = { data, corrections: await loadSourceCorrections(CORRECTIONS_DIR, data) };
+    const roots = { data: (await resolveDataPack(dataRoot ?? '')).base };
     const { bindings, palettes, buildTimeBmds, coverageBobs } = await resolveGraphicsBindings(roots);
     const tree = await indexSourceAssets(roots);
     const pcxByName = paletteAliasMap(palettes);

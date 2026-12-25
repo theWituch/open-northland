@@ -182,9 +182,9 @@ loading a save preserves its stored mission rules.
 `npm run mission:script -- <map id> [--lang pol] [--pages] [--mission <n>]` prints one map's script as
 the game runs it: every mission with decoded goals and results, opcodes this build cannot run marked,
 goal texts, the pages its results open and, with `--pages`, every briefing page. It reads the
-generated sidecars, so corrections are included; a sub-map goes by its served name
+generated sidecars; a sub-map goes by its served name
 `<map id>.sub-<sub-map id>`. `npm run map:convert -- <map id>` re-converts one base map from the
-unpacked pack through the corrections into this checkout's own `content/` and refreshes its `maps-index.json` row; it refuses a shared primary content directory (`ON_CONTENT_DIR`),
+unpacked pack into this checkout's own `content/` and refreshes its `maps-index.json` row; it refuses a shared primary content directory (`ON_CONTENT_DIR`),
 and a worktree's own `content/` is the clone `npm run dev` or `npm run build` left. Campaign maps,
 sub-maps and maps that start one need the full `build:content`, which joins them. Both need the
 workspace built (`npx tsc --build`).

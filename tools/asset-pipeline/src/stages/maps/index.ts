@@ -15,7 +15,6 @@ export {
 export { decodeMapTree, mapCifToInfo } from './info.js';
 export { mapOverlaySource, summarizeMapOverlays } from './overlays.js';
 export {
-  assertReplacedOriginalsUncorrected,
   type MapReplacement,
   readMapReplacements,
   replaceShippedMaps,

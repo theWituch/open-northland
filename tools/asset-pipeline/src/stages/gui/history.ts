@@ -69,7 +69,7 @@ export async function convertGuiHistory(
     const overlay = books.get(HISTORY_BOOK);
     if (overlay === undefined) continue;
     if (isSourceLanguage(lang)) {
-      reportNote(`gui: refused ${lang} history overlay: source-language text belongs in corrections`);
+      reportNote(`gui: refused ${lang} history overlay: source-language text belongs in the data pack`);
       continue;
     }
     if (done.some((result) => result.lang === lang)) {

@@ -1,4 +1,4 @@
-import { copyFile, mkdir, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -25,8 +25,7 @@ import {
 import type { CampaignFilmSource, CampaignSource } from '../../../../scripts/data-pack.mjs';
 import { pipelineOpus } from '../opus.js';
 import { reportNote } from '../report.js';
-import { readSourceFile, type SourceRoots } from '../roots.js';
-import { correctMapStrings } from '../string-corrections.js';
+import type { SourceRoots } from '../roots.js';
 import { mapOverlaySource } from './maps/index.js';
 
 /** Served at `/campaigns/<id>/`, the root `campaigns-index.json` names its pictures and films under. */
@@ -47,8 +46,7 @@ export function campaignMapId(campaignId: string, mapId: string): string {
   return `${campaignId}-${mapId}`;
 }
 
-/** One campaign map's files as a map tree, read through the corrections: its folder and the key the
- *  converter takes. */
+/** One campaign map's files as a map tree: its folder and the key the converter takes. */
 export interface CampaignMapTree {
   readonly folder: string;
   readonly tree: MapTree;
@@ -58,7 +56,6 @@ export interface CampaignMapTree {
 /** Reads one campaign map's shared files and every language layer into one map folder; `include`
  *  narrows the lower-cased logical paths read. */
 export async function readCampaignMapTree(
-  roots: SourceRoots,
   packRoot: string,
   campaign: CampaignSource,
   map: CampaignSource['maps'][number],
@@ -72,7 +69,7 @@ export async function readCampaignMapTree(
       if (include(`${folder}/${logical}`.toLowerCase())) sources.set(`${folder}/${logical}`, source);
   const tree = await treeFromFolder(
     sources.keys(),
-    (rel) => readSourceFile(roots, join(mapDir, sources.get(rel) ?? rel), rel),
+    (rel) => readFile(join(mapDir, sources.get(rel) ?? rel)),
     NO_IMPORT_LIMITS,
   );
   const [key, ...others] = findMapFolders(tree);
@@ -81,7 +78,7 @@ export async function readCampaignMapTree(
 }
 
 /** Converts one map from its shared files and every language layer, all languages in one map. A
- *  source-language overlay is refused: campaign text keeps the corrections. */
+ *  source-language overlay is refused: the data pack edits campaign text. */
 async function convertCampaignMap(
   roots: SourceRoots,
   packRoot: string,
@@ -90,26 +87,15 @@ async function convertCampaignMap(
   tables: ConversionTables,
   synthesizeMinimap: ((terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>) | undefined,
 ): Promise<ConvertedMap> {
-  const { folder, tree, key } = await readCampaignMapTree(roots, packRoot, campaign, map);
-  const stringCorrections = roots.mapStringCorrections;
+  const { folder, tree, key } = await readCampaignMapTree(packRoot, campaign, map);
   const overlays = mapOverlaySource(roots, false);
   const converted = await convertMapFolder(tree, key, {
     id: campaignMapId(campaign.id, map.id),
     provenance: 'mod',
     limits: NO_IMPORT_LIMITS,
     opus: pipelineOpus,
-    ...(roots.corrections === undefined
-      ? {}
-      : {
-          correctCifLines: roots.corrections.correctCifLines,
-          correctObjects: roots.corrections.correctObjects,
-          shippedFile: roots.corrections.shipped,
-        }),
     ...(synthesizeMinimap === undefined ? {} : { minimap: synthesizeMinimap }),
     tables,
-    ...(stringCorrections === undefined
-      ? {}
-      : { correctStrings: (id, strings) => correctMapStrings(stringCorrections, id, strings) }),
     ...(overlays === undefined ? {} : { overlays }),
     onWarning: reportNote,
   });
@@ -201,7 +187,7 @@ function campaignTitle(roots: SourceRoots, campaign: CampaignSource): LocalizedT
     if (overlay === undefined) continue;
     if (isSourceLanguage(lang)) {
       reportNote(
-        `campaign ${campaign.id}: refused ${lang} title overlay: source-language text belongs in corrections`,
+        `campaign ${campaign.id}: refused ${lang} title overlay: source-language text belongs in the data pack`,
       );
       continue;
     }

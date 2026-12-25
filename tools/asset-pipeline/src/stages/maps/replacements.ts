@@ -9,15 +9,8 @@ import {
   storedMapOf,
   validateMap,
 } from '@open-northland/map-format';
-import {
-  type ConvertedMap,
-  mapFiles,
-  type ServedMapParts,
-  type SubMapPlace,
-} from '@open-northland/map-import';
-import type { SourceCorrection } from '../../corrections.js';
+import { mapFiles, type ServedMapParts } from '@open-northland/map-import';
 import { DATA_MAP_REPLACEMENTS_DIR, type SourceRoots } from '../../roots.js';
-import type { StringCorrection } from '../../string-corrections.js';
 import {
   type CheckedPackMap,
   checkPackMap,
@@ -165,54 +158,4 @@ export function placedMeta(copy: MetaDocument, original: MetaDocument): MetaDocu
       ...(mode === undefined ? {} : { mode }),
     },
   };
-}
-
-/** The file every briefing of a map folder is read from, `text/<language>/briefings/briefings.txt`. */
-const BRIEFINGS_FILE = '/briefings.txt';
-/** A correction of a `map.dat`'s placed objects, the terrain the copy carries. */
-const MAP_DAT_FORMAT = 'mapdat';
-
-/**
- * Fails the run naming each fix of a replaced map's original that no longer reaches the game, as the
- * copy carries the map's terrain, briefings and texts and those of each sub-map joined into it: a
- * correction of a briefing or a `map.dat`, and a map string correction of a string that is not the
- * map's title. The original still gives the map its title and place, so the corrections of its title
- * and script header and its translation overlays stay read. `converted` is every converted map, base
- * and campaign, joined sub-maps included; `joined` places each joined sub-map in its map.
- */
-export function assertReplacedOriginalsUncorrected(
-  replacements: readonly Pick<MapReplacement, 'replaces'>[],
-  converted: readonly (Pick<ConvertedMap, 'id' | 'folder'> & {
-    readonly documents: { readonly meta: Pick<MetaDocument, 'title'> };
-  })[],
-  joined: ReadonlyMap<string, Pick<SubMapPlace, 'mapId'>>,
-  fixes: {
-    readonly corrections: readonly Pick<SourceCorrection, 'id' | 'file' | 'format'>[];
-    readonly mapStrings: readonly Pick<StringCorrection, 'lang' | 'scope' | 'id' | 'to'>[];
-  },
-): void {
-  const replaced = new Set(replacements.map((replacement) => replacement.replaces));
-  const originals = converted.filter((map) => replaced.has(joined.get(map.id)?.mapId ?? map.id));
-  const folders = originals.map((map) => `${map.folder.toLowerCase()}/`);
-  const titles = new Map(
-    originals.map((map) => [map.id, new Set(Object.values(map.documents.meta.title))] as const),
-  );
-  const files = fixes.corrections
-    .filter(({ file, format }) => {
-      const path = file.toLowerCase();
-      return (
-        (path.endsWith(BRIEFINGS_FILE) || format === MAP_DAT_FORMAT) &&
-        folders.some((folder) => path.startsWith(folder))
-      );
-    })
-    .map((correction) => `correction ${correction.id}`);
-  const strings = fixes.mapStrings
-    .filter(({ scope, to }) => titles.get(scope)?.has(to) === false)
-    .map(({ scope, lang, id }) => `map string correction ${scope} ${lang} ${id}`);
-  const unread = [...files, ...strings];
-  if (unread.length > 0)
-    throw new Error(
-      `fixes of replaced maps' originals are never read, as the fixed copy carries that text and ` +
-        `terrain; delete them: ${unread.join(', ')}`,
-    );
 }

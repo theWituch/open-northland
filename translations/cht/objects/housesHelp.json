@@ -2,7 +2,7 @@
   "version": 1,
   "basis": {
     "lang": "ger",
-    "digest": "0afe4599d2eb78f52a05bb4e91af15962ecb114af27e8ffd013d18476661b827"
+    "digest": "604b117fb4be445af94af88f5e0070d7ae9dada2d250aaba94a7c9e9394fc484"
   },
   "names": {
     "1": "大本營是每個村莊的基礎，用於儲存物品和宗教動機。大本營無法建造，只能放置。與其他建築不同，大本營可以防禦攻擊者。",

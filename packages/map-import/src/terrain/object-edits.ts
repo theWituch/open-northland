@@ -54,7 +54,7 @@ function describeObject(object: MapObject | null): string {
 }
 
 /** Whether two objects are the same type, level and owner, or both absent. */
-export function sameMapObject(held: MapObject | null, expected: MapObject | null): boolean {
+function sameMapObject(held: MapObject | null, expected: MapObject | null): boolean {
   if (held === null || expected === null) return held === expected;
   return held.type === expected.type && held.level === expected.level && held.owner === expected.owner;
 }

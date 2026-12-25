@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import {
   type BuildingBob,
   type BuildingLook,
@@ -10,7 +11,7 @@ import {
 import { z } from 'zod';
 import { BUILDING_SETS_FILE } from '../../data-layout.js';
 import { errorMessage } from '../../errors.js';
-import { readSourceFile, resolveSourceFile, type SourceRoots } from '../../roots.js';
+import { resolveSourceFile, type SourceRoots } from '../../roots.js';
 import {
   checkLookValues,
   checkVariantLinesFit,
@@ -56,7 +57,7 @@ export async function loadBuildingSets(
   if (path === undefined) throw new Error(`${BUILDING_SETS_FILE}: missing from the data pack`);
   let json: unknown;
   try {
-    json = JSON.parse(new TextDecoder().decode(await readSourceFile(roots, path)));
+    json = JSON.parse(new TextDecoder().decode(await readFile(path)));
   } catch (err) {
     throw new Error(`${BUILDING_SETS_FILE}: invalid JSON: ${errorMessage(err)}`);
   }

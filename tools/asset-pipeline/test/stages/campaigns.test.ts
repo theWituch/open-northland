@@ -1,13 +1,11 @@
-import { createHash } from 'node:crypto';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MAP_TYPE, NAMED_SEAT_PLAYER } from '@open-northland/data';
+import { MAP_TYPE } from '@open-northland/data';
 import { MetaDocument, SUB_MAP_CAMPAIGN_ID } from '@open-northland/map-format';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import type { CampaignSource } from '../../../../scripts/data-pack.mjs';
-import { loadSourceCorrections } from '../../src/corrections.js';
 import { writeFileWithParents } from '../../src/files.js';
 import { campaignMapId } from '../../src/stages/campaigns.js';
 import { makeTempDir } from '../support/game-tree.js';
@@ -140,31 +138,6 @@ describe('shipCampaigns', () => {
     );
   });
 
-  it('applies a source correction named by the map tree path, whatever the pack folder holds it', async () => {
-    const shipped = '[text]\nstringn 0 "Pierwsza wyprawa"\n';
-    const corrections = join(root, 'corrections');
-    await mkdir(corrections);
-    await writeFile(
-      join(corrections, 'name.json'),
-      JSON.stringify({
-        reason: 'test',
-        file: `campaigns/${CAMPAIGN}/${MAP}/text/pol/strings.ini`,
-        sha256: createHash('sha256').update(shipped).digest('hex'),
-        lines: [{ from: 'stringn 0 "Pierwsza wyprawa"', to: 'stringn 0 "Druga wyprawa"' }],
-      }),
-    );
-    const roots = {
-      data: join(pack, 'base'),
-      corrections: await loadSourceCorrections(corrections, join(pack, 'base')),
-    };
-    await shipCampaigns(roots, pack, [source()], out, new Set(), TABLES);
-
-    const id = campaignMapId(CAMPAIGN, MAP);
-    const meta = MetaDocument.parse(JSON.parse(await readFile(join(out, 'maps', `${id}.meta.json`), 'utf8')));
-    expect(meta.title).toEqual({ pol: 'Druga wyprawa', eng: 'First voyage' });
-    expect(() => roots.corrections.assertApplied()).not.toThrow();
-  });
-
   it('refuses a campaign map whose id a base map uses, or a map of another campaign slot', async () => {
     const base = { data: join(pack, 'base') };
     await expect(
@@ -173,42 +146,6 @@ describe('shipCampaigns', () => {
     await expect(
       shipCampaigns(base, pack, [source({ campaignId: 7 })], out, new Set(), TABLES),
     ).rejects.toThrow(/names campaign 100, not 7/);
-  });
-
-  it('reads a campaign map.cif through the decoded CIF correction naming its folder', async () => {
-    const lines = [
-      { level: 1, text: 'logiccontrol' },
-      { level: 2, text: 'mapsize 2 1' },
-      { level: 1, text: 'logiccontrolend' },
-      { level: 1, text: 'misc_maptype' },
-      { level: 2, text: `maptype ${MAP_TYPE.SINGLE_PLAYER_CAMPAIGN}` },
-      { level: 2, text: `mapcampaignid ${CAMPAIGN_SLOT} ${MISSION_SLOT}` },
-      { level: 1, text: 'MissionData' },
-      { level: 2, text: 'result "PlayCutscene" 100 1' },
-    ];
-    const cif = buildStringCif(lines);
-    await writeFileWithParents(join(pack, 'campaigns', CAMPAIGN, 'maps', MAP, 'world/map.cif'), cif);
-    const dir = join(root, 'corrections');
-    await mkdir(dir);
-    await writeFile(
-      join(dir, 'page.json'),
-      JSON.stringify({
-        reason: 'synthetic missing page',
-        file: `campaigns/${CAMPAIGN}/${MAP}/map.cif`,
-        sha256: createHash('sha256').update(cif).digest('hex'),
-        format: 'cif',
-        lines: [{ line: 8, from: 'result "PlayCutscene" 100 1', to: 'result "PlayCutscene" 500 1' }],
-      }),
-    );
-    const data = join(pack, 'base');
-    const corrections = await loadSourceCorrections(dir, data);
-    const result = await shipCampaigns({ data, corrections }, pack, [source()], out, new Set(), TABLES);
-    const [map] = result.maps;
-    if (map === undefined) throw new Error('no map');
-    expect((await servedScript(out, map.id)).missions[0]?.results).toEqual([
-      { opcode: 'PlayCutscene', cutscene: 500, player: NAMED_SEAT_PLAYER, replay: true },
-    ]);
-    expect(() => corrections.assertApplied()).not.toThrow();
   });
 
   describe('a sub-mission map', () => {

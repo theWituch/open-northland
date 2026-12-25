@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "map": "wonder-campaign_03_01",
+  "basis": {
+    "lang": "pol",
+    "digest": "5275fb3a741712164034fecd2bd95fbba4c10fa1413cce2ecf6135f7a187b410"
+  },
+  "strings": {
+    "1": "建立一座小型聚落：農場、磨坊、烘焙坊、水井和製陶坊。"
+  },
+  "briefings": {},
+  "derived": "chs"
+}

@@ -7,15 +7,10 @@ import {
   type SubMapId,
 } from '@open-northland/data';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
-import {
-  type CifDecodeBudget,
-  type CifDecodeLimits,
-  type CifLine,
-  decodeCifStringArray,
-} from '@open-northland/formats/cif';
+import type { CifDecodeBudget, CifDecodeLimits } from '@open-northland/formats/cif';
 import type { HypertextBudget } from '@open-northland/formats/hypertext';
 import {
-  cifLinesToSections,
+  cifBytesToSections,
   extractStaticObjects,
   type MapStaticObjects,
   type RuleSection,
@@ -94,27 +89,8 @@ export interface ConvertOptions {
   readonly id?: string;
   /** Rasterizes the menu minimap from the decoded terrain; without it no minimap is produced. */
   readonly minimap?: (terrain: MapDatTerrainFile) => Promise<Uint8Array | undefined>;
-  /** Rewrites the decoded string tables of map `id` before the meta, script and sidecar read them. */
-  readonly correctStrings?: (id: string, tables: MapStringTables) => MapStringTables;
-  /** Translation overlays, applied over the corrected string tables and to the briefing pages. */
+  /** Translation overlays, applied over the map's string tables and to the briefing pages. */
   readonly overlays?: MapOverlaySource;
-  /** The pack's bytes of a source file whose read a correction changed, by its tree path, the key
-   *  corrections name it by; an overlay's basis is the shipped text. */
-  readonly shippedFile?: (file: string) => Uint8Array | undefined;
-  /** Corrects decoded map.cif properties using its tree path and original bytes, never its published id.
-   * A refusal propagates rather than degrading the map to missing entities or script. */
-  readonly correctCifLines?: (
-    file: string,
-    bytes: Uint8Array,
-    lines: readonly CifLine[],
-  ) => readonly CifLine[];
-  /** Corrects the decoded terrain's landscape objects using the map.dat's tree path and original bytes,
-   * before the terrain is served. A refusal propagates like a CIF correction's. */
-  readonly correctObjects?: (
-    file: string,
-    bytes: Uint8Array,
-    terrain: MapDatTerrainFile,
-  ) => MapDatTerrainFile['objects'];
   /** The content tables the lifts read, built once from the conversion view (`conversionTables`). */
   readonly tables: ConversionTables;
   /** The encoder a map's recordings convert with, asked for only once a map holds one. */
@@ -245,30 +221,17 @@ function readEntities(
   folder: MapFolder,
   onUnknownVerb: (verb: string) => void,
   cifLimits: CifDecodeLimits,
-  correctCifLines: ConvertOptions['correctCifLines'],
-  cifFile: string,
 ): { cifSections?: readonly RuleSection[]; entities?: MapStaticObjects } {
   let cifSections: readonly RuleSection[] | undefined;
   let entities: MapStaticObjects | undefined;
   const cif = folder.read([MAP_CIF_FILE]);
   if (cif !== undefined) {
-    let lines: readonly CifLine[] | undefined;
     try {
-      lines = decodeCifStringArray(cif, cifLimits).lines;
+      cifSections = cifBytesToSections(cif, cifLimits);
+      entities = extractStaticObjects(cifSections, onUnknownVerb);
     } catch (err) {
       if (err instanceof DecodeLimitError) throw err;
       // Undecodable: the entity layer is skipped.
-    }
-    if (lines !== undefined) {
-      // Corrections fail closed outside the optional-file decoder catch.
-      const corrected = correctCifLines?.(cifFile, cif, lines) ?? lines;
-      try {
-        cifSections = cifLinesToSections(corrected);
-        entities = extractStaticObjects(cifSections, onUnknownVerb);
-      } catch (err) {
-        if (err instanceof DecodeLimitError) throw err;
-        // Keep the optional layer's existing recovery after correction validation succeeded.
-      }
     }
   }
   for (const file of STATIC_OBJECT_FILES) {
@@ -351,9 +314,6 @@ export async function convertMapFolder(
     options.onProgress?.({ folder: folder.path, index: position.index, total: position.total, stage });
   const id = options.id ?? mapIdFromFolderName(folder.path.slice(folder.path.lastIndexOf('/') + 1));
 
-  // A source file by its tree path, the key corrections name it by.
-  const sourceFile = (name: string): string => (key === '' ? name : `${folder.path}/${name}`);
-
   report('terrain');
   const dat = folder.read([MAP_DAT_FILE]);
   if (dat === undefined) throw new MapImportError('decode-failed', `${folder.rel}: no ${MAP_DAT_FILE}`);
@@ -364,11 +324,6 @@ export async function convertMapFolder(
   } catch (err) {
     if (err instanceof DecodeLimitError) throw limitFailure(err, folder.rel);
     throw new MapImportError('decode-failed', `${folder.rel}: ${errorMessage(err)}`);
-  }
-  if (options.correctObjects !== undefined) {
-    const { objects: _decoded, ...rest } = terrain;
-    const objects = options.correctObjects(sourceFile(MAP_DAT_FILE), dat, terrain);
-    terrain = objects === undefined ? rest : { ...rest, objects };
   }
   const additions = readMapAdditions(folder);
   if (additions !== undefined) terrain = terrainWithObjectEdits(folder, additions, terrain);
@@ -395,27 +350,13 @@ export async function convertMapFolder(
   let authored: ReturnType<typeof readEntities>;
   let stringTables: MapStringTables;
   try {
-    authored = readEntities(
-      folder,
-      (verb) => unknownVerbs.add(verb),
-      cifLimits,
-      options.correctCifLines,
-      sourceFile(MAP_CIF_FILE),
-    );
+    authored = readEntities(folder, (verb) => unknownVerbs.add(verb), cifLimits);
     report('strings');
     stringTables = loadMapStringTables(folder, cifLimits);
   } catch (err) {
     throw limitFailure(err, folder.rel);
   }
-  const { shippedFile } = options;
-  const overlays = planMapOverlays(
-    folder,
-    stringTables,
-    datDigest,
-    options.overlays,
-    shippedFile === undefined ? undefined : (segments) => shippedFile(sourceFile(segments.join('/'))),
-  );
-  if (options.correctStrings !== undefined) stringTables = options.correctStrings(id, stringTables);
+  const overlays = planMapOverlays(folder, stringTables, datDigest, options.overlays);
   stringTables = overlayStringTables(stringTables, overlays.applied);
   const { cifSections, entities } = authored;
   const unknownStaticVerbs = [...unknownVerbs].sort();

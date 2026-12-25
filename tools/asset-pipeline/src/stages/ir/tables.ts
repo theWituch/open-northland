@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { GoodQuantity } from '@open-northland/data';
 import {
   extractAnimals,
@@ -35,9 +36,8 @@ import {
   type SourceRef,
 } from '@open-northland/formats/ini';
 import { BASE_BUILDING_GRAPHICS_FILE, BUILDING_GRAPHICS_FILE } from '../../data-layout.js';
-import { readSourceFile, type SourceRoots } from '../../roots.js';
+import type { SourceRoots } from '../../roots.js';
 import { loadBaseOnlyHouseRecords } from '../base-houses.js';
-import { withBigShipCartSlot } from './big-ship-cart-slot.js';
 import type { BuildingGraphicsOverlays } from './building-overlays.js';
 import { withShipHitpoints } from './ship-hitpoints.js';
 import type { IniSource } from './sources.js';
@@ -104,7 +104,7 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
 
   let ruleHouses: RuleSection[] = [];
   for (const { path, file, layer } of sources) {
-    const sections = iniBytesToSections(await readSourceFile(roots, path));
+    const sections = iniBytesToSections(await readFile(path));
     const src: SourceRef = { file, layer };
     if (file === BUILDING_GRAPHICS_FILE) ruleHouses = sections;
     goods.push(...extractGoods(sections, src));
@@ -149,7 +149,7 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     weapons,
     armor,
     animals,
-    vehicles: vehicles.map((vehicle) => withShipHitpoints(withBigShipCartSlot(vehicle))),
+    vehicles: vehicles.map(withShipHitpoints),
     bobSequences,
     gfxAtomics,
     gfxWalkAtomics,

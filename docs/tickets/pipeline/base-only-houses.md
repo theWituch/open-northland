@@ -11,7 +11,7 @@ names only the shipped base table declares (`frank patricianhouse 01/02/03`, `by
 on mod maps: 69 of 70 previously skipped `sethouse` rows on 10 maps, most in `tutorial_007`,
 `tutorial_006` and `tutorial_005`. `byzantine bakery` exists in neither table and stays skipped.
 
-`viking pottery` also comes from the base table, on purpose: the `houses` correction removes the mod's
+`viking pottery` also comes from the base table, on purpose: the data pack leaves out the mod's
 record so the original three-level pottery applies (owner ruling). It keeps the base layer whatever the
 decision below; dropping the base layer on mod maps would take the viking pottery out of every map.
 

@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // Re-converts one base map from the unpacked data pack into an existing content directory, through
-// the pipeline's source and map-string corrections and the translation overlays, and refreshes its
-// maps-index.json row. This is the fast path for checking a correction on the map it fixes: a full
-// `npm run build:content` converts every map and all other lanes. Campaign maps come from the
-// campaigns stage, and a map that starts a sub-mission or is one joins its sub-maps there, so both
-// need the full build. Only the map's own files and index row change: `ir.json` keeps the map headers
+// the translation overlays, and refreshes its maps-index.json row. This is the fast path for checking
+// a converter or overlay change on one map: a full `npm run build:content` converts every map and all
+// other lanes. Campaign maps come from the campaigns stage, and a map that starts a sub-mission or is
+// one joins its sub-maps there, so both need the full build. Only the map's own files and index row change: `ir.json` keeps the map headers
 // the full build decoded, which the app does not read at runtime. Validating the pack re-hashes its
 // inventory, a few seconds.
 //
@@ -27,9 +26,7 @@ let formats;
 let translations;
 try {
   pipeline = {
-    corrections: await import('../../tools/asset-pipeline/dist/corrections.js'),
     roots: await import('../../tools/asset-pipeline/dist/roots.js'),
-    strings: await import('../../tools/asset-pipeline/dist/string-corrections.js'),
     provenance: await import('../../tools/asset-pipeline/dist/stages/maps/provenance.js'),
     overlays: await import('../../tools/asset-pipeline/dist/stages/maps/overlays.js'),
     minimap: await import('../../tools/asset-pipeline/dist/stages/maps/synth-minimap.js'),
@@ -116,21 +113,14 @@ function mapFolder(found) {
 const content = await ownContentDir();
 const pack = await dataRoot();
 const base = join(pack, 'base');
-const corrections = await pipeline.corrections.loadSourceCorrections(
-  pipeline.corrections.CORRECTIONS_DIR,
-  base,
-);
-const mapStringCorrections = await pipeline.strings.loadMapStringCorrections(
-  pipeline.strings.MAP_STRING_CORRECTIONS_FILE,
-);
 const overlays = await translations.loadTranslationOverlays();
-const roots = { data: base, corrections, mapStringCorrections, overlays };
+const roots = { data: base, overlays };
 const found = await pipeline.roots.collectSourceFiles(roots, mapImport.isMapTreePath);
 const { folder, files } = mapFolder(found);
 const pathByRel = new Map(files.map(({ rel, path }) => [rel, path]));
 const tree = await mapImport.treeFromFolder(
   files.map(({ rel }) => rel),
-  (rel) => pipeline.roots.readSourceFile(roots, pathByRel.get(rel) ?? join(base, rel)),
+  (rel) => readFile(pathByRel.get(rel) ?? join(base, rel)),
   mapImport.NO_IMPORT_LIMITS,
 );
 const [key] = mapImport.findMapFolders(tree);
@@ -151,26 +141,13 @@ const synthesizeMinimap = pipeline.minimap.createMinimapSynthesizer({
   },
 });
 
-const sourceCorrections = corrections.list.filter((row) =>
-  row.file.toLowerCase().startsWith(`${folder.toLowerCase()}/`),
-);
-const stringCorrections = mapStringCorrections.list.filter((row) => row.scope === mapId);
 console.log(`[convert-map] ${mapId} from ${join(base, folder)} into ${content}`);
-console.log(
-  `[convert-map] corrections naming this map: ${sourceCorrections.length} source file(s) ` +
-    `(${sourceCorrections.map((row) => row.id).join(', ') || 'none'}), ${stringCorrections.length} map string(s)`,
-);
-
 const map = await mapImport.convertMapFolder(tree, key, {
   provenance: pipeline.provenance.mapProvenanceKind,
   limits: mapImport.NO_IMPORT_LIMITS,
   opus: pipeline.opus.pipelineOpus,
-  correctCifLines: corrections.correctCifLines,
-  correctObjects: corrections.correctObjects,
-  shippedFile: corrections.shipped,
   minimap: synthesizeMinimap,
   tables: mapImport.conversionTables(mapFormat.mapConversionView(ir)),
-  correctStrings: (id, tables) => pipeline.strings.correctMapStrings(mapStringCorrections, id, tables),
   overlays: pipeline.overlays.mapOverlaySource(
     roots,
     pipeline.provenance.takesSourceLanguageOverlays(key, mapImport.mapAdditionsGame(tree, key)),
@@ -187,20 +164,6 @@ if (mapImport.joinsSubMaps(map)) {
   console.error(
     `[convert-map] ${mapId} starts or is a sub-mission, which joins at the full build; run npm run build:content`,
   );
-  process.exit(1);
-}
-
-// Only this map's sources were read, so only the corrections naming them can have applied.
-const missed = [
-  ...corrections.unapplied().filter((row) => sourceCorrections.some((own) => own.id === row.id)),
-  ...mapStringCorrections
-    .unapplied()
-    .filter(({ entry }) => entry.scope === mapId)
-    .map(({ entry, why }) => ({ id: `strings/maps.json ${entry.lang}/${entry.id}`, file: entry.scope, why })),
-];
-if (missed.length > 0) {
-  console.error(`[convert-map] corrections naming ${mapId} did not apply; fix or delete them:`);
-  for (const { id, file, why } of missed) console.error(`  ${id} (${file}): ${why}`);
   process.exit(1);
 }
 

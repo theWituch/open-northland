@@ -21,7 +21,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildStringCif } from '../../../../packages/formats/test/fixtures/cif.js';
 import { groundedMapDat, TABLES } from '../../../../packages/map-import/test/support/maps.js';
 import type { CampaignSource } from '../../../../scripts/data-pack.mjs';
-import { loadSourceCorrections } from '../../src/corrections.js';
 import { writeFileWithParents } from '../../src/files.js';
 import { collectReport } from '../../src/report.js';
 import type { SourceRoots } from '../../src/roots.js';
@@ -122,13 +121,12 @@ describe('base maps stage, an edit of a community map', () => {
   const folder = 'maps/community/samouczek';
   const briefings = `${folder}/text/pol/briefings/briefings.txt`;
   const page = '<include:$local$\\briefings.txt,title,1>\n<include:$local$\\briefings.txt,body,1>\n';
-  // A typo in the title, and a body block opened twice whose second marker would show as text.
   const shipped =
     '[blockstart:title]\nSamouczk\n[blockend:title]\n' +
-    '[blockstart:body]\n[blockstart:body]\nZbuduj farme.\n[blockend:body]\n';
+    '[blockstart:body]\nZbuduj farme.\n[blockend:body]\n';
   const shippedStrings = { 0: 'Samouczk', 1: 'Zbuduj farme.' };
 
-  it('takes the text edit from the overlay and the marker repair from the correction', async () => {
+  it('replaces the edited string and briefing block and keeps the rest of the map text', async () => {
     const dat = groundedMapDat(1, 1, [2, 2, 2, 2]);
     await temp.write(`${folder}/map.dat`, dat);
     await temp.write(
@@ -141,19 +139,6 @@ describe('base maps stage, an edit of a community map', () => {
     );
     await temp.write(`${folder}/text/pol/briefings/0000.hlt`, utf8(page));
     await temp.write(briefings, utf8(shipped));
-    const correctionsDir = join(temp.out, '..', 'corrections');
-    const repeatedMarker = { line: 5, from: '[blockstart:body]', to: [] };
-    await writeFileWithParents(
-      join(correctionsDir, 'samouczek-briefing-pol.json'),
-      utf8(
-        JSON.stringify({
-          reason: 'test',
-          file: briefings,
-          sha256: digestOf(utf8(shipped)),
-          lines: [repeatedMarker],
-        }),
-      ),
-    );
     const edit: MapOverlay = {
       version: OVERLAY_VERSION,
       map: 'samouczek',
@@ -161,10 +146,8 @@ describe('base maps stage, an edit of a community map', () => {
       strings: { '0': 'Samouczek' },
       briefings: { title: 'Samouczek' },
     };
-    const corrections = await loadSourceCorrections(correctionsDir, temp.game);
     const roots: SourceRoots = {
       data: temp.game,
-      corrections,
       overlays: overlays({
         maps: new Map([
           [mapOverlayDatKey(digestOf(dat)), new Map<Language, readonly MapOverlay[]>([['pol', [edit]]])],
@@ -174,7 +157,6 @@ describe('base maps stage, an edit of a community map', () => {
 
     const [map] = await shipBaseMaps(roots, temp.out, TABLES);
 
-    corrections.assertApplied();
     expect(map?.overlays).toEqual([{ lang: 'pol', status: 'applied', stale: false }]);
     const strings = TextsDocument.parse(await readJson(join(temp.out, 'maps', 'samouczek.texts.json')));
     expect(strings.texts).toEqual({ t0: { pol: 'Samouczek' }, t1: { pol: 'Zbuduj farme.' } });
@@ -230,7 +212,7 @@ describe('gui strings stage', () => {
       missing: [],
       notes: [
         'gui: ignored chs object-table overlay weather: no such table',
-        'gui: refused pol object-table overlays: source-language text belongs in corrections',
+        'gui: refused pol object-table overlays: source-language text belongs in the data pack',
       ],
     });
   });
@@ -353,7 +335,7 @@ describe('gui history stage', () => {
     expect(await texts('eng')).toEqual(['SAGAS', 'Old tales']);
     expect(report).toEqual({
       missing: [],
-      notes: ['gui: refused ger history overlay: source-language text belongs in corrections'],
+      notes: ['gui: refused ger history overlay: source-language text belongs in the data pack'],
     });
   });
 
@@ -478,7 +460,7 @@ describe('campaigns stage', () => {
       expect.arrayContaining([
         expect.stringContaining('translation overlay eng refused'),
         expect.stringContaining(`campaign ${CAMPAIGN}: cht overlays cover 1 of 2 maps`),
-        `campaign ${CAMPAIGN}: refused eng title overlay: source-language text belongs in corrections`,
+        `campaign ${CAMPAIGN}: refused eng title overlay: source-language text belongs in the data pack`,
       ]),
     );
   });
