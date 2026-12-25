@@ -19,6 +19,7 @@
     "@open-northland/content": "*",
     "@open-northland/data": "*",
     "@open-northland/editor-ui": "*",
+    "@open-northland/formats": "*",
     "@open-northland/i18n": "*",
     "@open-northland/lockstep": "*",
     "@open-northland/map-import": "*",
@@ -39,7 +40,6 @@
   "devDependencies": {
     "@open-northland/editor": "*",
     "@open-northland/editor-agent": "*",
-    "@open-northland/formats": "*",
     "@open-northland/net-server": "*",
     "esbuild": "^0.28.2",
     "fake-indexeddb": "^6.2.9",
