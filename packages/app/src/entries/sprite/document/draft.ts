@@ -50,7 +50,8 @@ export class PictureDraft {
 
   /** Whether a pixel shows at `(x, y)`; one stored with alpha 0 does not. */
   visible(x: number, y: number): boolean {
-    return shows(this.planes, texelOf(this.planes, x, y), this.meaning);
+    // The planes hold zeros for the second byte of a frame without one, which are no alpha.
+    return shows(this.planes, texelOf(this.planes, x, y), this.hasSecond ? this.meaning : 'time');
   }
 
   index(x: number, y: number): number {

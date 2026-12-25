@@ -2,7 +2,7 @@ import { BOB_TYPE_DOUBLE8BIT, BOB_TYPE_EMPTY } from '@open-northland/formats/bmd
 import { PictureDraft } from './draft.js';
 import { EditHistory, type FrameChange, type HistoryEntry } from './history.js';
 import type { LibraryDocument } from './library-document.js';
-import { movedPicture, type Picture, type SecondByte } from './picture.js';
+import { movedPicture, type Picture, type SecondByte, samePicture } from './picture.js';
 import { applyTool, type Brush, type Channel, lineTexels, recolourBand, type ToolId } from './tools.js';
 
 /** One frame of an open library and how its second byte reads. */
@@ -19,6 +19,13 @@ export interface StrokeTool {
   readonly brush: Brush;
   /** The side of the square the pointer paints, an odd number of pixels. */
   readonly size: number;
+}
+
+/** What an undo or redo did. */
+export interface Restored {
+  readonly frames: readonly Pick<FrameRef, 'library' | 'bob'>[];
+  /** Frames left as they are: since the step, the file brought another picture there. */
+  readonly passed: number;
 }
 
 interface Stroke {
@@ -118,14 +125,14 @@ export class EditSession {
     this.commit([change({ library, bob }, before, { type, ...box, pixels: none, drawn: none, ...second })]);
   }
 
-  undo(): void {
+  undo(): Restored {
     this.endStroke();
-    this.restore(this.history.undo(), 'before');
+    return this.restore(this.history.undo(), 'after', 'before');
   }
 
-  redo(): void {
+  redo(): Restored {
     this.endStroke();
-    this.restore(this.history.redo(), 'after');
+    return this.restore(this.history.redo(), 'before', 'after');
   }
 
   private editable({ library, bob }: FrameRef): Picture | null {
@@ -169,8 +176,15 @@ export class EditSession {
     this.history.push(real);
   }
 
-  private restore(entry: HistoryEntry | null, side: 'before' | 'after'): void {
-    for (const step of entry ?? []) step.library.put(step.bob, step[side]);
+  /** Take each frame of a step from one side to the other, where it still is what that side holds. */
+  private restore(entry: HistoryEntry | null, from: 'before' | 'after', to: 'before' | 'after'): Restored {
+    const steps = entry ?? [];
+    const frames = steps.filter((step) => {
+      const now = step.library.picture(step.bob);
+      return now !== null && samePicture(now, step[from]);
+    });
+    for (const step of frames) step.library.put(step.bob, step[to]);
+    return { frames, passed: steps.length - frames.length };
   }
 }
 

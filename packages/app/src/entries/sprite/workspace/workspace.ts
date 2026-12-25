@@ -1,7 +1,7 @@
 import { el, PANEL_STYLE } from '@open-northland/client-shell/overlay';
 import { BOB_TYPE_EMPTY } from '@open-northland/formats/bmd/index';
 import { type EditorCamera, fitCamera, texelAt, zoomAt } from '../camera.js';
-import { EditSession, type FrameRef } from '../document/edit-session.js';
+import { EditSession, type FrameRef, type Restored } from '../document/edit-session.js';
 import { movedPicture, type Picture, type SecondByte } from '../document/picture.js';
 import type { Brush, Channel } from '../document/tools.js';
 import { bandOf, SHADES, shadeOf } from '../index-palette.js';
@@ -103,7 +103,7 @@ export class Workspace implements InputTarget {
     private readonly pack: Pack,
   ) {
     this.shelf = new LibraryShelf(pack.folder, pack.libraries);
-    this.disk = new DiskSync(pack.folder, this.shelf);
+    this.disk = new DiskSync(pack.folder, this.shelf, () => this.release());
     this.stage = new StageView(canvas);
 
     const left = el(
@@ -161,11 +161,12 @@ export class Workspace implements InputTarget {
       (problem) => {
         if (problem !== undefined) this.say(problem, true);
         this.refresh();
+        this.writeAddress();
       },
     );
     this.showSprite = mountSpritePanel(spriteBox, {
       onUse: (key) => this.reopen({ use: { key }, head: null }),
-      onHead: (head) => this.reopen({ head, bob: this.shownBob }),
+      onHead: (head) => this.showHead(head),
       onPlace: (place) => this.goTo(place),
       onStep: (step) => this.run({ kind: 'frame', step }),
       onBob: (bob) => this.goToBob(bob),
@@ -283,6 +284,8 @@ export class Workspace implements InputTarget {
     if (wanted.bob !== undefined && this.shownBob !== wanted.bob) this.goToBob(wanted.bob);
     if (!keepCamera) this.fit();
     this.writeAddress();
+    // It may have been opened before, and rewritten since.
+    void this.takeUpDisk();
   }
 
   // What shows.
@@ -475,6 +478,15 @@ export class Workspace implements InputTarget {
     this.writeAddress();
   }
 
+  /** Show another head on the body; an open head library gives way to the one chosen. */
+  private showHead(head: string): void {
+    const { sprite, place } = this;
+    if (sprite?.use?.heads.includes(libraryKey(sprite.library.path))) {
+      const { clip, dir } = place;
+      void this.open(head, { use: { key: sprite.use.key }, clip, dir, bob: this.shownBob }, true);
+    } else this.reopen({ head, bob: this.shownBob });
+  }
+
   /** Open the same library another way, keeping the rest. */
   private reopen(change: Partial<SpriteTarget>): void {
     const { sprite } = this;
@@ -559,14 +571,40 @@ export class Workspace implements InputTarget {
   /** Something else, such as the pack tool, may have rewritten files while the page was away. */
   private async takeUpDisk(): Promise<void> {
     if (this.sprite === null) return;
-    this.release();
     const { body, head, shadow } = this.sprite.sources;
     this.report(await this.disk.takeUp([body, head, shadow].filter((library) => library !== null)));
   }
 
   private report(news: DiskNews | null): void {
-    if (news !== null) this.say(news.text, news.warn);
+    if (news === null) return;
+    this.say(news.text, news.warn);
     this.afterEdit();
+  }
+
+  /** Undo or redo, and go to what it changed unless some of it shows. */
+  private travel(step: () => Restored): void {
+    if (this.disk.busy) return;
+    const { frames, passed } = step();
+    const tell = (): void => {
+      if (passed > 0)
+        this.say(`${passed} frame(s) of this step stay: the file has other pictures there now.`, true);
+    };
+    tell();
+    this.afterEdit();
+    const changed = (layer: FrameLayer): boolean =>
+      frames.some(({ library, bob }) => library === layer.library && bob === layer.bob);
+    const [first] = frames;
+    if (first === undefined || this.layersOf(this.frame).some(changed)) return;
+    const places = (this.sprite?.clips ?? []).flatMap(({ strips }, clip) =>
+      strips.map((strip, dir) => ({
+        clip,
+        dir,
+        frame: strip.findIndex((frame) => this.layersOf(frame).some(changed)),
+      })),
+    );
+    const place = places.find(({ frame }) => frame >= 0);
+    if (place !== undefined) this.goTo(place);
+    else void this.open(first.library.path, { bob: first.bob }).then(tell);
   }
 
   // Input.
@@ -765,10 +803,10 @@ export class Workspace implements InputTarget {
         this.list.focusFilter();
         return;
       case 'undo':
-        this.edit(() => this.session.undo());
+        this.travel(() => this.session.undo());
         return;
       case 'redo':
-        this.edit(() => this.session.redo());
+        this.travel(() => this.session.redo());
         return;
       case 'save':
         void this.save();

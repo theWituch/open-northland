@@ -60,6 +60,34 @@ describe('EditSession', () => {
     expect(doc.boxOf(0)).toMatchObject({ x: -1, y: -2, width: 2, height: 2 });
   });
 
+  it('recolours and shades a frame whose pixels have no second byte', () => {
+    const { doc, session, frame, dab } = setup();
+    dab(0, 0, -1, with_({ tool: 'lighten' }));
+    expect(cellAt(doc, 0, 0, -1)).toEqual([0x32, 0]);
+    dab(0, 0, -1, with_({ tool: 'recolour' }));
+    expect(cellAt(doc, 0, 0, -1)).toEqual([0x72, 0]);
+    session.recolourBand([frame(0)], 2, 7);
+    expect([cellAt(doc, 0, -1, -2), cellAt(doc, 0, -1, -1)]).toEqual([
+      [0x75, 0],
+      [0x76, 0],
+    ]);
+  });
+
+  it('leaves a frame the file changed since the step alone, and undoes the rest', () => {
+    const { doc, session, frame } = setup();
+    session.move([frame(0), frame(2)], 1, 0);
+    doc.saved(doc.encode());
+    const theirs = library([PLAIN, EMPTY, PLAIN, SHADOW]);
+    theirs.put(0, doc.picture(0) ?? PLAIN);
+    expect(doc.rebase(theirs.encode())).toEqual([]);
+
+    expect(session.undo()).toMatchObject({ frames: [{ bob: 0 }], passed: 1 });
+    expect(doc.boxOf(0)).toMatchObject({ x: -1 });
+    expect(doc.changedBobs).toEqual([0]);
+    expect(session.redo()).toMatchObject({ frames: [{ bob: 0 }], passed: 1 });
+    expect(doc.dirty).toBe(false);
+  });
+
   it('lets a stray click far away paint nothing', () => {
     const { doc, session, dab } = setup();
     dab(0, 300, 0);

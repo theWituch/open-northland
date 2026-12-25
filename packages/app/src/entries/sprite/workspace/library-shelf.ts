@@ -39,16 +39,19 @@ export class LibraryShelf {
 
   /**
    * Take up the files of `libraries` that something else rewrote, their changes carried over. Returns the
-   * ones taken up, and those left because a changed frame became another picture in the file.
+   * ones taken up, and those left because a changed frame became another picture in the file. `settle` runs
+   * before each, so no stroke is under way on the frames it replaces.
    */
   async refresh(
     libraries: readonly LibraryDocument[],
+    settle: () => void,
   ): Promise<{ readonly taken: readonly LibraryDocument[]; readonly clashing: readonly LibraryDocument[] }> {
     const taken: LibraryDocument[] = [];
     const clashing: LibraryDocument[] = [];
     for (const library of new Set(libraries)) {
       const disk = await this.folder.read(library.path);
       if (disk === null || sameBytes(disk, library.savedBytes)) continue;
+      settle();
       (library.rebase(disk).length === 0 ? taken : clashing).push(library);
     }
     return { taken, clashing };

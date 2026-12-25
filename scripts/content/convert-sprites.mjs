@@ -74,6 +74,7 @@ try {
   if (!pipeline.isComplete(report))
     throw new Error('some atlases could not be made; the content is unchanged');
 
+  await pipeline.assertStemsFit(content, result);
   // Marked first: a run that stops midway must not leave content that passes for the pinned pack's.
   const stampFile = join(content, BUILD_STAMP_NAME);
   const stamp = JSON.parse(await readFile(stampFile, 'utf8'));

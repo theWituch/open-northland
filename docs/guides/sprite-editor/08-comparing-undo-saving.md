@@ -11,8 +11,9 @@ until you press `U` again. Painting is off meanwhile.
 
 ## Undo and revert
 
-- Ctrl+Z, or **undo**, takes back the last change, in whichever library it was; the editor goes to the frame
-  it changed. Ctrl+Y or Ctrl+Shift+Z, or **redo**, puts it back.
+- Ctrl+Z, or **undo**, takes back the last change, in whichever library it was; the editor goes to a frame
+  it changed. Ctrl+Y or Ctrl+Shift+Z, or **redo**, puts it back. A frame that something else has rewritten in
+  the file since then stays as the file has it.
 - **revert frame** goes back to the frame last saved, **revert library** to the whole library last saved.
   Undo brings the changes back.
 

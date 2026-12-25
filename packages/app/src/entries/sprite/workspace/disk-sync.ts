@@ -10,52 +10,61 @@ export interface DiskNews {
   readonly warn: boolean;
 }
 
-/** Keeps the open libraries and the folder's files together, one pass at a time. */
+/** Keeps the open libraries and the folder's files together, one pass at a time in the order asked. */
 export class DiskSync {
-  private running = false;
+  private saving = false;
+  private last: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly folder: PackFolder,
     private readonly shelf: LibraryShelf,
+    /** Called before a file something else wrote is taken up: a running stroke must land first. */
+    private readonly settle: () => void,
   ) {}
 
-  /** Files are being read or written: the documents must stay as they are until that ends. */
+  /** A save is asked for or runs: the documents must stay as they are until it ends. */
   get busy(): boolean {
-    return this.running;
+    return this.saving;
   }
 
-  /** Write every changed library; null when a pass already runs. */
-  save(): Promise<DiskNews | null> {
-    return this.alone(async () => {
-      const { dirty } = this.shelf;
-      if (dirty.length === 0) return { text: 'Nothing to save.', warn: false };
-      const lines: string[] = [];
-      let written = 0;
-      let failed = false;
-      for (const library of dirty) {
-        try {
-          const frames = await this.saveOne(library);
-          written += frames ?? 0;
-          failed ||= frames === null;
-          lines.push(`${outcomeOf(frames)} ${library.path}`);
-        } catch (err) {
-          failed = true;
-          lines.push(`Not saved: ${library.path}: ${messageOf(err)}`);
-        }
-      }
-      if (written > 0) lines.push("The files lie in the folder. Keep them with the pack tool's own save.");
-      return { text: lines.join('\n'), warn: failed };
-    });
+  /** Write every changed library; null when a save is already on its way. */
+  async save(): Promise<DiskNews | null> {
+    if (this.saving) return null;
+    this.saving = true;
+    try {
+      return await this.inTurn(() => this.saveAll());
+    } finally {
+      this.saving = false;
+    }
   }
 
-  /**
-   * Take up what something else wrote into `shown` or a changed library. Null when nothing did, or a pass
-   * already runs.
-   */
-  takeUp(shown: readonly LibraryDocument[]): Promise<DiskNews | null> {
-    return this.alone(async () => {
+  private async saveAll(): Promise<DiskNews> {
+    const { dirty } = this.shelf;
+    if (dirty.length === 0) return { text: 'Nothing to save.', warn: false };
+    const lines: string[] = [];
+    let written = 0;
+    let failed = false;
+    for (const library of dirty) {
       try {
-        const { taken, clashing } = await this.shelf.refresh([...shown, ...this.shelf.dirty]);
+        const frames = await this.saveOne(library);
+        written += frames ?? 0;
+        failed ||= frames === null;
+        lines.push(`${outcomeOf(frames)} ${library.path}`);
+      } catch (err) {
+        failed = true;
+        lines.push(`Not saved: ${library.path}: ${messageOf(err)}`);
+      }
+    }
+    if (written > 0) lines.push("The files lie in the folder. Keep them with the pack tool's own save.");
+    return { text: lines.join('\n'), warn: failed };
+  }
+
+  /** Take up what something else wrote into `shown` or a changed library. Null when nothing did. */
+  takeUp(shown: readonly LibraryDocument[]): Promise<DiskNews | null> {
+    return this.inTurn(async () => {
+      try {
+        const libraries = [...shown, ...this.shelf.dirty];
+        const { taken, clashing } = await this.shelf.refresh(libraries, this.settle);
         const lines = [
           ...taken.map(({ path }) => `Read again, the file changed: ${path}`),
           ...clashing.map(
@@ -69,14 +78,10 @@ export class DiskSync {
     });
   }
 
-  private async alone<T>(work: () => Promise<T>): Promise<T | null> {
-    if (this.running) return null;
-    this.running = true;
-    try {
-      return await work();
-    } finally {
-      this.running = false;
-    }
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const turn = this.last.then(work);
+    this.last = turn.catch(() => undefined);
+    return turn;
   }
 
   /** The number of frames written: 0 when the file's were taken instead, null when nothing changed. */

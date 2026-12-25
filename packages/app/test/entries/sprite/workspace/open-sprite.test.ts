@@ -95,11 +95,11 @@ describe('LibraryShelf.refresh', () => {
     library.put(0, movedPicture(PLAIN, 1, 0));
 
     files.set('base/Data/gui/a.bmd', bmdBytes([PLAIN, movedPicture(PLAIN, 5, 5)]));
-    expect((await shelf.refresh([library])).taken).toEqual([library]);
+    expect((await shelf.refresh([library], () => undefined)).taken).toEqual([library]);
     expect([library.picture(0)?.x, library.picture(1)?.x]).toEqual([0, 4]);
 
     files.set('base/Data/gui/a.bmd', bmdBytes([movedPicture(PLAIN, 3, 3), PLAIN]));
-    expect((await shelf.refresh([library])).clashing).toEqual([library]);
+    expect((await shelf.refresh([library], () => undefined)).clashing).toEqual([library]);
     expect(library.picture(0)?.x).toBe(0);
   });
 });

@@ -128,19 +128,12 @@ export interface ReplacedStems {
   readonly unchanged: readonly string[];
 }
 
-/**
- * Puts `stems`, whose sheets lie in `from`, in the place of the same stems of the content at `content`.
- * Every library's stems must be the ones the content has, or it was built from other rules. New sheets
- * land before the document that names them and old ones leave after it, so a stop midway leaves content
- * the app can draw.
- */
-export async function replaceStems(
+/** Throws unless the content has just the `stems` for their libraries: else other rules built it. */
+export async function assertStemsFit(
   content: string,
-  from: string,
   stems: ReadonlyMap<string, ServedBobAtlas>,
-): Promise<ReplacedStems> {
-  const document = join(content, BOB_ATLASES_PATH);
-  const live = BobAtlasSet.parse(JSON.parse(await readFile(document, 'utf8')));
+): Promise<BobAtlasSet> {
+  const live = BobAtlasSet.parse(JSON.parse(await readFile(join(content, BOB_ATLASES_PATH), 'utf8')));
   const prefixes = new Set([...stems.keys()].map((stem) => stem.slice(0, stem.indexOf('.') + 1)));
   const lost = Object.keys(live.stems).filter(
     (stem) => prefixes.has(stem.slice(0, stem.indexOf('.') + 1)) && !stems.has(stem),
@@ -149,7 +142,21 @@ export async function replaceStems(
   if (lost.length + added.length > 0) {
     throw new Error(`the content has other atlases of these libraries: ${[...lost, ...added].join(', ')}`);
   }
+  return live;
+}
 
+/**
+ * Puts `stems`, whose sheets lie in `from`, in the place of the same stems of the content at `content`.
+ * New sheets land before the document that names them and old ones leave after it, so a stop midway leaves content
+ * the app can draw.
+ */
+export async function replaceStems(
+  content: string,
+  from: string,
+  stems: ReadonlyMap<string, ServedBobAtlas>,
+): Promise<ReplacedStems> {
+  const document = join(content, BOB_ATLASES_PATH);
+  const live = await assertStemsFit(content, stems);
   const merged = new Map<string, ServedBobAtlas>();
   const changed: string[] = [];
   const unchanged: string[] = [];

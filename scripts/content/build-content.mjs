@@ -42,6 +42,8 @@ const IR_VERSION_SOURCE = resolve(repoRoot, 'packages/data/src/schema/content/ir
 const MAP_FORMAT_VERSION_SOURCE = resolve(repoRoot, 'packages/map-format/src/version.ts');
 const MAP_DOCUMENT_WRITER_SOURCE = resolve(repoRoot, 'packages/map-format/src/canonical.ts');
 const IF_STALE_FLAG = '--if-stale';
+/** Lets `npm run dev` keep the libraries `sprites:convert` put into the content; a build ships none. */
+const KEEP_LOCAL_SPRITES_FLAG = '--keep-local-sprites';
 /** Grants the download consent where no terminal can answer the prompt. */
 const ACCEPT_ENV = 'ON_DATA_ACCEPT';
 const HEAD_TIMEOUT_MS = 5000;
@@ -263,8 +265,9 @@ export async function translationsDigest(dir = TRANSLATIONS_DIR) {
 }
 
 /** True when the tree carries a stamp naming the pinned archive, the current IR version, map format
- *  and map document indent, and the translation overlays it was built with. */
-export async function contentIsCurrent(outDir, stamp) {
+ *  and map document indent, and the translation overlays it was built with. One with sprite libraries of
+ *  `sprites:convert` is not the pinned pack's, so it counts only where `keepLocalSprites` allows it. */
+export async function contentIsCurrent(outDir, stamp, { keepLocalSprites = false } = {}) {
   if (!existsSync(join(outDir, 'ir.json'))) return false;
   try {
     const found = JSON.parse(await readFile(join(outDir, BUILD_STAMP_NAME), 'utf8'));
@@ -273,7 +276,8 @@ export async function contentIsCurrent(outDir, stamp) {
       found.irVersion === stamp.irVersion &&
       found.mapFormat === stamp.mapFormat &&
       found.mapDocumentIndent === stamp.mapDocumentIndent &&
-      found.translations === stamp.translations
+      found.translations === stamp.translations &&
+      (keepLocalSprites || found.localSprites === undefined)
     );
   } catch {
     return false;
@@ -383,11 +387,6 @@ export async function buildContent(zip, log, stamp, { outDir, dataRootOptions, c
 /** Clone the primary checkout's content tree when its stamp matches this checkout's inputs. */
 async function clonePrimaryContent(primaryOutDir, outDir, stamp, log, clone) {
   if (!(await contentIsCurrent(primaryOutDir, stamp))) return false;
-  const { localSprites } = JSON.parse(await readFile(join(primaryOutDir, BUILD_STAMP_NAME), 'utf8'));
-  if (localSprites !== undefined) {
-    log(`${primaryOutDir} is not cloned: it shows local versions of ${localSprites.join(', ')}`);
-    return false;
-  }
   let made = false;
   const replaced = await replaceContent(outDir, async (staging) => {
     await rm(staging, { recursive: true, force: true });
@@ -577,8 +576,10 @@ export async function main({
   clone = cloneTree,
 } = {}) {
   const ifStale = args.includes(IF_STALE_FLAG);
-  if (args.some((arg) => arg !== IF_STALE_FLAG))
-    throw new Error(`build:content takes only ${IF_STALE_FLAG}; set ON_DATA_ZIP in .env for local data`);
+  if (args.some((arg) => arg !== IF_STALE_FLAG && arg !== KEEP_LOCAL_SPRITES_FLAG))
+    throw new Error(
+      `build:content takes only ${IF_STALE_FLAG} and ${KEEP_LOCAL_SPRITES_FLAG}; set ON_DATA_ZIP in .env for local data`,
+    );
   const stamp = {
     archiveSha256: ARCHIVE_SHA256,
     irVersion: await currentIrVersion(),
@@ -586,7 +587,8 @@ export async function main({
     mapDocumentIndent: await currentMapDocumentIndent(),
     translations: await translationsDigest(),
   };
-  if (ifStale && (await contentIsCurrent(outDir, stamp))) {
+  const keepLocalSprites = args.includes(KEEP_LOCAL_SPRITES_FLAG);
+  if (ifStale && (await contentIsCurrent(outDir, stamp, { keepLocalSprites }))) {
     log(`${outDir} is current`);
     return;
   }
