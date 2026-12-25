@@ -1,4 +1,4 @@
-export { type GraphicsBindingSet, jobBaseGraphicsToBindings, resolveGraphicsBindings } from './bindings.js';
+export { resolveGraphicsBindings } from './bindings.js';
 export {
   type BmdConversion,
   convertBmdTree,

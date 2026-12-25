@@ -8,6 +8,7 @@ import {
   packShadowBobAtlas,
 } from '@open-northland/formats/atlas/index';
 import type { Bmd } from '@open-northland/formats/bmd/index';
+import { bindingKey, type GraphicsBindingSet } from '@open-northland/formats/graphics-bindings';
 import { paletteAliasMap } from '@open-northland/formats/ini';
 import { decodePcx } from '@open-northland/formats/pcx';
 import { errorMessage } from '../../errors.js';
@@ -22,7 +23,6 @@ import {
 } from '../content-tree.js';
 import { isCharacterBmd } from '../player-colors.js';
 import type { SourceAssetIndex } from '../source-files.js';
-import { bindingKey, type GraphicsBindingSet } from './bindings.js';
 import { carriedLoadBakePalette, carriedLoadBandEdit } from './load-band.js';
 
 /** One emitted bob atlas: the binding it came from, its served stem and its sheet's path. */

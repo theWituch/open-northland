@@ -2,7 +2,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { collectReport } from '../../../src/report.js';
-import { jobBaseGraphicsToBindings, resolveGraphicsBindings } from '../../../src/stages/bmd/index.js';
+import { resolveGraphicsBindings } from '../../../src/stages/bmd/index.js';
 import { makeTempDir } from '../../support/game-tree.js';
 
 /** Engine-owned bindings appended on every resolve; no ordinary graphics record names these pairs. */
@@ -209,60 +209,5 @@ describe('resolveGraphicsBindings', () => {
       subject: expect.stringMatching(/animals\/jobgraphics\.ini$/),
       reason: 'not found or corrupt',
     });
-  });
-});
-
-describe('jobBaseGraphicsToBindings', () => {
-  it('flattens body slots (bodyPalette) and head slots (headPalette) into flat bindings', () => {
-    const flat = jobBaseGraphicsToBindings([
-      {
-        tribeId: 2,
-        jobId: 4,
-        body: [{ index: 0, bmd: 'data/bobs/body.bmd', shadowBmd: 'data/bobs/body_s.bmd' }],
-        head: [
-          { index: 0, bmd: 'data/bobs/head0.bmd', shadowBmd: undefined },
-          { index: 1, bmd: 'data/bobs/head1.bmd', shadowBmd: undefined },
-        ],
-        bodyPalette: 'b_pal',
-        headPalette: 'h_pal',
-        randomPalettes: ['rnd'],
-      },
-    ]);
-
-    expect(flat).toEqual([
-      {
-        bmd: 'data/bobs/body.bmd',
-        shadowBmd: 'data/bobs/body_s.bmd',
-        paletteName: 'b_pal',
-        tribeId: 2,
-        jobId: 4,
-      },
-      { bmd: 'data/bobs/head0.bmd', shadowBmd: undefined, paletteName: 'h_pal', tribeId: 2, jobId: 4 },
-      { bmd: 'data/bobs/head1.bmd', shadowBmd: undefined, paletteName: 'h_pal', tribeId: 2, jobId: 4 },
-    ]);
-  });
-
-  it('emits a body-only random-palette hero through the runtime human palette floor', () => {
-    const flat = jobBaseGraphicsToBindings([
-      {
-        tribeId: 3,
-        jobId: 42,
-        body: [{ index: 0, bmd: 'data/bobs/body73.bmd', shadowBmd: 'data/bobs/body73_s.bmd' }],
-        head: [],
-        bodyPalette: undefined,
-        headPalette: undefined,
-        randomPalettes: ['grizzu_small'],
-      },
-    ]);
-
-    expect(flat).toEqual([
-      {
-        bmd: 'data/bobs/body73.bmd',
-        shadowBmd: 'data/bobs/body73_s.bmd',
-        paletteName: 'test_human_00',
-        tribeId: 3,
-        jobId: 42,
-      },
-    ]);
   });
 });
