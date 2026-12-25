@@ -1,5 +1,6 @@
-// Drives one `?sprite&source=synthetic` page for a screenshot: input in the demo figure's native
-// texels (from the feet anchor) and the panel's `data-part` / `data-row` hooks, and clipped captures.
+// Drives one `?sprite` page on the made-up demo pack for a screenshot: input in the sprite's own pixels
+// (from its anchor) and the panel's `data-part` / `data-row` hooks, and clipped captures.
+import { loadDemoPack, seedPack } from './seed-pack.mjs';
 
 /** The window every capture is taken at; crops and the canvas's fitted zoom depend on it. */
 export const VIEWPORT = { width: 1440, height: 900 };
@@ -10,13 +11,34 @@ const NOTCH_PX = 120;
 const NOTCH_GAP_MS = 60;
 const SWATCH_PX = 13;
 
+let demoPack;
+
 export class SpriteEditorPage {
   constructor(page) {
     this.page = page;
   }
 
-  /** A fresh context (empty IndexedDB, so no kept edit) on the demo figure with `params`. */
+  /** A fresh context with the demo pack as its remembered folder, on the sprite `params` name. */
   static async open(browser, baseUrl, params = '') {
+    const editor = await SpriteEditorPage.openCard(browser, baseUrl);
+    const { page } = editor;
+    demoPack ??= await loadDemoPack();
+    const pack = demoPack;
+    await seedPack(page, pack.keys(), (path) => pack.get(path));
+    const url = new URL(baseUrl);
+    url.search = `?sprite${params === '' ? '' : `&${params}`}`;
+    await page.goto(url.href);
+    await page.waitForFunction(
+      () => window.__spriteEditor && document.querySelector('[data-part="library-name"]')?.textContent,
+      null,
+      { timeout: LOAD_TIMEOUT_MS },
+    );
+    await editor.settle();
+    return editor;
+  }
+
+  /** A fresh context on the opening card, no folder picked. */
+  static async openCard(browser, baseUrl) {
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
     const page = await context.newPage();
     const errors = [];
@@ -25,14 +47,11 @@ export class SpriteEditorPage {
       if (message.type() === 'error') errors.push(message.text());
     });
     const url = new URL(baseUrl);
-    url.search = `?sprite&source=synthetic${params === '' ? '' : `&${params}`}`;
+    url.search = '?sprite';
     await page.goto(url.href);
-    await page.waitForFunction(() => window.__spriteEditor?.frameBounds() != null, null, {
-      timeout: LOAD_TIMEOUT_MS,
-    });
+    await page.locator('[data-part="opening"] button').first().waitFor({ timeout: LOAD_TIMEOUT_MS });
     const editor = new SpriteEditorPage(page);
     editor.errors = errors;
-    await editor.settle();
     return editor;
   }
 
@@ -47,22 +66,20 @@ export class SpriteEditorPage {
     );
   }
 
-  async camera() {
-    return this.page.evaluate(() => window.__spriteEditor.camera());
+  probe() {
+    return this.page.evaluate(() => window.__spriteEditor.probe());
   }
 
-  /** The screen centre of native texel `(x, y)`. */
+  /** The screen centre of native pixel `(x, y)`. */
   async screenOf(x, y) {
-    const { zoom, x: cx, y: cy } = await this.camera();
+    const { zoom, x: cx, y: cy } = (await this.probe()).camera;
     return { x: cx + (x + 0.5) * zoom, y: cy + (y + 0.5) * zoom };
   }
 
   /** The screen rectangle of the shown frame, `margin` native px around it. */
   async frameRect(margin = 2) {
-    const [camera, bounds] = await this.page.evaluate(() => [
-      window.__spriteEditor.camera(),
-      window.__spriteEditor.frameBounds(),
-    ]);
+    const { camera, frame: bounds } = await this.probe();
+    if (bounds === null) throw new Error('sprite editor shots: no frame is shown');
     return {
       x: camera.x + (bounds.x - margin) * camera.zoom,
       y: camera.y + (bounds.y - margin) * camera.zoom,
@@ -71,9 +88,9 @@ export class SpriteEditorPage {
     };
   }
 
-  /** The screen rectangle of native `rect` (x, y, width, height in texels). */
+  /** The screen rectangle of native `rect` (x, y, width, height in pixels). */
   async nativeRect({ x, y, width, height }) {
-    const camera = await this.camera();
+    const { camera } = await this.probe();
     return {
       x: camera.x + x * camera.zoom,
       y: camera.y + y * camera.zoom,
@@ -162,17 +179,8 @@ export class SpriteEditorPage {
     await this.settle();
   }
 
-  releaseModifier(modifier) {
-    return this.page.keyboard.up(modifier).then(() => this.settle());
-  }
-
   async select(label, value) {
     await this.rowLocator(label).locator('select').selectOption(value);
-    await this.settle();
-  }
-
-  async button(label) {
-    await this.page.getByRole('button', { name: label, exact: true }).click();
     await this.settle();
   }
 
@@ -182,6 +190,16 @@ export class SpriteEditorPage {
       position: { x: band * SWATCH_PX + SWATCH_PX / 2, y: shade * SWATCH_PX + SWATCH_PX / 2 },
     });
     await this.settle();
+  }
+
+  /** Show a building at `percent` of its construction. */
+  async progress(percent) {
+    await this.page.getByLabel('build progress').fill(percent);
+    await this.settle();
+  }
+
+  message(text) {
+    return this.page.locator('[data-part="message"]', { hasText: text }).waitFor();
   }
 
   async status(text) {
@@ -203,23 +221,4 @@ export class SpriteEditorPage {
     };
     return this.page.screenshot({ clip, animations: 'disabled', caret: 'hide' });
   }
-}
-
-/** The smallest rectangle holding every one of `rects`, grown by `pad` px. */
-export function union(rects, pad = 0) {
-  const x0 = Math.min(...rects.map((r) => r.x)) - pad;
-  const y0 = Math.min(...rects.map((r) => r.y)) - pad;
-  const x1 = Math.max(...rects.map((r) => r.x + r.width)) + pad;
-  const y1 = Math.max(...rects.map((r) => r.y + r.height)) + pad;
-  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
-}
-
-/** `rect` in the coordinates of a capture of `within`. */
-export function relative(rect, within) {
-  return {
-    x: rect.x - Math.floor(within.x),
-    y: rect.y - Math.floor(within.y),
-    width: rect.width,
-    height: rect.height,
-  };
 }

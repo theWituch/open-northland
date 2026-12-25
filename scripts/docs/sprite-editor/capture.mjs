@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Captures the sprite editor guides' screenshots from a running preview of this checkout, on the
-// synthetic demo figure: `npm run docs:sprite-shots -- --url http://127.0.0.1:5175`.
+// project's own made-up data pack: `npm run docs:sprite-shots -- --url http://127.0.0.1:5175`.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -38,7 +38,7 @@ const only = values.only === undefined ? null : new Set(values.only.split(','));
 const unknown = only === null ? [] : [...only].filter((name) => !SHOTS.some((s) => s.name === name));
 if (unknown.length > 0) throw new Error(`Unknown shots: ${unknown.join(', ')}`);
 
-// The demo figure needs no generated content, so only the preview's identity is checked.
+// The demo pack needs no generated content, so only the preview's identity is checked.
 await verifyDevServerIdentity(new URL(values.url));
 const out = resolve(repoRoot, values.out ?? SHOTS_DIR);
 await mkdir(out, { recursive: true });
@@ -52,13 +52,14 @@ try {
   for (const shot of SHOTS) {
     if (only !== null && !only.has(shot.name)) continue;
     const pages = [];
-    const open = async (params) => {
-      const page = await SpriteEditorPage.open(browser, values.url, params);
+    const keep = (page) => {
       pages.push(page);
       return page;
     };
+    const open = async (params) => keep(await SpriteEditorPage.open(browser, values.url, params));
+    const openCard = async () => keep(await SpriteEditorPage.openCard(browser, values.url));
     try {
-      const png = await shot.run(open, compose);
+      const png = await shot.run(open, compose, openCard);
       const errors = pages.flatMap((p) => p.errors);
       if (errors.length > 0) throw new Error(`page errors: ${errors.join(' | ')}`);
       await writeFile(resolve(out, `${shot.name}.webp`), await compose.webp(png));

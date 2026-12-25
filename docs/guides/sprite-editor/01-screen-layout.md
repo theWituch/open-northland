@@ -2,35 +2,22 @@
 
 **Goal:** know what each part of the editor shows before you change anything.
 
-**Open:** `?sprite&source=synthetic&dir=6`
+![The editor with its parts numbered](images/layout.webp)
 
-The canvas fills the window; the panel sits on the right.
+1. **Libraries.** Every sprite library of the pack, grouped by what the rules draw it for. The filter
+   above it (`/`) searches file names and uses.
+2. **Canvas.** The sprite as the game puts it together, on a checkered ground. The thin box marks the
+   frame you paint, and the yellow cross its anchor, the point the game places on the map.
+3. **Frames.** The frames of the clip, or of the whole library. The yellow border marks the shown one.
+   `G` spreads them over the canvas.
+4. **Frame section.** What the library is used as, and which frame of which clip you see.
+5. **Layers section.** The pictures the sprite is made of. The highlighted one is painted.
+6. **Palette section.** The palette the sprite is shown through. It never changes a frame.
+7. **Tools section.** The tools, the brush, the swatches of the 256 palette entries, what is shown, and
+   undo and revert. The panel scrolls.
+8. **Readout.** The pixel under the pointer, then the view, the zoom and the size of the frame.
 
-![The canvas (1) and the panel's Frame (2), Palette (3), Tools (4) and readout (5)](images/layout.webp)
+Under the readout, the save button counts the libraries with unsaved changes, and messages appear below
+it. **? shortcuts** at the end of the right panel lists the keys.
 
-1. **Canvas.** The frame being edited, magnified so every texel is an even square, on a dark box
-   that marks the frame's rectangle. The editor can paint only inside that rectangle. The head is
-   drawn over the body, as in the game.
-2. **Frame section.** Which character and which frame of which animation you edit.
-
-   ![The Frame section](images/section-frame.webp)
-
-3. **Palette section.** Which palettes colour the character: the body and head bases, the player
-   colour, a random recipe and an armor tier. These change only how the frame looks; they never
-   change the frame.
-
-   ![The Palette section](images/section-palette.webp)
-
-4. **Tools section.** The tools, the layer you paint into, the brush (band, shade and palette index),
-   the swatch grid of the 256 palette entries, and the edit actions.
-
-   ![The Tools section](images/section-tools.webp)
-
-5. **Readout.** The first line describes the texel under the pointer; the second shows the view,
-   whether the clip is playing, and the zoom.
-
-   ![The readout over the demo figure's eye](images/readout.webp)
-
-Below the readout the panel lists the keyboard shortcuts. The panel scrolls when the window is short.
-
-**Next:** [Choosing a frame](02-choosing-a-frame.md)
+**Next:** [Choosing a sprite](02-choosing-a-sprite.md)

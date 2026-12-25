@@ -202,7 +202,7 @@ for (const theme of ['iron', 'bone', 'amber', 'steel']) {
   }
 }
 
-// The sprite editor guides' screenshots: captures of its synthetic demo figure and palettes, which the
+// The sprite editor guides' screenshots: captures of the made-up demo pack, which the
 // project draws in code, so no original material; `npm run docs:sprite-shots` writes exactly these.
 for (const name of SHOT_NAMES) reviewedBinaryAssets.add(`${SHOTS_DIR}/${name}.webp`);
 

@@ -10,8 +10,6 @@ const BOBS = 'Data/engine2d/bin/bobs';
 const [WARM, COOL] = DEMO_BASES;
 const DEMO_TRIBE = 1;
 
-/** The slot of the demo house library no frame fills. */
-export const DEMO_EMPTY_SLOT = 5;
 /** The path of each demo library. */
 export const DEMO_LIBRARY = {
   body: `${BOBS}/cr_hum_body_demo.bmd`,

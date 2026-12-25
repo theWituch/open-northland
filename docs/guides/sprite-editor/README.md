@@ -1,52 +1,54 @@
 # Sprite editor guides
 
-The sprite editor (`?sprite`) repaints the frames of a human character, a settler's body and head,
-pixel by pixel. A pixel of these frames holds no colour of its own: it names one of 256 palette
-entries, arranged as 16 *bands* of 16 *shades*, and the game colours it through the palette it
-composes for each settler (base colours, the player's team colour, a random recipe and armor). The
-editor lets you choose which band and shade a pixel uses while you watch the result in those same
-palettes.
+The sprite editor (`?sprite`) opens the sprite libraries (`.bmd`) of an unpacked data pack and paints
+their frames pixel by pixel: settlers, animals, vehicles, buildings, trees, smoke, interface pictures
+and shadows. A pixel of these frames holds no colour of its own: it names one of 256 palette entries,
+arranged as 16 *bands* of 16 *shades*, and the game colours it through a palette. The editor reads the
+pack's rules, so it shows each library in the palettes, clips and building stages the game uses.
 
-These guides walk through every function step by step. The controls table in
-[BROWSER-DEVELOPMENT.md](../../BROWSER-DEVELOPMENT.md#sprite-editor) is the one-page reference.
+It edits the frames of existing libraries. It makes no new libraries, and ground textures and other
+`.pcx` pictures do not open in it.
 
-![The sprite editor: the frame on the canvas (1), and the Frame (2), Palette (3) and Tools (4) sections and the readout (5) in the panel](images/layout.webp)
+![The sprite editor with its parts numbered](images/layout.webp)
 
 ## Open the editor
 
-1. Start the app: `npm run dev` (see [DEVELOPMENT.md](../../DEVELOPMENT.md) for setup and generated
-   content).
-2. Open `http://127.0.0.1:5173/?sprite` in the browser. The editor opens the Viking civilian, or the
-   look the URL names.
-3. To follow these guides exactly, open `http://127.0.0.1:5173/?sprite&source=synthetic&dir=6`
-   instead. It shows the *demo figure*: a mannequin and palettes the project draws itself. Every
-   screenshot here shows it, and its texels match the steps. The demo figure also opens when no
-   generated content is served; the panel then says why.
+1. Start the app: `npm run dev` (see [DEVELOPMENT.md](../../DEVELOPMENT.md)). The editor itself needs
+   no generated content.
+2. Open `http://127.0.0.1:5173/?sprite` in Chrome or Edge. Other browsers cannot write into a folder.
+3. Click **Pick a pack folder** and choose the folder that holds `base` and `manifest.json`. Allow the
+   browser to change files in it.
 
-A built app serves the same entry: add `?sprite` to its address.
+![The opening card](images/opening.webp)
+
+The browser remembers the folder: next time the editor opens it by itself, or offers **Open … again**
+when the browser wants to ask for permission once more.
+
+The pictures in these guides show a small made-up pack the project draws in code, so your pack has other
+names and many more libraries.
 
 ## Where edits go
 
-Every change is kept in this browser's IndexedDB (`open-northland-sprite-edits`) as soon as it
-lands, per atlas and frame, and comes back when you reopen the editor. Nothing the game reads is
-written: the game still draws the original frames. Edits of the demo figure are kept apart from
-edits of the game's atlases. Several tribes' looks can share one atlas, so an edit shows in each.
+Changes stay in the page until you save (`Ctrl+S`). Saving rewrites the changed `.bmd` files in the
+picked folder and nothing else; `manifest.json` keeps the old checksums until the pack is built again.
+See [Comparing, undoing and saving](08-comparing-undo-saving.md).
 
 ## Guides
 
 1. [Screen layout](01-screen-layout.md): what each part of the screen shows
-2. [Choosing a frame](02-choosing-a-frame.md): tribe, look, head, clip, facing and frame
-3. [Navigating the canvas](03-navigating-the-canvas.md): zoom, pan, fit and the pointer readout
-4. [Palettes, bands and shades](04-palettes-bands-shades.md): views, palette setup, team colours
-5. [Painting](05-painting.md): the six tools, the brush and the paint target
+2. [Choosing a sprite](02-choosing-a-sprite.md): library, use, clip, facing and frame
+3. [Navigating the canvas](03-navigating-the-canvas.md): zoom, pan, layers and the pointer readout
+4. [Palettes, bands and shades](04-palettes-bands-shades.md): views, palettes, team colours
+5. [Painting](05-painting.md): the tools, the brush, growing and moving a frame
 6. [Recolouring whole bands](06-recolouring-bands.md): one frame or a whole clip at once
 7. [Checking the animation](07-animation-checks.md): playback, speed, onion skin, frame preview
-8. [Comparing, undoing and resetting](08-comparing-undo-reset.md): served frame, undo, reset
-9. [Shortcuts by task](09-shortcuts.md)
+8. [Comparing, undoing and saving](08-comparing-undo-saving.md), and seeing the result in the game
+9. [Alpha and building stages](09-alpha-and-building-stages.md): the second byte of a pixel
+10. [Shortcuts by task](10-shortcuts.md)
 
 ## Keeping these guides current
 
-A change to the editor's controls or panel updates the guide that describes it, and regenerates the
+A change to the editor's controls or panels updates the guide that describes it, and regenerates the
 screenshots from a preview of the checkout:
 
 ```bash
@@ -54,5 +56,4 @@ npm run docs:sprite-shots -- --url http://127.0.0.1:5175
 ```
 
 `--channel chrome` uses an installed Chrome instead of Playwright's Chromium, and `--only <names>`
-captures some shots. The shots are listed in `scripts/docs/sprite-editor/shots.mjs`; two runs on the
-same browser write identical files.
+captures some shots. The shots are listed in `scripts/docs/sprite-editor/shots.mjs`.

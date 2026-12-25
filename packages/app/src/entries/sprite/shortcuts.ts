@@ -124,7 +124,7 @@ export const SHORTCUT_HELP = [
   'Alt+click: pick colour and layer · X: swap brush · - / =: shade',
   'Shift+click recolour: band in frame',
   'Ctrl+Shift+click recolour: band in whole clip',
-  'M, then drag or Shift+arrows: move the frame · Ctrl: whole clip',
+  'M, then drag or Shift+arrows: move the frame · Ctrl+drag: whole clip',
   'T: next layer · V: colour / second byte',
   'F: fit · middle drag: pan · wheel: zoom',
   'O onion · S shadow · H hidden pixels · U last saved',

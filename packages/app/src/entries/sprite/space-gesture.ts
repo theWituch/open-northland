@@ -1,7 +1,6 @@
 /**
- * The Space gesture of the sprite editor (docs/tickets/sprite-editor/README.md, shared decisions): a
- * tap toggles the view on release; a hold past {@link SPACE_HOLD_MS} plays the animation until
- * release. Key repeat is ignored and a window blur counts as a release.
+ * The Space gesture of the sprite editor: a tap toggles the view on release; a hold past
+ * {@link SPACE_HOLD_MS} plays the animation until release. Key repeat is ignored and a window blur counts as a release.
  */
 
 /** A press released sooner than this is a tap. */

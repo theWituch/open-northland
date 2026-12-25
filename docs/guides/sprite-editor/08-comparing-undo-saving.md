@@ -1,0 +1,46 @@
+# Comparing, undoing and saving
+
+**Goal:** compare an edit with the file, take steps back, save, and see the result in the game.
+
+## Compare with the frame last saved
+
+Hold `` ` `` (the key left of `1`) to show the frame as the folder has it, or press `U` to keep it shown
+until you press `U` again. Painting is off meanwhile.
+
+![An edited frame, and the frame last saved while ` is held](images/saved-compare.webp)
+
+## Undo and revert
+
+- Ctrl+Z, or **undo**, takes back the last change, in whichever library it was; the editor goes to the frame
+  it changed. Ctrl+Y or Ctrl+Shift+Z, or **redo**, puts it back.
+- **revert frame** goes back to the frame last saved, **revert library** to the whole library last saved.
+  Undo brings the changes back.
+
+The history lasts until you close or reload the page, saving included.
+
+## Save
+
+Press Ctrl+S or the save button. Every changed library is written into the pack folder, and the message says
+how many frames each one got.
+
+![The save button with a change, and the message after saving](images/saved-message.webp)
+
+Unsaved changes exist only in the page: the browser asks before it closes or reloads one that has any. Keep
+an earlier version of a file with whatever tracks the pack folder; the editor makes no copies.
+
+When something else writes a library while it is open, the editor reads it again as you return to the page
+and keeps your changes on top. If the same frames changed in both places, saving asks whether to take the
+file's frames or to leave yours unsaved. It never writes over a change it has not shown you.
+
+## See it in the game
+
+The game reads converted content, not the pack folder. Convert the library you changed:
+
+```bash
+npm run sprites:convert -- ls_trees --data-root <the pack folder>
+```
+
+Then reload the game. [DEVELOPMENT.md](../../DEVELOPMENT.md) says what the command needs and how to go back
+to the released pack.
+
+**Next:** [Alpha and building stages](09-alpha-and-building-stages.md)

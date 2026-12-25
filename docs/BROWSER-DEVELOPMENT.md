@@ -12,7 +12,7 @@
 | `?editor&new=<skirmish\|scenario>` | Map editor on a new unsaved map; `width` and `height` in cells, `ground` (one of the first screen's grounds) and `name` are optional |
 | `?relay=<ws url>&room=<id\|new>` | Relay session; see [Relay server](DEVELOPMENT.md#relay-server) |
 | `?anim` | Character animation gallery |
-| `?sprite` | Sprite editor: paints a human bob frame by palette band and shade; [controls](#sprite-editor) |
+| `?sprite` | Sprite editor: paints the `.bmd` libraries of a data pack folder; [controls](#sprite-editor) |
 | `?icons` | Sprite-frame gallery |
 | `?sounds` | Sound studio using the game's mixer |
 | `?shot` | Screenshot harness entry |
@@ -77,50 +77,45 @@ Desktop gate controls are `ON_ORIGINAL_GAME_CHECK=1` and `ON_ORIGINAL_GAME_DIR=<
 
 Step-by-step guides with screenshots: [guides/sprite-editor](guides/sprite-editor/README.md).
 
-`?sprite` edits the indexed body and head frames of one human look, a tribe's `[jobbasegraphics]`
-record, in memory and keeps the edits in the browser's IndexedDB (`open-northland-sprite-edits`),
-keyed by atlas stem and frame. Nothing the game reads is written. Looks of several tribes can share an
-atlas, and an edit then shows in each. `tribe=<id>&look=<job>&head=<n>&clip=<n>&dir=<block>&frame=<n>`
-select the frame (`tribe=2` is the Franks); the panel changes them, and tribe, look or head changes
-reload the page. A body without a `[bobseq]` table of its own plays the one the game gives it.
-`source=synthetic` opens the project's own demo figure and palettes instead, with no original material;
-it also opens when no human looks are served.
+`?sprite` edits the sprite libraries (`.bmd`) of an unpacked data pack: a folder with `base` and
+`manifest.json`, picked in the browser (Chrome or Edge, on localhost or https) and remembered. It reads
+the pack's own rules for the names, palettes, clips and building stages, and needs no generated content.
+Saving rewrites the changed libraries in that folder and nothing else. `npm run sprites:convert` puts them
+into the content for a look in the game ([DEVELOPMENT.md](DEVELOPMENT.md)).
+
+`lib=<path below base>&as=<use, or id for frames by id>&head=<n>&clip=<n>&dir=<n>&bob=<id>&pal=<palette>`
+select what is shown; the editor keeps the address current.
 
 | Input | Effect |
 | --- | --- |
+| Ctrl+S | Save every changed library |
+| `/`, `G` | Filter the libraries, spread the frames over the canvas |
 | Space tap (under 200 ms) | Toggle colour and index view (a hue per band, brightness by shade) |
 | Space hold | Play the clip from the edited frame; release returns to it |
 | Enter | Loop playback until pressed again |
 | Shift+`,`, Shift+`.` | Slower, faster playback (0.25x to 4x) |
-| Left drag | Paint with the current tool into the chosen layer (body or head) |
+| Left drag | Paint with the current tool into the chosen layer |
 | `B` `E` `R` `L` `D` `I` | Pencil, eraser, recolour band keeping shade, lighten, darken, pick |
+| `M`, then drag or Shift+arrows | Move the frame against its anchor; Ctrl+drag moves the whole clip |
+| `V` | Paint colours, or the second byte (alpha or build time) |
 | Alt+click | Pick band, shade and layer under the pointer |
 | `X`, `-`, `=` | Swap with the second brush, darker, lighter brush shade |
-| `T` | Paint into the body or the head |
-| Shift+click with recolour | Move the clicked texel's whole band in the frame |
+| `T` | Next layer |
+| Shift+click with recolour | Move the clicked pixel's whole band in the frame |
 | Ctrl+Shift+click with recolour | Move that band in every frame and facing of the clip, one undo step |
-| Middle drag, wheel, `F` | Pan, zoom, fit the frame |
+| Middle drag, wheel, `F` | Pan, zoom, fit the sprite |
 | ←/→, `,`/`.` | Previous/next frame |
 | Shift+wheel | Preview the previous/next frame; releasing Shift returns to the edited one |
 | Home, End | First, last frame |
 | ↑/↓ | Next/previous facing |
-| `[`/`]` | Previous/next player colour |
+| `[`/`]`, `0`–`9` | Previous/next player colour, player colour 0–9 |
 | Ctrl+wheel | Preview the previous/next player colour; releasing Ctrl returns to the chosen one |
 | Left click or Enter while previewing | Keep the previewed frame or colour (the click paints nothing) |
-| `0`–`9` | Player colour 0–9 |
 | Shift+`[`/Shift+`]` | Previous/next random recipe, (none) included |
 | Hold `C` | Grey every palette entry no player colour changes, so the team-coloured pixels stand out |
-| Hold `` ` `` | Show the served frame |
-| Wheel over a panel list | Step through its options; tribe, look and head, which reload the page, take clicks only |
-| Ctrl+Z, Ctrl+Y | Undo, redo |
-| `O`, `U` | Onion skin of the neighbouring frames, show the served frame |
-
-Symbol and digit keys bind by their place on the keyboard, letters by the typed character. Ctrl+S
-does nothing: edits are kept as they land.
-
-The palette section picks the body and head bases, player colour, one `gfxpaletterandom` recipe and
-an armor tier. "reset frame" and "reset all" discard the kept edits. Painting addresses only the
-frame's existing atlas rectangle.
+| Hold `` ` ``, or `U` | Show the frame last saved |
+| `O`, `S`, `H` | Onion skin, shadows, pixels the frame stores but the game does not draw |
+| Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | Undo, redo, in whichever library the change was |
 
 ## Graphics checks
 
