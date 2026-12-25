@@ -40,8 +40,8 @@ export const BOB_TYPE_8BIT = 1;
  *  (the run itself is the coverage); set pixels draw as index 0xFF. */
 export const BOB_TYPE_1BIT = 2;
 /**
- * Time-mask bob: each raw-run pixel is `[value, timeByte]`. The second byte is a 0–255 visibility
- * threshold used by the progressive building-construction reveal.
+ * Time-mask bob: a raw run carries one byte for all its pixels, a 0–255 visibility threshold of the
+ * progressive building-construction reveal. It has no colours; an 8-bit bob beside it holds them.
  */
 export const BOB_TYPE_TIMEMASK = 3;
 /**

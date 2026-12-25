@@ -273,14 +273,13 @@ describe('decodeBobFrame', () => {
     expect([...frame.mask]).toEqual([0, 0xff]);
   });
 
-  it('decodes a time-mask bob as [value, timeByte] pairs', () => {
-    // Raw run of 2 pairs: [value=0x12, time=0x34][value=0x56, time=0x00] - a time of 0 is a REAL pixel
-    // (visible from the start of construction), written opaque, unlike an alpha 0.
-    const bmd = frameBmd(BOB_TYPE_TIMEMASK, 2, 1, [0x02, 0x12, 0x34, 0x56, 0x00, 0x00], [0]);
-    const frame = decodeBobFrame(bmd, 0);
-    expect([...frame.pixels]).toEqual([0x12, 0x56]);
-    expect([...frame.mask]).toEqual([BOB_ALPHA_OPAQUE, BOB_ALPHA_OPAQUE]);
-    expect([...(frame.time ?? [])]).toEqual([0x34, 0x00]);
+  it('decodes a time-mask bob: one time byte covers a whole raw run', () => {
+    // Draw 2 at time 0x34, skip 1, draw 1 at time 0 (a real pixel, visible from the start), end.
+    const packed = [0x02, 0x34, 0x81, 0x01, 0x00, 0x00];
+    const frame = decodeBobFrame(frameBmd(BOB_TYPE_TIMEMASK, 4, 1, packed, [0]), 0);
+    expect([...frame.pixels]).toEqual([BOB_MASK_INDEX, BOB_MASK_INDEX, 0, BOB_MASK_INDEX]);
+    expect([...frame.mask]).toEqual([BOB_ALPHA_OPAQUE, BOB_ALPHA_OPAQUE, 0, BOB_ALPHA_OPAQUE]);
+    expect([...(frame.time ?? [])]).toEqual([0x34, 0x34, 0, 0]);
   });
 
   it("decodes a double-byte bob's second byte as build-progress time when asked ('time' mode)", () => {

@@ -20,7 +20,7 @@ import {
 } from './container.js';
 
 /** Sentinel line-control word meaning "this scanline is fully transparent". */
-const LINE_CONTROL_EMPTY = 0xffffffff;
+export const LINE_CONTROL_EMPTY = 0xffffffff;
 
 /**
  * One decoded bob frame: indexed pixels plus a parallel opacity mask. Index 0 is a real palette colour
@@ -64,9 +64,9 @@ export type SecondByteMode = 'alpha' | 'time';
  * transparent skip run of `count`. Either way the cursor advances `count` columns, in the bob's local
  * frame space starting at `xMin`; `area.x` is the draw offset and is not applied here.
  *
- * Per-type pixel width within a raw run: 8-bit stores one index byte each; TimeMask and Double8Bit store
- * two bytes each (`[value, timeByte]` / `[index, alpha-or-time]`); 1-bit masks store no pixel bytes, the
- * run itself being the coverage (`count` set pixels, drawn as {@link BOB_MASK_INDEX}). An empty bob
+ * Per-type data of a raw run: 8-bit stores one index byte per pixel and Double8Bit two
+ * (`[index, alpha-or-time]`); a TimeMask stores one time byte for the whole run and a 1-bit mask none.
+ * Those two carry no colour, so their set pixels read as {@link BOB_MASK_INDEX}. An empty bob
  * (`type 0`) or non-positive size yields an all-transparent frame sized to the clamped area.
  *
  * Throws a `bmd:`-prefixed error on an out-of-range `bobIndex`. A structurally corrupt packed-line
@@ -88,10 +88,11 @@ export function decodeBobFrame(bmd: Bmd, bobIndex: number, secondByte: SecondByt
   }
 
   const isMask = bob.type === BOB_TYPE_1BIT;
-  const isPair = bob.type === BOB_TYPE_DOUBLE8BIT || bob.type === BOB_TYPE_TIMEMASK;
+  const isTimeMask = bob.type === BOB_TYPE_TIMEMASK;
+  const isPair = bob.type === BOB_TYPE_DOUBLE8BIT;
   const isAlpha = bob.type === BOB_TYPE_DOUBLE8BIT && secondByte === 'alpha';
   const bytesPerPixel = isPair ? 2 : 1;
-  const time = isPair && !isAlpha ? new Uint8Array(width * height) : undefined;
+  const time = isTimeMask || (isPair && !isAlpha) ? new Uint8Array(width * height) : undefined;
   const packed = bmd.packedLineData;
   const frame = (): BobFrame =>
     time === undefined ? { width, height, pixels, mask } : { width, height, pixels, mask, time };
@@ -116,14 +117,20 @@ export function decodeBobFrame(bmd: Bmd, bobIndex: number, secondByte: SecondByt
       const count = b & 0x7f;
       const isRaw = (b & 0x80) === 0;
 
-      if (isRaw && isMask) {
-        // Pinned by decoding real shadow `.bmd`s: this byte-less reading yields coherent solid
-        // silhouettes on every shadow lib, while a byte-per-pixel reading desyncs the stream into noise.
+      if (isRaw && (isMask || isTimeMask)) {
+        // Pinned by real files: read this way, every shadow yields a coherent silhouette and every
+        // time-mask line ends exactly where the next begins; per-pixel data desyncs both.
+        const runTime = packed[pos];
+        if (isTimeMask) {
+          if (runTime === undefined) return frame();
+          pos++;
+        }
         for (let i = 0; i < count; i++) {
           const col = absX + i;
           if (col >= 0 && col < width) {
             pixels[rowBase + col] = BOB_MASK_INDEX;
             mask[rowBase + col] = BOB_ALPHA_OPAQUE;
+            if (time !== undefined && runTime !== undefined) time[rowBase + col] = runTime;
           }
         }
       } else if (isRaw) {
