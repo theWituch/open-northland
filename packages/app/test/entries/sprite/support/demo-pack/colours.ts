@@ -1,5 +1,4 @@
 import { encodePcx } from '@open-northland/formats/pcx';
-import { headPaletteBand } from '@open-northland/render';
 import { SHADES } from '../../../../../src/entries/sprite/index-palette.js';
 
 /**
@@ -74,17 +73,15 @@ const RAMPS: readonly (readonly [string, string])[] = [
 const RAMP_PALETTE = 'demo_ramps';
 const PLAYERS = 10;
 
-/** Patches of a recipe: the band, 16 up for a head's, and the ramp it takes. */
+/** A recipe counts a head's bands from here. */
+const HEAD_BANDS = 16;
+/** Patches of a recipe: the band and the ramp it takes. */
 type RecipePatch = readonly [number, string];
 
 const RECIPES: readonly (readonly [string, ...RecipePatch[]])[] = [
-  ['demo_blond', [headPaletteBand(DEMO_BAND.hair), 'demo hair blond']],
-  [
-    'demo_dark',
-    [headPaletteBand(DEMO_BAND.hair), 'demo hair black'],
-    [DEMO_BAND.trousers, 'demo cloth brown'],
-  ],
-  ['demo_red', [headPaletteBand(DEMO_BAND.hair), 'demo hair red']],
+  ['demo_blond', [HEAD_BANDS + DEMO_BAND.hair, 'demo hair blond']],
+  ['demo_dark', [HEAD_BANDS + DEMO_BAND.hair, 'demo hair black'], [DEMO_BAND.trousers, 'demo cloth brown']],
+  ['demo_red', [HEAD_BANDS + DEMO_BAND.hair, 'demo hair red']],
   ['good_handcart'],
   ['good_oxcart'],
   ['human_armor_000'],

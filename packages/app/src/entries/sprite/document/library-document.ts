@@ -42,6 +42,10 @@ export class LibraryDocument {
     return [...this.changes.keys()];
   }
 
+  changed(bob: number): boolean {
+    return this.changes.has(bob);
+  }
+
   get firstBob(): number {
     return this.bmd.firstBobId;
   }

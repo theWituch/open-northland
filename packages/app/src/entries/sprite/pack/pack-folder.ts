@@ -5,6 +5,9 @@ const BASE = 'base';
 /** Where packs keep sprite libraries, below {@link BASE}. Maps hold none and are most of the files. */
 const LIBRARY_ROOTS = ['Data/engine2d/bin', 'Data/gui', 'extras'];
 const LIBRARY_EXTENSION = '.bmd';
+/** Palettes the interface loads by file, which no rule names. */
+const LOOSE_PALETTES_ROOT = 'Data/gui/palettes';
+const PALETTE_EXTENSION = '.pcx';
 
 export type WriteResult =
   | { readonly kind: 'written' }
@@ -40,23 +43,13 @@ export class PackFolder {
   }
 
   /** Every sprite library's path, in the case the folder has. */
-  async libraries(): Promise<string[]> {
-    const found: string[] = [];
-    const walk = async (directory: DirectoryHandle, path: string): Promise<void> => {
-      const entries = [...(await this.listing(directory)).values()];
-      await Promise.all(
-        entries.map(async (entry) => {
-          const at = `${path}/${entry.name}`;
-          if (entry.kind === 'directory') await walk(entry, at);
-          else if (entry.name.toLowerCase().endsWith(LIBRARY_EXTENSION)) found.push(at);
-        }),
-      );
-    };
-    for (const root of LIBRARY_ROOTS) {
-      const directory = await this.entry(root);
-      if (directory?.kind === 'directory') await walk(directory, root);
-    }
-    return found.sort();
+  libraries(): Promise<string[]> {
+    return this.files(LIBRARY_ROOTS, LIBRARY_EXTENSION);
+  }
+
+  /** The palette files no rule names. */
+  loosePalettes(): Promise<string[]> {
+    return this.files([LOOSE_PALETTES_ROOT], PALETTE_EXTENSION);
   }
 
   async read(path: string): Promise<Uint8Array | null> {
@@ -91,6 +84,25 @@ export class PackFolder {
       throw new Error(`${path} does not read back as written; restore it before you go on`);
     }
     return { kind: 'written' };
+  }
+
+  private async files(roots: readonly string[], extension: string): Promise<string[]> {
+    const found: string[] = [];
+    const walk = async (directory: DirectoryHandle, path: string): Promise<void> => {
+      const entries = [...(await this.listing(directory)).values()];
+      await Promise.all(
+        entries.map(async (entry) => {
+          const at = `${path}/${entry.name}`;
+          if (entry.kind === 'directory') await walk(entry, at);
+          else if (entry.name.toLowerCase().endsWith(extension)) found.push(at);
+        }),
+      );
+    };
+    for (const root of roots) {
+      const directory = await this.entry(root);
+      if (directory?.kind === 'directory') await walk(directory, root);
+    }
+    return found.sort();
   }
 
   private async entry(path: string): Promise<FileHandle | DirectoryHandle | undefined> {

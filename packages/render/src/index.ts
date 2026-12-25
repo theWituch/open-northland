@@ -336,17 +336,6 @@ export {
   type WarmupSettings,
 } from './gpu/shaders/warmup.js';
 export {
-  EDITABLE_PAGE_BYTES,
-  EDITOR_LUT_ROWS,
-  EditablePageSource,
-  type EditorFrame,
-  type EditorFrameLayer,
-  type EditorViewMode,
-  frameBounds,
-  registerEditablePageUploader,
-  SpriteEditorView,
-} from './gpu/sprite-editor/index.js';
-export {
   createPresentationTrack,
   type EntityBounds,
   type PresentationTrack,

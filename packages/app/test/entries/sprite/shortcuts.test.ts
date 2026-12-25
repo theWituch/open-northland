@@ -14,10 +14,11 @@ describe('actionOf', () => {
     expect(actionOf(press('Numpad4', 'ArrowLeft'))).toBeNull();
   });
 
-  it('binds letters by the typed key and leaves Ctrl and Alt chords to undo, redo and keep', () => {
+  it('binds letters by the typed key and leaves Ctrl and Alt chords to undo, redo and save', () => {
     expect(actionOf(press('KeyZ', 'r'))).toEqual({ kind: 'tool', tool: 'recolour' });
     expect(actionOf(press('KeyZ', 'Z', { ctrlKey: true, shiftKey: true }))).toEqual({ kind: 'redo' });
-    expect(actionOf(press('KeyS', 's', { metaKey: true }))).toEqual({ kind: 'keep' });
+    expect(actionOf(press('KeyS', 's', { metaKey: true }))).toEqual({ kind: 'save' });
+    expect(actionOf(press('Digit7', '/', { shiftKey: true }))).toEqual({ kind: 'filter' });
     expect(actionOf(press('KeyR', 'r', { altKey: true }))).toBeNull();
     expect(actionOf(press('KeyR', 'R', { shiftKey: true }))).toBeNull();
   });

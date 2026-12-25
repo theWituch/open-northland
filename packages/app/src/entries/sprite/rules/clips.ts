@@ -36,11 +36,11 @@ export function clipOf(
   return strips.some((strip) => strip.length > 0) ? [{ label, strips }] : [];
 }
 
-/** Every filled slot of a library by id: how a library shows without a rule. */
-export function wholeLibraryClip(library: LibraryDocument): SpriteClip {
+/** Every filled slot of a library by id, and the slot `also`: how a library shows without a rule. */
+export function wholeLibraryClip(library: LibraryDocument, also?: number): SpriteClip {
   const strip: ClipFrame[] = [];
   for (let bob = library.firstBob; bob < library.firstBob + library.bobCount; bob++) {
-    if (library.filled(bob)) strip.push({ bob });
+    if (library.filled(bob) || bob === also) strip.push({ bob });
   }
   return { label: 'by id', strips: [strip] };
 }

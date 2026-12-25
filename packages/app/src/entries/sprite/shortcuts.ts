@@ -1,5 +1,10 @@
-import type { ToolId } from './frame/tools.js';
-import { TOOL_KEYS } from './panel/toolbar.js';
+import { type EditorTool, TOOL_KEYS } from './panel/toolbar.js';
+
+/** The actions that only change how the editor shows or paints. */
+export type SettingAction =
+  | { readonly kind: 'shade'; readonly step: number }
+  | { readonly kind: 'tool'; readonly tool: EditorTool }
+  | { readonly kind: 'swap-brush' | 'onion' | 'shadows' | 'ghosts' | 'saved' };
 
 /** What a key press asks of the editor; Space and the held keys ({@link heldOf}) go elsewhere. */
 export type EditorAction =
@@ -9,26 +14,18 @@ export type EditorAction =
   | { readonly kind: 'player'; readonly step: number }
   | { readonly kind: 'player-set'; readonly player: number }
   | { readonly kind: 'random'; readonly step: number }
-  | { readonly kind: 'shade'; readonly step: number }
   | { readonly kind: 'speed'; readonly step: number }
-  | { readonly kind: 'tool'; readonly tool: ToolId }
+  | SettingAction
+  /** One native pixel, for the move tool. */
+  | { readonly kind: 'nudge'; readonly dx: number; readonly dy: number }
   | {
-      readonly kind:
-        | 'swap-brush'
-        | 'target'
-        | 'fit'
-        | 'loop'
-        | 'onion'
-        | 'unedited'
-        | 'undo'
-        | 'redo'
-        | 'keep';
+      readonly kind: 'target' | 'fit' | 'loop' | 'channel' | 'grid' | 'filter' | 'undo' | 'redo' | 'save';
     };
 
-/** A key shown while held: the team bands, or the served frame. */
-export type HeldView = 'team' | 'served';
+/** A key shown while held: the team bands, or the frame last saved. */
+export type HeldView = 'team' | 'saved';
 
-export const HELD_KEYS: Readonly<Record<HeldView, string>> = { team: 'KeyC', served: 'Backquote' };
+export const HELD_KEYS: Readonly<Record<HeldView, string>> = { team: 'KeyC', saved: 'Backquote' };
 
 export type KeyPress = Pick<KeyboardEvent, 'code' | 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>;
 
@@ -39,7 +36,7 @@ export function actionOf(press: KeyPress): EditorAction | null {
   if (press.ctrlKey || press.metaKey) {
     if (key === 'z') return { kind: shift ? 'redo' : 'undo' };
     if (key === 'y') return { kind: 'redo' };
-    if (key === 's') return { kind: 'keep' };
+    if (key === 's') return { kind: 'save' };
     return null;
   }
   if (press.altKey) return null;
@@ -49,9 +46,9 @@ export function actionOf(press: KeyPress): EditorAction | null {
     return { kind: 'player-set', player: Number(digit) };
   switch (code) {
     case 'ArrowLeft':
-      return { kind: 'frame', step: -1 };
+      return shift ? { kind: 'nudge', dx: -1, dy: 0 } : { kind: 'frame', step: -1 };
     case 'ArrowRight':
-      return { kind: 'frame', step: 1 };
+      return shift ? { kind: 'nudge', dx: 1, dy: 0 } : { kind: 'frame', step: 1 };
     case 'Comma':
       return shift ? { kind: 'speed', step: -1 } : { kind: 'frame', step: -1 };
     case 'Period':
@@ -61,9 +58,9 @@ export function actionOf(press: KeyPress): EditorAction | null {
     case 'End':
       return { kind: 'frame-edge', to: 'last' };
     case 'ArrowUp':
-      return { kind: 'facing', step: 1 };
+      return shift ? { kind: 'nudge', dx: 0, dy: -1 } : { kind: 'facing', step: 1 };
     case 'ArrowDown':
-      return { kind: 'facing', step: -1 };
+      return shift ? { kind: 'nudge', dx: 0, dy: 1 } : { kind: 'facing', step: -1 };
     case 'BracketLeft':
       return shift ? { kind: 'random', step: -1 } : { kind: 'player', step: -1 };
     case 'BracketRight':
@@ -78,6 +75,7 @@ export function actionOf(press: KeyPress): EditorAction | null {
     case 'NumpadEnter':
       return { kind: 'loop' };
   }
+  if (press.key === '/') return { kind: 'filter' };
   if (shift) return null;
   switch (key) {
     case 'x':
@@ -88,8 +86,16 @@ export function actionOf(press: KeyPress): EditorAction | null {
       return { kind: 'fit' };
     case 'o':
       return { kind: 'onion' };
+    case 's':
+      return { kind: 'shadows' };
+    case 'h':
+      return { kind: 'ghosts' };
+    case 'v':
+      return { kind: 'channel' };
+    case 'g':
+      return { kind: 'grid' };
     case 'u':
-      return { kind: 'unedited' };
+      return { kind: 'saved' };
   }
   const tool = TOOL_KEYS.find((t) => t.key === key);
   return tool === undefined ? null : { kind: 'tool', tool: tool.tool };
@@ -99,24 +105,28 @@ export function actionOf(press: KeyPress): EditorAction | null {
 export function heldOf(press: KeyPress): HeldView | null {
   if (press.ctrlKey || press.metaKey || press.altKey || press.shiftKey) return null;
   if (press.code === HELD_KEYS.team) return 'team';
-  if (press.code === HELD_KEYS.served) return 'served';
+  if (press.code === HELD_KEYS.saved) return 'saved';
   return null;
 }
 
 export const SHORTCUT_HELP = [
+  'Ctrl+S: save every changed library · /: filter the list',
   'Space tap: colour / index view · hold: play',
   'Enter: loop playback · Shift+, / Shift+.: slower / faster',
-  '←/→ or , / .: frame · Home/End: first/last',
+  '←/→ or , / .: frame · Home/End: first/last · G: all frames',
   '↑/↓: facing',
   '[ / ]: player · 0–9: player n',
   'Shift+wheel: frame · Ctrl+wheel: player, back on release',
   '  (click or Enter while held keeps it)',
   'Shift+[ / Shift+]: random recipe',
-  'hold C: team-colour pixels · hold `: served frame',
+  'hold C: team-colour pixels · hold `: the frame last saved',
   'wheel over a list: step it',
-  'Alt+click: pick · X: swap brush · - / =: shade',
+  'Alt+click: pick colour and layer · X: swap brush · - / =: shade',
   'Shift+click recolour: band in frame',
   'Ctrl+Shift+click recolour: band in whole clip',
-  'T: body/head · F: fit · middle drag: pan · wheel: zoom',
-  'O onion · U served frame · Ctrl+Z/Y undo/redo',
+  'M, then drag or Shift+arrows: move the frame · Ctrl: whole clip',
+  'T: next layer · V: colour / second byte',
+  'F: fit · middle drag: pan · wheel: zoom',
+  'O onion · S shadow · H hidden pixels · U last saved',
+  'Ctrl+Z/Y: undo/redo',
 ].join('\n');
