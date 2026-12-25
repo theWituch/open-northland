@@ -1,6 +1,6 @@
 import type { ContentIr, JobGraphicsRow } from '@open-northland/content/ir/rows';
 import { describe, expect, it } from 'vitest';
-import { editorTribes, tribeEditorLooks } from '../../../../src/entries/sprite/source/looks.js';
+import { editorTribes, tribeEditorLooks } from '../../../../src/entries/sprite/rules/looks.js';
 
 const BOBS = 'data/engine2d/bin/bobs/';
 const row = (
