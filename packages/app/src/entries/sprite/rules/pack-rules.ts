@@ -33,6 +33,16 @@ const JOBS_INI = 'Data/logic/jobtypes.ini';
 const VEHICLES_INI = 'Data/logic/vehicletypes.ini';
 const RANDOM_PALETTES_INI = 'Data/engine2d/inis/humans/randompalette.ini';
 
+/** Every `.ini` file {@link loadPackRules} reads. */
+export const PACK_INI_FILES: readonly string[] = [
+  ...Object.values(GRAPHICS_TABLES).map(({ path }) => path),
+  ANIMATIONS_INI,
+  TRIBES_INI,
+  JOBS_INI,
+  VEHICLES_INI,
+  RANDOM_PALETTES_INI,
+].filter((path) => path.endsWith('.ini'));
+
 /** 256 RGB triples. */
 const PALETTE_BYTES = 768;
 

@@ -16,13 +16,15 @@ It edits the frames of existing libraries. It makes no new libraries, and ground
 1. Start the app: `npm run dev` (see [DEVELOPMENT.md](../../DEVELOPMENT.md)). The editor itself needs
    no generated content.
 2. Open `http://127.0.0.1:5173/?sprite` in Chrome or Edge. Other browsers cannot write into a folder.
-3. Click **Pick a pack folder** and choose the folder that holds `base` and `manifest.json`. Allow the
-   browser to change files in it.
+3. Drag the folder that holds `base` and `manifest.json` from the file manager onto the page. Allow the
+   browser to change files in it. The editor has no button to pick a folder, because Chrome and Edge hide
+   `.ini` files, and with them the pack's rules, in a folder picked that way.
 
 ![The opening card](images/opening.webp)
 
-The browser remembers the folder: next time the editor opens it by itself, or offers **Open … again**
-when the browser wants to ask for permission once more.
+The browser remembers the folder: next time the editor opens it by itself, or offers **Open "…"** when the
+browser wants to ask for permission once more. It also remembers the `.ini` files as they were, so after a
+change to one, drop the folder on the page again. That works while the editor is open, too.
 
 The pictures in these guides show a small made-up pack the project draws in code, so your pack has other
 names and many more libraries.
@@ -30,7 +32,7 @@ names and many more libraries.
 ## Where edits go
 
 Changes stay in the page until you save (`Ctrl+S`). Saving rewrites the changed `.bmd` files in the
-picked folder and nothing else; `manifest.json` keeps the old checksums until the pack is built again.
+dropped folder and nothing else; `manifest.json` keeps the old checksums until the pack is built again.
 See [Comparing, undoing and saving](08-comparing-undo-saving.md).
 
 ## Guides

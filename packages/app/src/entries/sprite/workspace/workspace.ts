@@ -240,8 +240,6 @@ export class Workspace implements InputTarget {
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
-    if (pack.rules.problems.length > 0)
-      this.say(`Some rules could not be read:\n${pack.rules.problems.join('\n')}`, true);
     this.refresh();
   }
 
@@ -276,7 +274,9 @@ export class Workspace implements InputTarget {
     );
     this.colouring.open(sprite, wanted.palette ?? null);
     this.list.select(sprite.library.path);
-    const notes = sprite.missing.map((one) => `Not shown, ${one}`);
+    const { problems } = this.pack.rules;
+    const notes = problems.length > 0 ? [`Some rules could not be read:\n${problems.join('\n')}`] : [];
+    notes.push(...sprite.missing.map((one) => `Not shown, ${one}`));
     if (typeof wanted.use === 'object' && wanted.use.key !== null && sprite.use === null)
       notes.push(`Nothing uses it as "${wanted.use.key}"; its frames show by id.`);
     this.say(notes.join('\n'), notes.length > 0);
@@ -422,7 +422,7 @@ export class Workspace implements InputTarget {
     };
   }
 
-  private say(text: string, warn = false): void {
+  say(text: string, warn = false): void {
     this.message.textContent = text;
     this.message.style.whiteSpace = 'pre-wrap';
     this.message.style.color = warn ? '#ffd24a' : 'inherit';

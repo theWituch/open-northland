@@ -1,9 +1,9 @@
 import { BUTTON_STYLE, el, PANEL_STYLE } from '@open-northland/client-shell/overlay';
 import type { EditorCamera } from './camera.js';
-import { type DirectoryHandle, writableDirectoryPicker } from './pack/handles.js';
-import { PackFolder } from './pack/pack-folder.js';
+import { onFolderDrop, takesDroppedFolders } from './pack/dropped-folder.js';
+import { PackFolder, type PackSource } from './pack/pack-folder.js';
 import { rememberedFolder, rememberFolder } from './pack/remembered-folder.js';
-import { loadPackRules } from './rules/pack-rules.js';
+import { loadPackRules, PACK_INI_FILES } from './rules/pack-rules.js';
 import { spriteUses } from './rules/uses.js';
 import type { Box } from './view/raster.js';
 import { parseTarget } from './workspace/target-url.js';
@@ -11,7 +11,7 @@ import { type Pack, Workspace } from './workspace/workspace.js';
 
 /**
  * The `?sprite` entry: a developer editor of the sprite libraries in an unpacked data pack. It reads and
- * writes a folder the person picks; nothing the game serves is read or changed.
+ * writes a folder the person drops on the page; nothing the game serves is read or changed.
  */
 export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLSearchParams): Promise<void> {
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none';
@@ -19,6 +19,15 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
   const pack = await askForPack();
   const workspace = new Workspace(canvas, pack);
   window.__spriteEditor = { probe: () => workspace.probe };
+  // A pack dropped later replaces this one, which also takes up rule files edited since.
+  const refuse = (problem: string): void => workspace.say(problem, true);
+  const reopen = async (source: PackSource): Promise<void> => {
+    const folder = await PackFolder.open(source);
+    if ('problem' in folder) return refuse(folder.problem);
+    await rememberFolder(source);
+    window.location.reload();
+  };
+  onFolderDrop(PACK_INI_FILES, reopen, refuse);
   const { uses, libraries } = pack;
   // Without a target the first settler opens, the kind edited most.
   const usual = [...uses].find(([, own]) => own[0]?.kind === 'people')?.[0];
@@ -49,7 +58,7 @@ function askForPack(): Promise<Pack> {
     el(
       'div',
       '',
-      'Edits the sprite libraries (.bmd) of an unpacked data pack: the folder holding "base" and manifest.json. Saving rewrites the libraries you changed in that folder.',
+      'Drag an unpacked data pack from the file manager onto this page: the folder holding "base" and manifest.json. The editor paints its sprite libraries (.bmd). Saving rewrites the libraries you changed in that folder.',
     ),
     actions,
     status,
@@ -57,74 +66,69 @@ function askForPack(): Promise<Pack> {
   document.body.append(card);
 
   return new Promise((resolve) => {
-    const open = async (handle: DirectoryHandle): Promise<void> => {
-      status.textContent = `Reading "${handle.name}"…`;
+    const say = (text: string): void => {
+      status.textContent = text;
+    };
+    const open = async (source: PackSource): Promise<void> => {
+      say(`Reading "${source.folder.name}"…`);
       try {
-        const pack = await readPack(handle);
-        if ('problem' in pack) {
-          status.textContent = pack.problem;
-          return;
-        }
-        // Losing the shortcut to the folder costs a click next time, no more.
-        await rememberFolder(handle).catch(() => undefined);
+        const pack = await readPack(source);
+        if ('problem' in pack) return say(pack.problem);
+        // Losing the shortcut to the folder costs a drop next time, no more.
+        await rememberFolder(source).catch(() => undefined);
+        stopDrops();
         card.remove();
         resolve(pack);
       } catch (err) {
-        status.textContent = `The folder could not be read: ${err instanceof Error ? err.message : String(err)}`;
+        say(`The folder could not be read: ${err instanceof Error ? err.message : String(err)}`);
       }
     };
-    const offer = (label: string, act: () => Promise<void>): void => {
-      const button = el('button', BUTTON_STYLE, label);
+    /** Ask for the right to write, which the browser may refuse without a click, then open. */
+    const askAndOpen = async (source: PackSource): Promise<void> => {
+      say(`Allow the browser to change files in "${source.folder.name}".`);
+      const granted = await source.folder.requestPermission?.({ mode: 'readwrite' }).catch(() => 'prompt');
+      if ((granted ?? 'granted') === 'granted') return open(source);
+      offer(source);
+      say('The browser needs your permission to read and write the folder.');
+    };
+    const offer = (source: PackSource): void => {
+      const button = el('button', BUTTON_STYLE, `Open "${source.folder.name}"`);
       button.addEventListener('click', () => {
         button.disabled = true;
-        void act().finally(() => {
+        void askAndOpen(source).finally(() => {
           button.disabled = false;
         });
       });
-      actions.append(button);
+      actions.replaceChildren(button);
     };
 
+    if (!takesDroppedFolders()) {
+      say(
+        window.isSecureContext
+          ? 'This browser cannot write into a folder. Open the page in Chrome or Edge.'
+          : 'A folder can be opened only on localhost or over https.',
+      );
+    }
+    const stopDrops = onFolderDrop(PACK_INI_FILES, askAndOpen, say);
     void rememberedFolder()
       .catch(() => null)
       .then(async (last) => {
-        if (last !== null) {
-          const state = (await last.queryPermission?.({ mode: 'readwrite' })) ?? 'granted';
-          if (state === 'granted') await open(last);
-          if (!card.isConnected) return;
-          offer(`Open "${last.name}" again`, async () => {
-            const granted = (await last.requestPermission?.({ mode: 'readwrite' })) ?? 'granted';
-            if (granted === 'granted') await open(last);
-            else status.textContent = 'The browser needs your permission to read and write the folder.';
-          });
-        }
-        const picker = writableDirectoryPicker();
-        if (picker !== undefined) {
-          offer('Pick a pack folder', async () => {
-            const picked = await picker().catch((err: unknown) => {
-              // Closing the picker is no failure.
-              if (!(err instanceof DOMException && err.name === 'AbortError'))
-                status.textContent = err instanceof Error ? err.message : String(err);
-              return null;
-            });
-            if (picked !== null) await open(picked);
-          });
-        } else {
-          status.textContent = window.isSecureContext
-            ? 'This browser cannot write into a folder. Open the page in Chrome or Edge.'
-            : 'A folder can be picked only on localhost or over https.';
-        }
+        if (last === null) return;
+        const state = (await last.folder.queryPermission?.({ mode: 'readwrite' })) ?? 'granted';
+        if (state === 'granted') await open(last);
+        if (card.isConnected) offer(last);
       });
   });
 }
 
-async function readPack(handle: DirectoryHandle): Promise<Pack | { readonly problem: string }> {
-  const folder = await PackFolder.open(handle);
+async function readPack(source: PackSource): Promise<Pack | { readonly problem: string }> {
+  const folder = await PackFolder.open(source);
   if ('problem' in folder) return folder;
   const [rules, libraries, loosePalettes] = await Promise.all([
     loadPackRules((path) => folder.read(path)),
     folder.libraries(),
     folder.loosePalettes(),
   ]);
-  if (libraries.length === 0) return { problem: `"${handle.name}" holds no sprite library (.bmd).` };
+  if (libraries.length === 0) return { problem: `"${folder.name}" holds no sprite library (.bmd).` };
   return { folder, rules, uses: spriteUses(rules), libraries, loosePalettes };
 }

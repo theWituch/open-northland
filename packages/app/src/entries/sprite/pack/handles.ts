@@ -25,11 +25,3 @@ export interface DirectoryHandle {
   queryPermission?(options: { readonly mode: 'readwrite' }): Promise<PermissionState>;
   requestPermission?(options: { readonly mode: 'readwrite' }): Promise<PermissionState>;
 }
-
-/** Asks for a folder to read and write, or undefined where the browser cannot. */
-export function writableDirectoryPicker(): (() => Promise<DirectoryHandle>) | undefined {
-  const picker: unknown = Reflect.get(window, 'showDirectoryPicker');
-  if (typeof picker !== 'function') return undefined;
-  const options = { id: 'sprite-pack', mode: 'readwrite' };
-  return () => Reflect.apply(picker, window, [options]) as Promise<DirectoryHandle>;
-}

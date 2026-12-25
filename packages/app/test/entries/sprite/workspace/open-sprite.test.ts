@@ -19,7 +19,7 @@ let uses: ReadonlyMap<string, readonly SpriteUse[]>;
 const disk = new Map([...demoPack()].map(([path, bytes]) => [`base/${path}`, bytes]));
 
 async function shelfOver(files: Map<string, Uint8Array>): Promise<LibraryShelf> {
-  const folder = await PackFolder.open(memoryFolder('data', files));
+  const folder = await PackFolder.open({ folder: memoryFolder('data', files), iniFiles: new Map() });
   if ('problem' in folder) throw new Error(folder.problem);
   return new LibraryShelf(folder, await folder.libraries());
 }

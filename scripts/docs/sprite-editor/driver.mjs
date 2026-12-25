@@ -37,7 +37,7 @@ export class SpriteEditorPage {
     return editor;
   }
 
-  /** A fresh context on the opening card, no folder picked. */
+  /** A fresh context on the opening card, no folder dropped. */
   static async openCard(browser, baseUrl) {
     const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
     const page = await context.newPage();
@@ -49,7 +49,7 @@ export class SpriteEditorPage {
     const url = new URL(baseUrl);
     url.search = '?sprite';
     await page.goto(url.href);
-    await page.locator('[data-part="opening"] button').first().waitFor({ timeout: LOAD_TIMEOUT_MS });
+    await page.locator('[data-part="opening"]').waitFor({ timeout: LOAD_TIMEOUT_MS });
     const editor = new SpriteEditorPage(page);
     editor.errors = errors;
     return editor;

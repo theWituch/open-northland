@@ -11,7 +11,7 @@ const ON_DISK = `base/${PATH}`;
 const text = (value: string) => new TextEncoder().encode(value);
 
 async function openPack(files: Map<string, Uint8Array>, faults?: DiskFaults): Promise<PackFolder> {
-  const pack = await PackFolder.open(memoryFolder('data', files, faults));
+  const pack = await PackFolder.open({ folder: memoryFolder('data', files, faults), iniFiles: new Map() });
   if ('problem' in pack) throw new Error(pack.problem);
   return pack;
 }
@@ -31,13 +31,23 @@ describe('PackFolder', () => {
     expect(await pack.libraries()).toEqual([PATH, 'Data/gui/lang/eng/bobs/logo.BMD']);
   });
 
+  it('reads rule files from the drop, since the browser hides them in the folder', async () => {
+    const pack = await PackFolder.open({
+      folder: memoryFolder('data', new Map([[ON_DISK, text('tree')]])),
+      iniFiles: new Map([['rules/tribes.ini', text('tribes')]]),
+    });
+    if ('problem' in pack) throw new Error(pack.problem);
+    expect(await pack.read('Rules/tribes.ini')).toEqual(text('tribes'));
+    expect(await pack.read('rules/none.ini')).toBeNull();
+  });
+
   it('says which folder to open instead of the one above it', async () => {
     const above = memoryFolder('work', new Map([[`data/${ON_DISK}`, text('')]]));
-    expect(await PackFolder.open(above)).toEqual({
+    expect(await PackFolder.open({ folder: above, iniFiles: new Map() })).toEqual({
       problem: expect.stringContaining('"data" inside "work"'),
     });
     const other = memoryFolder('music', new Map([['song.ogg', text('')]]));
-    expect(await PackFolder.open(other)).toEqual({
+    expect(await PackFolder.open({ folder: other, iniFiles: new Map() })).toEqual({
       problem: expect.stringContaining('no unpacked data pack'),
     });
   });

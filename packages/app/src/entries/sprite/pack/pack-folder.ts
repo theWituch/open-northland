@@ -1,13 +1,24 @@
 import type { DirectoryHandle, FileHandle } from './handles.js';
 
 /** The folder of a data pack that holds the game's tree; `docs/DATA-PACK.md` describes the layout. */
-const BASE = 'base';
+export const BASE = 'base';
 /** Where packs keep sprite libraries, below {@link BASE}. Maps hold none and are most of the files. */
 const LIBRARY_ROOTS = ['Data/engine2d/bin', 'Data/gui', 'extras'];
 const LIBRARY_EXTENSION = '.bmd';
 /** Palettes the interface loads by file, which no rule names. */
 const LOOSE_PALETTES_ROOT = 'Data/gui/palettes';
 const PALETTE_EXTENSION = '.pcx';
+const INI_EXTENSION = '.ini';
+
+/** A pack folder as it was dropped on the page. */
+export interface PackSource {
+  readonly folder: DirectoryHandle;
+  /**
+   * The rule files by lower-cased path below {@link BASE}, read at the drop: Chromium leaves every `.ini`
+   * out of a handle's listing and refuses to open it by name.
+   */
+  readonly iniFiles: ReadonlyMap<string, Uint8Array>;
+}
 
 export type WriteResult =
   | { readonly kind: 'written' }
@@ -16,24 +27,25 @@ export type WriteResult =
 
 type Listing = ReadonlyMap<string, FileHandle | DirectoryHandle>;
 
-/** An unpacked data pack in a picked folder. Paths count from its `base/` and ignore case. */
+/** An unpacked data pack in a dropped folder. Paths count from its `base/` and ignore case. */
 export class PackFolder {
   private readonly listings = new Map<DirectoryHandle, Promise<Listing>>();
 
   private constructor(
     readonly name: string,
     private readonly base: DirectoryHandle,
+    private readonly iniFiles: PackSource['iniFiles'],
   ) {}
 
   /** The pack in `folder`, or what to tell someone who picked another folder. */
-  static async open(folder: DirectoryHandle): Promise<PackFolder | { readonly problem: string }> {
+  static async open({ folder, iniFiles }: PackSource): Promise<PackFolder | { readonly problem: string }> {
     const children = await list(folder);
     const base = children.get(BASE);
-    if (base?.kind === 'directory') return new PackFolder(folder.name, base);
+    if (base?.kind === 'directory') return new PackFolder(folder.name, base, iniFiles);
     for (const child of children.values()) {
       if (child.kind === 'directory' && (await list(child)).get(BASE)?.kind === 'directory') {
         return {
-          problem: `The pack lies in the folder "${child.name}" inside "${folder.name}". Open that one.`,
+          problem: `The pack lies in the folder "${child.name}" inside "${folder.name}". Drop that one.`,
         };
       }
     }
@@ -53,6 +65,8 @@ export class PackFolder {
   }
 
   async read(path: string): Promise<Uint8Array | null> {
+    const key = path.toLowerCase();
+    if (key.endsWith(INI_EXTENSION)) return this.iniFiles.get(key) ?? null;
     const file = await this.entry(path);
     return file?.kind === 'file' ? bytesOf(file) : null;
   }

@@ -78,7 +78,7 @@ Desktop gate controls are `ON_ORIGINAL_GAME_CHECK=1` and `ON_ORIGINAL_GAME_DIR=<
 Step-by-step guides with screenshots: [guides/sprite-editor](guides/sprite-editor/README.md).
 
 `?sprite` edits the sprite libraries (`.bmd`) of an unpacked data pack: a folder with `base` and
-`manifest.json`, picked in the browser (Chrome or Edge, on localhost or https) and remembered. It reads
+`manifest.json`, dropped on the page (Chrome or Edge, on localhost or https) and remembered. It reads
 the pack's own rules for the names, palettes, clips and building stages, and needs no generated content.
 Saving rewrites the changed libraries in that folder and nothing else. `npm run sprites:convert` puts them
 into the content for a look in the game ([DEVELOPMENT.md](DEVELOPMENT.md)).

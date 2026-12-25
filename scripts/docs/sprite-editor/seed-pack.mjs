@@ -1,5 +1,5 @@
 // Puts a data pack into a page's private file system and remembers it as the sprite editor's folder: no
-// script can answer the browser's folder picker, and the editor opens a remembered folder by itself.
+// script can drop a folder with the right to write, and the editor opens a remembered folder by itself.
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 import { repoRoot } from '../../content/dir.mjs';
@@ -28,7 +28,8 @@ export async function loadDemoPack() {
 
 /**
  * Write a pack of `paths` into the page's private file system, `read` giving a file's bytes, and make it
- * the remembered folder. The page must already be on the editor's origin.
+ * the remembered folder. Its `.ini` files go beside the folder, where a drop puts them: Chrome hides them in
+ * a real one. The page must already be on the editor's origin.
  */
 export async function seedPack(page, paths, read) {
   await page.route(`**${FILES_ROUTE}*`, async (route) => {
@@ -40,13 +41,19 @@ export async function seedPack(page, paths, read) {
       const root = await navigator.storage.getDirectory();
       await root.removeEntry('data', { recursive: true }).catch(() => undefined);
       const pack = await root.getDirectoryHandle('data', { create: true });
+      const iniFiles = new Map();
       for (const path of files) {
+        const bytes = await (await fetch(route + encodeURIComponent(path))).arrayBuffer();
+        if (path.toLowerCase().endsWith('.ini')) {
+          iniFiles.set(path.toLowerCase(), new Uint8Array(bytes));
+          continue;
+        }
         const names = ['base', ...path.split('/')];
         const name = names.pop();
         let folder = pack;
         for (const part of names) folder = await folder.getDirectoryHandle(part, { create: true });
         const writer = await (await folder.getFileHandle(name, { create: true })).createWritable();
-        await writer.write(await (await fetch(route + encodeURIComponent(path))).arrayBuffer());
+        await writer.write(bytes);
         await writer.close();
       }
       await new Promise((done, failed) => {
@@ -55,7 +62,7 @@ export async function seedPack(page, paths, read) {
         opening.onerror = () => failed(opening.error);
         opening.onsuccess = () => {
           const change = opening.result.transaction('folder', 'readwrite');
-          change.objectStore('folder').put(pack, 'last');
+          change.objectStore('folder').put({ folder: pack, iniFiles }, 'source');
           change.oncomplete = () => {
             opening.result.close();
             done();
