@@ -8,7 +8,7 @@ import type {
   TribeRecord,
   VehicleType,
 } from '@open-northland/data';
-import type { JobChangeRecipes } from './job-graphics.js';
+import type { JobChangeRecipes } from '@open-northland/formats/job-graphics';
 
 /** The extracted tables that name a job by its type id in a row or a list entry. */
 export interface JobTables {

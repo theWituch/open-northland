@@ -1,10 +1,6 @@
-import {
-  extractJobBaseGraphics,
-  extractJobChangeGraphics,
-  parseIniSections,
-} from '@open-northland/formats/ini';
 import { describe, expect, it } from 'vitest';
-import { firstPerJob, jobChangeRows, jobGraphicsRows } from '../../../src/stages/ir/job-graphics.js';
+import { extractJobBaseGraphics, extractJobChangeGraphics, parseIniSections } from '../src/ini.js';
+import { firstPerJob, jobChangeRows, jobGraphicsRows } from '../src/job-graphics.js';
 
 // The mod's `types/humanstype/jobgraphics.ini` grammar: a viking civilian with four head looks, a
 // frank soldier with two heads and a `human_special` head palette, and one record without a tribe.
