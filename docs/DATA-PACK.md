@@ -37,7 +37,7 @@ The base tree has these source namespaces:
   [Sprites, one file per clip](#sprites-one-file-per-clip).
 - `Data/` and `DataX/`: binary resources and base tables; their internal paths are also stored in
   resource references, so these namespaces retain their source spelling.
-- `Usermaps/`: bundled user maps; `extras/`: supplementary source pictures and legacy scenario files.
+- `Usermaps/`: bundled user maps; `extras/`: supplementary source pictures.
 - `sounds/`, `music/`, `textures/`: every sound clip, the soundtrack and the ground pages, ready to
   serve. See [Sounds, music and ground pages](#sounds-music-and-ground-pages).
 - `rules/buildings/building-sets.json`: required; the building sets and the looks a map can place.
