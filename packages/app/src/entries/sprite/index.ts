@@ -30,8 +30,8 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
   };
   onFolderDrop(PACK_INI_FILES, reopen, refuse);
   const { uses, figures } = pack;
-  // Without a target the first settler opens, the figures edited most.
-  const usual = [...uses].find(([, own]) => own[0]?.kind === 'people')?.[0];
+  // Without a target the first settler with a head opens, the figures edited most.
+  const usual = [...uses].find(([, own]) => (own[0]?.heads.length ?? 0) > 0)?.[0];
   const first = target?.figure ?? usual ?? figures[0]?.folder;
   if (first !== undefined) await workspace.open(first, target ?? {});
 }

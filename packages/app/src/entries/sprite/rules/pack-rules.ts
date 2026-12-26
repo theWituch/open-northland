@@ -73,12 +73,13 @@ const RULES: SourceRef = { file: 'pack', layer: 'mod' };
  * broken record is a problem, not a failure.
  */
 export async function loadPackRules(read: ReadPackFile, figures: readonly Figure[]): Promise<PackRules> {
-  const problems: string[] = [];
+  // Every record of a figure that is gone fails with the same words.
+  const problems = new Set<string>();
   const attempt = <T>(what: string, make: () => T, otherwise: T): T => {
     try {
       return make();
     } catch (err) {
-      problems.push(`${what}: ${err instanceof Error ? err.message : String(err)}`);
+      problems.add(`${what}: ${err instanceof Error ? err.message : String(err)}`);
       return otherwise;
     }
   };
@@ -86,7 +87,7 @@ export async function loadPackRules(read: ReadPackFile, figures: readonly Figure
   const sectionsOf = async (path: string, names?: DrawnFigures): Promise<readonly RuleSection[]> => {
     const bytes = await read(path);
     if (bytes === null) {
-      problems.push(`${path} is missing`);
+      problems.add(`${path} is missing`);
       return [];
     }
     const sections = attempt(path, () => iniBytesToSections(bytes), []);
@@ -132,7 +133,7 @@ export async function loadPackRules(read: ReadPackFile, figures: readonly Figure
       loadPalette: (file) => readPalette(read, file),
     });
   } catch (err) {
-    problems.push(`settler colours: ${err instanceof Error ? err.message : String(err)}`);
+    problems.add(`settler colours: ${err instanceof Error ? err.message : String(err)}`);
   }
   const ir = humanPalettes === undefined ? rows : { ...rows, humanPalettes };
   const book = humanPaletteBook(ir);
@@ -146,7 +147,7 @@ export async function loadPackRules(read: ReadPackFile, figures: readonly Figure
       book === undefined || humanPalettes === undefined
         ? undefined
         : { book, bases: Object.keys(humanPalettes.bases), armorTiers: humanPalettes.armorRecipes.length },
-    problems,
+    problems: [...problems],
   };
 }
 
