@@ -36,9 +36,9 @@ const VIKING = 1;
 const FRANK = 2;
 const EGYPT = 7;
 /** The viking soldier body, drawn in the armor recipe's own bands by every tribe that borrows it. */
-const VIKING_SOLDIER_BODY = 'cr_hum_body_05';
-/** A byzantine record's grizzly body, a creature without armor. */
-const GRIZZLY_BODY = 'cr_hum_body_72';
+const VIKING_SOLDIER_BODY = 'people/viking/soldier/body';
+/** The creatures that fight in soldiers' jobs without armor. */
+const CREATURE_BODIES: readonly string[] = ['people/byzantine/grizzu/body', 'people/monsters/dragon/body'];
 const INDEXED_SUFFIX = `.${INDEXED_CHARACTER_PALETTE}`;
 
 /** The tribes the pack draws in their own skins (`ownSkinFlag`). */
@@ -138,7 +138,7 @@ describe.runIf(hasRealIr() && existsSync(resolve(contentDir(), 'bobs')))('charac
         look.indexed &&
         soldierJobs.has(look.job) &&
         look.bodyBmd !== VIKING_SOLDIER_BODY &&
-        look.bodyBmd !== GRIZZLY_BODY,
+        !CREATURE_BODIES.includes(look.bodyBmd),
     );
     expect(soldiers.length).toBeGreaterThan(0);
     for (const look of soldiers) {

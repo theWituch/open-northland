@@ -18,7 +18,7 @@ import { resolveLooks } from '../../src/sprite-sheet/character-looks.js';
 const VIKING = 1;
 const FRANK = 2;
 
-const BOBS = 'data/engine2d/bin/bobs';
+const BOBS = 'sprites';
 
 function row(tribe: number, job: number, body: string, over: Partial<JobGraphicsRow> = {}): JobGraphicsRow {
   return { tribe, job, body: `${BOBS}/${body}.bmd`, heads: [], randomPalettes: [], ...over };
@@ -26,24 +26,34 @@ function row(tribe: number, job: number, body: string, over: Partial<JobGraphics
 
 const ir: ContentIr = {
   jobGraphics: [
-    row(VIKING, JOB_CIVILIST, 'cr_hum_body_00', {
-      heads: [`${BOBS}/cr_hum_head_00.bmd`, `${BOBS}/cr_hum_head_01.bmd`],
+    row(VIKING, JOB_CIVILIST, 'people/viking/man/body', {
+      heads: [
+        `${BOBS}/people/viking/man/head_ponytail_beard.bmd`,
+        `${BOBS}/people/viking/man/head_ponytail.bmd`,
+      ],
       bodyPalette: 'test_human_00',
       headPalette: 'test_human_00',
     }),
-    row(VIKING, JOB_SOLDIER_UNARMED, 'cr_hum_body_05'),
+    row(VIKING, JOB_SOLDIER_UNARMED, 'people/viking/soldier/body'),
     // The druid record: the civilian body under the capped heads.
-    row(VIKING, JOB_DRUID, 'cr_hum_body_00', {
-      heads: [`${BOBS}/cr_hum_head_90.bmd`, `${BOBS}/cr_hum_head_91.bmd`],
+    row(VIKING, JOB_DRUID, 'people/viking/man/body', {
+      heads: [
+        `${BOBS}/people/viking/man/head_druid_ponytail_beard.bmd`,
+        `${BOBS}/people/viking/man/head_druid_ponytail.bmd`,
+      ],
       bodyPalette: 'test_human_00',
       headPalette: 'test_human_00',
     }),
-    row(FRANK, JOB_CIVILIST, 'cr_hum_body_30', {
+    row(FRANK, JOB_CIVILIST, 'people/frank/man/body', {
       // The source repeats a head slot per variant; the join keeps one entry per distinct look.
-      heads: [`${BOBS}/cr_hum_head_30.bmd`, `${BOBS}/cr_hum_head_31.bmd`, `${BOBS}/cr_hum_head_30.bmd`],
+      heads: [
+        `${BOBS}/people/frank/man/head_long_hair.bmd`,
+        `${BOBS}/people/frank/man/head_bald.bmd`,
+        `${BOBS}/people/frank/man/head_long_hair.bmd`,
+      ],
     }),
-    row(FRANK, JOB_SOLDIER_UNARMED, 'cr_hum_body_32'),
-    row(FRANK, JOB_SOLDIER_SPEAR_WOODEN, 'cr_hum_body_52', { headPalette: 'human_special' }),
+    row(FRANK, JOB_SOLDIER_UNARMED, 'people/frank/soldier_unarmed/body'),
+    row(FRANK, JOB_SOLDIER_SPEAR_WOODEN, 'people/frank/soldier_spear/body', { headPalette: 'human_special' }),
   ],
 };
 
@@ -52,30 +62,35 @@ describe('tribeLooks', () => {
     const frank = tribeLooks(ir, FRANK);
     // The frank spearman has its own record; the chain still carries the plain soldier behind it, which
     // the loader falls to when the first body has no decoded atlas.
-    expect(frank.get('warrior-spear')?.map((l) => l.bodyBmd)).toEqual(['cr_hum_body_52', 'cr_hum_body_32']);
+    expect(frank.get('warrior-spear')?.map((l) => l.bodyBmd)).toEqual([
+      'people/frank/soldier_spear/body',
+      'people/frank/soldier_unarmed/body',
+    ]);
     // No frank record for the archer class (`logicjob 40`), so it draws the plain soldier body.
-    expect(frank.get('warrior-shortbow')?.map((l) => l.bodyBmd)).toEqual(['cr_hum_body_32']);
+    expect(frank.get('warrior-shortbow')?.map((l) => l.bodyBmd)).toEqual([
+      'people/frank/soldier_unarmed/body',
+    ]);
   });
 
   it('composes the druid from its own head record, then the civilian behind it', () => {
     const viking = tribeLooks(ir, VIKING).get('druid');
     expect(viking?.map((l) => l.headBmds)).toEqual([
-      ['cr_hum_head_90', 'cr_hum_head_91'],
-      ['cr_hum_head_00', 'cr_hum_head_01'],
+      ['people/viking/man/head_druid_ponytail_beard', 'people/viking/man/head_druid_ponytail'],
+      ['people/viking/man/head_ponytail_beard', 'people/viking/man/head_ponytail'],
     ]);
     // A tribe with no druid record has only its civilian in the chain, so its druids read as civilians.
     expect(
       tribeLooks(ir, FRANK)
         .get('druid')
         ?.map((l) => l.headBmds),
-    ).toEqual([['cr_hum_head_30', 'cr_hum_head_31']]);
+    ).toEqual([['people/frank/man/head_long_hair', 'people/frank/man/head_bald']]);
   });
 
   it('keeps an animal-body look assigned to a monster soldier job, and every monster look its own skin', () => {
     const monsterIr: ContentIr = {
       tribes: [{ typeId: 5, ownSkin: true }],
       jobGraphics: [
-        row(5, JOB_SOLDIER_UNARMED, 'cr_hum_body_70', { bodyPalette: 'house_byzantine01' }),
+        row(5, JOB_SOLDIER_UNARMED, 'people/monsters/weresnake/body', { bodyPalette: 'house_byzantine01' }),
         row(5, 35, 'cr_ani_body_00', { bodyPalette: 'bear01' }),
       ],
     };
@@ -86,21 +101,23 @@ describe('tribeLooks', () => {
     });
     const looks = resolveLooks(monsterIr, [5], 'indexed');
     expect(looks.get(5)?.get('warrior-broadsword')?.[0]?.bodyStem).toBe('cr_ani_body_00.bear01');
-    expect(looks.get(5)?.get('warrior')?.[0]?.bodyStem).toBe('cr_hum_body_70.house_byzantine01');
+    expect(looks.get(5)?.get('warrior')?.[0]?.bodyStem).toBe(
+      'people/monsters/weresnake/body.house_byzantine01',
+    );
   });
 
   it('loads a look indexed or baked as one, the heads following the body', () => {
     const mixedIr: ContentIr = {
       jobGraphics: [
         // The frank spearman: a default-skinned body under heads authored on another palette.
-        row(FRANK, JOB_SOLDIER_SPEAR_WOODEN, 'cr_hum_body_52', {
-          heads: [`${BOBS}/cr_hum_head_33.bmd`],
+        row(FRANK, JOB_SOLDIER_SPEAR_WOODEN, 'people/frank/soldier_spear/body', {
+          heads: [`${BOBS}/people/frank/soldier_spear/head_open_helmet.bmd`],
           bodyPalette: 'test_human_00',
           headPalette: 'human_special',
         }),
         // An animal body under human heads, which only its baked skins can draw.
         row(FRANK, JOB_SOLDIER_UNARMED, 'cr_ani_body_00', {
-          heads: [`${BOBS}/cr_hum_head_53.bmd`],
+          heads: [`${BOBS}/people/byzantine/soldier_spear/head_round_helmet.bmd`],
           bodyPalette: 'bear01',
           headPalette: 'test_human_00',
         }),
@@ -108,19 +125,19 @@ describe('tribeLooks', () => {
     };
     const looks = resolveLooks(mixedIr, [FRANK], 'indexed').get(FRANK);
     expect(looks?.get('warrior-spear')?.[0]).toMatchObject({
-      bodyStem: 'cr_hum_body_52.indexed',
-      headStems: ['cr_hum_head_33.indexed'],
+      bodyStem: 'people/frank/soldier_spear/body.indexed',
+      headStems: ['people/frank/soldier_spear/head_open_helmet.indexed'],
       indexed: true,
     });
     expect(looks?.get('warrior')?.[0]).toMatchObject({
       bodyStem: 'cr_ani_body_00.bear01',
-      headStems: ['cr_hum_head_53.test_human_00'],
+      headStems: ['people/byzantine/soldier_spear/head_round_helmet.test_human_00'],
       indexed: false,
     });
     const baked = resolveLooks(mixedIr, [FRANK], undefined).get(FRANK)?.get('warrior-spear')?.[0];
     expect(baked).toMatchObject({
-      bodyStem: 'cr_hum_body_52.test_human_00',
-      headStems: ['cr_hum_head_33.human_special'],
+      bodyStem: 'people/frank/soldier_spear/body.test_human_00',
+      headStems: ['people/frank/soldier_spear/head_open_helmet.human_special'],
       indexed: false,
     });
   });

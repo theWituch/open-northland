@@ -3,7 +3,6 @@ import type { CharacterPalette, LoadLayout } from '@open-northland/render';
 import type { ContentIr, JobGraphicsRow } from '../ir/rows.js';
 import { armorLayout } from './armor-bands.js';
 import { CHARACTER_SPEC_ENTRIES, type CharacterSpecId } from './character-specs.js';
-import { paletteLibrary } from './library-layout.js';
 import { weaponLayout } from './weapon-bands.js';
 
 /**
@@ -13,9 +12,9 @@ import { weaponLayout } from './weapon-bands.js';
 export interface TribeLook {
   /** The `logicjob` of the record this look came from - the key its own clip names are authored under. */
   readonly job: number;
-  /** The body bob stem, e.g. `cr_hum_body_30`. */
+  /** The body bob stem, e.g. `people/frank/man/body`. */
   readonly bodyBmd: string;
-  /** The body's shadow bob stem (`cr_hum_body_30_s`), when the record names one. Its silhouettes
+  /** The body's shadow bob stem (`people/frank/man/shadow`), when the record names one. Its silhouettes
    *  parallel the body's own bob ids. */
   readonly shadowBmd?: string;
   /** The head-look stems in `gfxbobmanagerhead` slot order, deduplicated; empty for a body-only look. */
@@ -47,9 +46,9 @@ export function lookFrom(row: JobGraphicsRow): TribeLook {
     if (!heads.includes(stem)) heads.push(stem);
   }
   const bodyBmd = bobSetName(row.body);
-  const armor = armorLayout(bodyBmd, heads);
+  const armor = armorLayout(bodyBmd);
   const weapon = weaponLayout(bodyBmd);
-  const carried = carriedLoadBandOf(paletteLibrary(bodyBmd));
+  const carried = carriedLoadBandOf(bodyBmd);
   const load: LoadLayout | undefined =
     carried === undefined ? undefined : { band: carried.band, from: carried.fromBand };
   return {

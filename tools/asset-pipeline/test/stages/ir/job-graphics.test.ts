@@ -4,7 +4,7 @@ import {
   parseIniSections,
 } from '@open-northland/formats/ini';
 import { describe, expect, it } from 'vitest';
-import { jobChangeRows, jobGraphicsRows, mergeJobGraphics } from '../../../src/stages/ir/job-graphics.js';
+import { firstPerJob, jobChangeRows, jobGraphicsRows } from '../../../src/stages/ir/job-graphics.js';
 
 // The mod's `types/humanstype/jobgraphics.ini` grammar: a viking civilian with four head looks, a
 // frank soldier with two heads and a `human_special` head palette, and one record without a tribe.
@@ -62,14 +62,11 @@ describe('jobGraphicsRows', () => {
   });
 });
 
-describe('mergeJobGraphics', () => {
-  it("keeps the first layer's row per (tribe, job) and appends the rest", () => {
-    const row = (tribe: number, job: number, body: string) => ({ tribe, job, body, heads: [] });
-    const merged = mergeJobGraphics([
-      [row(1, 6, 'mod_civilist'), row(2, 31, 'mod_soldier')],
-      [row(1, 6, 'base_civilist'), row(1, 5, 'base_woman')],
-    ]);
-    expect(merged.map((r) => r.body)).toEqual(['mod_civilist', 'mod_soldier', 'base_woman']);
+describe('firstPerJob', () => {
+  it('keeps the first row per (tribe, job)', () => {
+    const row = (tribe: number, job: number, body: string) => ({ tribe, job, body });
+    const rows = [row(1, 6, 'civilist'), row(2, 6, 'frank'), row(1, 6, 'later')];
+    expect(firstPerJob(rows).map(({ body }) => body)).toEqual(['civilist', 'frank']);
   });
 });
 

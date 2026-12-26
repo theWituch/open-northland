@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { bindLookArt, lookPages, lookRows, lookSources } from '@open-northland/content/building-gfx/index';
 import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
-import { humanSequences, playableSequences, servedShadowStem } from '@open-northland/content/ir/joins';
+import { servedShadowStem } from '@open-northland/content/ir/joins';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   ADULT_CHARACTER_BY_JOB,
@@ -10,7 +10,7 @@ import {
   HERO_LOOK_JOBS,
   tribeLooks,
 } from '@open-northland/content/settler-gfx/index';
-import { defaultLook } from '@open-northland/data';
+import { defaultLook, figureLayerRef } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
   contentDir,
@@ -48,6 +48,9 @@ const INDEXED = 'indexed';
 function bobsDir(): string {
   return resolve(contentDir(), 'bobs');
 }
+
+/** The one figure drawn without a shadow, Santa. */
+const SHADOWLESS_FIGURE = 'people/frank/santa';
 
 describe.runIf(hasRealIr())('every civilization is drawable', () => {
   it('extracts a [jobbasegraphics] record for each civilization', () => {
@@ -97,10 +100,8 @@ describe.runIf(hasRealIr())('every civilization is drawable', () => {
 
   it('names and decodes a cast-shadow twin for every character body', () => {
     // The render side looks a character's silhouette up by the body's own bob id, and an id the twin
-    // leaves empty draws no shadow at all - which is how the data reads: the santa body ships an empty
-    // twin, and the bodies that borrow another body's set (77 borrows the woman's) see ids outside
-    // their own pool. What must hold is that the set each record names is actually decoded, else that
-    // civilization's settlers silently draw shadow-less.
+    // leaves empty draws no shadow at all. What must hold is that the set each record names is actually
+    // decoded, else that civilization's settlers silently draw shadow-less.
     const ir = rawIrUnderTest() as ContentIr;
     if (!existsSync(bobsDir())) return;
     const rows = ir.jobGraphics ?? [];
@@ -108,60 +109,31 @@ describe.runIf(hasRealIr())('every civilization is drawable', () => {
     for (const row of rows) {
       // The stem comes from the app's own join, so a renamed shadow atlas fails here too.
       const stem = servedShadowStem(row.shadowBody);
+      if (row.body === figureLayerRef(SHADOWLESS_FIGURE, 'body')) {
+        expect(stem).toBeUndefined();
+        continue;
+      }
       expect(stem, `tribe ${row.tribe} job ${row.job} names no shadow set`).toBeDefined();
       if (stem === undefined) continue;
       expect(servedAtlasExists(stem), `shadow set ${stem} is not decoded`).toBe(true);
     }
   });
 
-  it('defines no human sequence name twice with a different range', () => {
-    // The cross-body fallback rests on this: a body plays a clip by name out of the shared table, so a
-    // second definition would let one body play another's frames.
+  it('names no clip of a figure that no figure of its kind has', () => {
     const ir = rawIrUnderTest() as ContentIr;
-    const seen = new Map<string, { start: number; length: number }>();
-    const conflicts: string[] = [];
-    for (const set of ir.bobSequences ?? []) {
-      if (!set.imagelib.startsWith('cr_hum_')) continue;
-      for (const seq of set.sequences ?? []) {
-        const held = seen.get(seq.name);
-        if (held === undefined) seen.set(seq.name, seq);
-        else if (held.start !== seq.start || held.length !== seq.length) conflicts.push(seq.name);
-      }
-    }
-    expect(conflicts).toEqual([]);
-    expect(seen.size).toBe(humanSequences(ir).size);
-  });
-
-  it('resolves every human animation a civilization names out of the shared sequence table', () => {
-    // A tribe's `[gfxanimatomic]` records name sequences that live in another body's `[bobseq]` table -
-    // every soldier body but the viking one ships none of its own - so the name space is global and a
-    // body plays whatever its own bob pool covers. The vehicle rows key the cart bob set instead.
-    const ir = rawIrUnderTest() as ContentIr;
-    const all = humanSequences(ir);
-    expect(all.size).toBeGreaterThan(100);
+    const clips = new Set(
+      (ir.bobSequences ?? []).flatMap((set) => (set.sequences ?? []).map(({ name }) => name)),
+    );
     for (const tribe of CIVILIZATIONS) {
-      const named = new Set(
-        (ir.gfxAtomics ?? []).flatMap((a) =>
-          a.tribe === tribe && a.bodySeq !== undefined && /^(human_|man\/)/.test(a.bodySeq)
-            ? [a.bodySeq]
-            : [],
-        ),
+      const named = [...(ir.gfxAtomics ?? []), ...(ir.gfxWalkAtomics ?? [])].flatMap((row) =>
+        row.tribe === tribe ? [row.bodySeq, row.headSeq].filter((name) => name !== undefined) : [],
       );
-      expect(named.size, `tribe ${tribe} names no human animation`).toBeGreaterThan(0);
-      const unresolved = [...named].filter((name) => !all.has(name));
-      expect(unresolved, `tribe ${tribe} names sequences no human [bobseq] table carries`).toEqual([]);
+      expect(named.length, `tribe ${tribe} names no clip`).toBeGreaterThan(0);
+      expect(
+        named.filter((name) => !clips.has(name)),
+        `tribe ${tribe}`,
+      ).toEqual([]);
     }
-  });
-
-  it('keeps a body playing only the sequences its own bob pool covers', () => {
-    // The shorter tribe bodies are truncated tails of the longest one, so a name the global table
-    // carries can still fall outside a given body's pool.
-    const ir = rawIrUnderTest() as ContentIr;
-    const all = humanSequences(ir);
-    const full = { width: 0, height: 0, frames: new Map([...Array(6000).keys()].map((i) => [i, EMPTY])) };
-    const short = { width: 0, height: 0, frames: new Map([...Array(400).keys()].map((i) => [i, EMPTY])) };
-    expect(playableSequences(all, full).size).toBe(all.size);
-    expect(playableSequences(all, short).size).toBeLessThan(all.size);
   });
 
   it('decodes every building page a look draws from', async () => {
@@ -231,5 +203,3 @@ describe.runIf(hasRealIr())('every civilization is drawable', () => {
     });
   });
 });
-
-const EMPTY = { x: 0, y: 0, width: 1, height: 1, offsetX: 0, offsetY: 0 };

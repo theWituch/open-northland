@@ -177,19 +177,19 @@ const CIVILIAN_ATOMICS = {
 
 /** Shared spear clips; each material still resolves its own job graphics and animation rows. */
 const SPEAR_ANIMATIONS = {
-  walkSeq: 'human_man_Warrior_spear_walk',
-  waitSeq: 'human_man_Warrior_spear_wait',
-  attack: 'human_man_Warrior_spear_attack',
+  walkSeq: 'soldier/spear/walk',
+  waitSeq: 'soldier/spear/wait',
+  attack: 'soldier/spear/attack',
   atomics: {
-    [EAT_ATOMIC]: { seq: 'human_man_Warrior_spear_eat' },
-    [SLEEP_ATOMIC]: { seq: 'human_man_Warrior_spear_sleep' },
-    [STORE_PICKUP_ATOMIC]: { seq: 'human_man_Warrior_spear_pick_up' },
-    [STORE_PILEUP_ATOMIC]: { seq: 'human_man_Warrior_spear_pick_up' },
-    [OPEN_CHEST_ATOMIC]: { seq: 'human_man_Warrior_spear_pick_up' },
+    [EAT_ATOMIC]: { seq: 'soldier/spear/eat' },
+    [SLEEP_ATOMIC]: { seq: 'soldier/spear/sleep' },
+    [STORE_PICKUP_ATOMIC]: { seq: 'soldier/spear/pick_up' },
+    [STORE_PILEUP_ATOMIC]: { seq: 'soldier/spear/pick_up' },
+    [OPEN_CHEST_ATOMIC]: { seq: 'soldier/spear/pick_up' },
   },
   engaged: {
-    moving: 'human_man_Warrior_spear_walk_agressive',
-    idle: 'human_man_Warrior_spear_wait_agressive',
+    moving: 'soldier/spear/walk_aggressive',
+    idle: 'soldier/spear/wait_aggressive',
   },
 } as const;
 
@@ -232,7 +232,7 @@ export const CHARACTER_SPECS = {
     atomics: CIVILIAN_ATOMICS,
   },
   scout: {
-    // The hatted scout record (viking `logicjob 27` binds `cr_hum_body_00` + heads 80..83); a tribe
+    // The hatted scout record (viking `logicjob 27` binds the `scout` heads); a tribe
     // authoring none falls to its civilian record, hat included, and its scouts read as civilians. Its one
     // trade action is the build-guide swing.
     gfxJobs: [JOB_SCOUT, JOB_CIVILIST],
@@ -254,7 +254,7 @@ export const CHARACTER_SPECS = {
     },
   },
   druid: {
-    // The pointed-cap druid record (viking `logicjob 30` binds `cr_hum_body_00` + heads 90..93); a tribe
+    // The pointed-cap druid record (viking `logicjob 30` binds the `druid` heads); a tribe
     // authoring none falls to its civilian record. Its trade actions (produce 71..77) are indoor programs,
     // the brewing pose is added to their stationary craft window.
     gfxJobs: [JOB_DRUID, JOB_CIVILIST],
@@ -327,52 +327,52 @@ export const CHARACTER_SPECS = {
   woman: {
     gfxJobs: [JOB_WOMAN],
     logicJob: JOB_WOMAN,
-    walkSeq: 'human_woman_generic_walk',
-    waitSeq: 'human_woman_generic_wait',
-    carryPrefix: 'human_woman_generic_walk_',
-    // The woman's fist brawl (job 5) on her own body, `cr_hum_body_10`.
-    attack: 'human_woman_Civilian_Fight_woman_punch',
+    walkSeq: 'woman/walk',
+    waitSeq: 'woman/wait',
+    carryPrefix: 'woman/walk_',
+    // The woman's fist brawl (job 5) on her own body.
+    attack: 'woman/fight_punch',
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_woman_generic_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_woman_generic_sleep' },
-      [PRAY_ATOMIC]: { seq: 'human_woman_generic_pray' },
-      [KISS_ATOMIC]: { seq: 'human_woman_generic_kiss' },
-      [KISSED_ATOMIC]: { seq: 'human_woman_generic_kiss' },
-      [TALK_ATOMIC]: { seq: 'human_woman_generic_talk' },
-      [LISTEN_ATOMIC]: { seq: 'human_woman_generic_talk' },
-      [STORE_PICKUP_ATOMIC]: { seq: 'human_woman_generic_pick_up' },
-      [OPEN_CHEST_ATOMIC]: { seq: 'human_woman_generic_pick_up' },
-      [STORE_PILEUP_ATOMIC]: { seq: 'human_woman_generic_pick_up' },
+      [EAT_ATOMIC]: { seq: 'woman/eat' },
+      [SLEEP_ATOMIC]: { seq: 'woman/sleep' },
+      [PRAY_ATOMIC]: { seq: 'woman/pray' },
+      [KISS_ATOMIC]: { seq: 'woman/kiss' },
+      [KISSED_ATOMIC]: { seq: 'woman/kiss' },
+      [TALK_ATOMIC]: { seq: 'woman/speak' },
+      [LISTEN_ATOMIC]: { seq: 'woman/speak' },
+      [STORE_PICKUP_ATOMIC]: { seq: 'woman/pick_up' },
+      [OPEN_CHEST_ATOMIC]: { seq: 'woman/pick_up' },
+      [STORE_PILEUP_ATOMIC]: { seq: 'woman/pick_up' },
     },
   },
   boy: {
     gfxJobs: [JOB_CHILD_MALE],
     logicJob: JOB_CHILD_MALE,
-    walkSeq: 'human_child_boy_generic_walk',
-    waitSeq: 'human_child_boy_generic_wait',
+    walkSeq: 'boy/walk',
+    waitSeq: 'boy/wait',
     // The child bodies author their own meal and nap clips; the source carries no action-10 (eat) frame
     // list for them, so the meal plays the plain strip.
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_child_boy_generic_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_child_boy_generic_sleep' },
+      [EAT_ATOMIC]: { seq: 'boy/eat' },
+      [SLEEP_ATOMIC]: { seq: 'boy/sleep' },
     },
   },
   girl: {
     gfxJobs: [JOB_CHILD_FEMALE],
     logicJob: JOB_CHILD_FEMALE,
-    walkSeq: 'human_child_girl_generic_walk',
-    waitSeq: 'human_child_girl_generic_wait_1',
+    walkSeq: 'girl/walk',
+    waitSeq: 'girl/wait_1',
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_child_girl_generic_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_child_girl_generic_sleep' },
+      [EAT_ATOMIC]: { seq: 'girl/eat' },
+      [SLEEP_ATOMIC]: { seq: 'girl/sleep' },
     },
   },
   baby: {
     gfxJobs: [JOB_BABY_MALE],
     logicJob: JOB_BABY_MALE,
     // The crawl is the baby's locomotion; its authored walk lists cut the cycle short of the block.
-    walkSeq: 'human_child_baby_generic_crouch',
-    waitSeq: 'human_child_baby_generic_wait',
+    walkSeq: 'baby/crouch',
+    waitSeq: 'baby/wait',
     // The baby lib's authored hotspots float its sprite bottom 4..10 px above the anchor (every other body
     // lands 4..9 px below); +14 re-seats it on the ground.
     feetShiftY: 14,
@@ -385,15 +385,15 @@ export const CHARACTER_SPECS = {
   warrior: {
     gfxJobs: [JOB_SOLDIER_UNARMED],
     logicJob: JOB_SOLDIER_UNARMED,
-    walkSeq: 'human_man_warrior_empty_walk',
-    waitSeq: 'human_man_warrior_empty_wait',
-    attack: 'human_man_warrior_empty_punch',
+    walkSeq: 'soldier/unarmed/walk',
+    waitSeq: 'soldier/unarmed/wait',
+    attack: 'soldier/unarmed/fight_punch',
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_man_warrior_empty_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_man_warrior_empty_sleep' },
-      [STORE_PICKUP_ATOMIC]: { seq: 'human_man_warrior_empty_pick_up' },
-      [STORE_PILEUP_ATOMIC]: { seq: 'human_man_warrior_empty_pick_up' },
-      [OPEN_CHEST_ATOMIC]: { seq: 'human_man_warrior_empty_pick_up' },
+      [EAT_ATOMIC]: { seq: 'soldier/unarmed/eat' },
+      [SLEEP_ATOMIC]: { seq: 'soldier/unarmed/sleep' },
+      [STORE_PICKUP_ATOMIC]: { seq: 'soldier/unarmed/pick_up' },
+      [STORE_PILEUP_ATOMIC]: { seq: 'soldier/unarmed/pick_up' },
+      [OPEN_CHEST_ATOMIC]: { seq: 'soldier/unarmed/pick_up' },
     },
   },
   'warrior-spear': {
@@ -409,67 +409,67 @@ export const CHARACTER_SPECS = {
   'warrior-sword': {
     gfxJobs: [JOB_SOLDIER_SWORD, JOB_SOLDIER_UNARMED],
     logicJob: JOB_SOLDIER_SWORD,
-    walkSeq: 'human_man_Warrior_Sword_Walk',
-    waitSeq: 'human_man_Warrior_Sword_Wait',
-    attack: 'human_man_Warrior_Sword_Attack_2',
+    walkSeq: 'soldier/sword/walk',
+    waitSeq: 'soldier/sword/wait',
+    attack: 'soldier/sword/attack_2',
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_man_Warrior_Sword_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_man_Warrior_Sword_Sleep' },
-      [STORE_PICKUP_ATOMIC]: { seq: 'human_man_Warrior_Sword_Pick_up' },
-      [STORE_PILEUP_ATOMIC]: { seq: 'human_man_Warrior_Sword_Pick_up' },
-      [OPEN_CHEST_ATOMIC]: { seq: 'human_man_Warrior_Sword_Pick_up' },
+      [EAT_ATOMIC]: { seq: 'soldier/sword/eat' },
+      [SLEEP_ATOMIC]: { seq: 'soldier/sword/sleep' },
+      [STORE_PICKUP_ATOMIC]: { seq: 'soldier/sword/pick_up' },
+      [STORE_PILEUP_ATOMIC]: { seq: 'soldier/sword/pick_up' },
+      [OPEN_CHEST_ATOMIC]: { seq: 'soldier/sword/pick_up' },
     },
     engaged: {
-      moving: 'human_man_Warrior_Sword_Walk_agressive',
-      idle: 'human_man_Warrior_Sword_Wait_agressive',
+      moving: 'soldier/sword/walk_aggressive',
+      idle: 'soldier/sword/wait_aggressive',
     },
   },
   'warrior-broadsword': {
     gfxJobs: [JOB_SOLDIER_BROADSWORD, JOB_SOLDIER_UNARMED],
     logicJob: JOB_SOLDIER_BROADSWORD,
-    walkSeq: 'human_man_Warrior_Broadsword_walk',
-    waitSeq: 'human_man_Warrior_Broadsword_wait',
-    attack: 'human_man_Warrior_Broadsword_attack',
+    walkSeq: 'soldier/broadsword/walk',
+    waitSeq: 'soldier/broadsword/wait',
+    attack: 'soldier/broadsword/attack',
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_man_Warrior_Broadsword_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_man_Warrior_Broadsword_sleep' },
-      [STORE_PICKUP_ATOMIC]: { seq: 'human_man_Warrior_Broadsword_pick_up' },
-      [STORE_PILEUP_ATOMIC]: { seq: 'human_man_Warrior_Broadsword_pick_up' },
-      [OPEN_CHEST_ATOMIC]: { seq: 'human_man_Warrior_Broadsword_pick_up' },
+      [EAT_ATOMIC]: { seq: 'soldier/broadsword/eat' },
+      [SLEEP_ATOMIC]: { seq: 'soldier/broadsword/sleep' },
+      [STORE_PICKUP_ATOMIC]: { seq: 'soldier/broadsword/pick_up' },
+      [STORE_PILEUP_ATOMIC]: { seq: 'soldier/broadsword/pick_up' },
+      [OPEN_CHEST_ATOMIC]: { seq: 'soldier/broadsword/pick_up' },
     },
     engaged: {
-      moving: 'human_man_Warrior_Broadsword_walk_agressive',
-      idle: 'human_man_Warrior_Broadsword_wait_agressive',
+      moving: 'soldier/broadsword/walk_aggressive',
+      idle: 'soldier/broadsword/wait_aggressive',
     },
   },
   'warrior-shortbow': {
     gfxJobs: [JOB_ARCHER, JOB_SOLDIER_UNARMED],
     logicJob: JOB_ARCHER,
-    walkSeq: 'human_man_Warrior_Shortbow_walk',
-    waitSeq: 'human_man_Warrior_Shortbow_wait',
-    attack: 'human_man_Warrior_Shortbow_attack',
+    walkSeq: 'soldier/shortbow/walk',
+    waitSeq: 'soldier/shortbow/wait',
+    attack: 'soldier/shortbow/shoot',
     // Source fallback for sheets lacking complete shortbow meal/nap artwork and matching heads.
     // additional-animations prefers the unbound shortbow strips where both layers draw them.
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_man_warrior_empty_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_man_warrior_empty_sleep' },
-      [STORE_PICKUP_ATOMIC]: { seq: 'human_man_Warrior_Shortbow_pick_up' },
-      [STORE_PILEUP_ATOMIC]: { seq: 'human_man_Warrior_Shortbow_pick_up' },
-      [OPEN_CHEST_ATOMIC]: { seq: 'human_man_Warrior_Shortbow_pick_up' },
+      [EAT_ATOMIC]: { seq: 'soldier/unarmed/eat' },
+      [SLEEP_ATOMIC]: { seq: 'soldier/unarmed/sleep' },
+      [STORE_PICKUP_ATOMIC]: { seq: 'soldier/shortbow/pick_up' },
+      [STORE_PILEUP_ATOMIC]: { seq: 'soldier/shortbow/pick_up' },
+      [OPEN_CHEST_ATOMIC]: { seq: 'soldier/shortbow/pick_up' },
     },
   },
   'warrior-longbow': {
     gfxJobs: [JOB_ARCHER_LONG, JOB_SOLDIER_UNARMED],
     logicJob: JOB_ARCHER_LONG,
-    walkSeq: 'human_man_Warrior_Longbow_walk',
-    waitSeq: 'human_man_Warrior_Longbow_wait',
-    attack: 'human_man_Warrior_Longbow_attack',
+    walkSeq: 'soldier/longbow/walk',
+    waitSeq: 'soldier/longbow/wait',
+    attack: 'soldier/longbow/shoot',
     atomics: {
-      [EAT_ATOMIC]: { seq: 'human_man_Warrior_Longbow_eat' },
-      [SLEEP_ATOMIC]: { seq: 'human_man_Warrior_Longbow_sleep' },
-      [STORE_PICKUP_ATOMIC]: { seq: 'human_man_Warrior_Longbow_pick_up' },
-      [STORE_PILEUP_ATOMIC]: { seq: 'human_man_Warrior_Longbow_pick_up' },
-      [OPEN_CHEST_ATOMIC]: { seq: 'human_man_Warrior_Longbow_pick_up' },
+      [EAT_ATOMIC]: { seq: 'soldier/longbow/eat' },
+      [SLEEP_ATOMIC]: { seq: 'soldier/longbow/sleep' },
+      [STORE_PICKUP_ATOMIC]: { seq: 'soldier/longbow/pick_up' },
+      [STORE_PILEUP_ATOMIC]: { seq: 'soldier/longbow/pick_up' },
+      [OPEN_CHEST_ATOMIC]: { seq: 'soldier/longbow/pick_up' },
     },
   },
   // Hero bodies carry their arms in the authored bob set. Every clip name comes from this tribe's rows for

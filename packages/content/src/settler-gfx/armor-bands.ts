@@ -1,5 +1,5 @@
 import { type ArmorBand, type ArmorLayout, type ArmorRamp, headPaletteBand } from '@open-northland/render';
-import { paletteLibrary } from './library-layout.js';
+import { soldierBodies } from './soldier-bodies.js';
 
 /** Ramps by armor tier (none, wool, leather, chain, plate); no ramp keeps the team colour. */
 type TierRamps = readonly (ArmorRamp | undefined)[];
@@ -46,33 +46,25 @@ const band = (id: number, tiers: TierRamps): ArmorBand => ({ band: id, tiers });
  *  and the helmet's rim keeps the team colour its random recipe gives it. */
 const FRANKISH_SOLDIER: ArmorLayout = { bands: [band(10, MAIN), band(5, TRIM)], team: [] };
 /** Shirt 10, sleeves 13; trousers (7, shared with the spear head), sash, boots and weapons keep theirs.
- *  The turban is drawn by the head overlay. */
-const SARACEN_SOLDIER: ArmorLayout = { bands: [band(10, MAIN), band(13, TRIM)], team: [] };
+ *  The turban is drawn by the head overlay, in the team colour. */
+const SARACEN_SOLDIER: ArmorLayout = { bands: [band(10, MAIN), band(13, TRIM)], team: [headPaletteBand(6)] };
 /** Kilt 7 and the headdress stripes 11 take the armor, the headdress 9 the team colour: the kilt is
  *  the soldier's one garment, too small alone to show the armor. */
 const EGYPTIAN_SOLDIER: ArmorLayout = { bands: [band(7, MAIN), band(11, STRIPES)], team: [9] };
 
 /** Soldier body stem → how its armor colours it; a body absent here takes the armor recipe. */
 const ARMOR_BY_BODY: Readonly<Record<string, ArmorLayout>> = {
-  cr_hum_body_32: FRANKISH_SOLDIER,
-  cr_hum_body_52: FRANKISH_SOLDIER,
-  cr_hum_body_42: SARACEN_SOLDIER,
+  ...soldierBodies('frank', FRANKISH_SOLDIER),
+  ...soldierBodies('byzantine', FRANKISH_SOLDIER),
+  ...soldierBodies('saracen', SARACEN_SOLDIER),
   // Draws its own turban (9).
-  cr_hum_body_62: { ...SARACEN_SOLDIER, team: [9] },
-  cr_hum_body_78: EGYPTIAN_SOLDIER,
-  cr_hum_body_79: EGYPTIAN_SOLDIER,
+  'people/saracen/soldier_hatschi/body': { ...SARACEN_SOLDIER, team: [9] },
+  'people/egypt/soldier/body': EGYPTIAN_SOLDIER,
+  'people/egypt/soldier_sword/body': EGYPTIAN_SOLDIER,
+  'people/egypt/soldier_broadsword/body': EGYPTIAN_SOLDIER,
 };
 
-/** Soldier head stem → the head bands that keep the team colour. */
-const TEAM_BY_HEAD: Readonly<Record<string, readonly number[]>> = {
-  cr_hum_head_42: [headPaletteBand(6)], // turban
-  cr_hum_head_43: [headPaletteBand(6)],
-};
-
-/** The armor layout of a look drawn on `body` with `heads`, if it has one. */
-export function armorLayout(body: string, heads: readonly string[]): ArmorLayout | undefined {
-  const layout = ARMOR_BY_BODY[paletteLibrary(body)];
-  if (layout === undefined) return undefined;
-  const headTeam = heads.flatMap((head) => TEAM_BY_HEAD[paletteLibrary(head)] ?? []);
-  return headTeam.length === 0 ? layout : { ...layout, team: [...new Set([...layout.team, ...headTeam])] };
+/** The armor layout of a look drawn on `body`, if it has one. */
+export function armorLayout(body: string): ArmorLayout | undefined {
+  return ARMOR_BY_BODY[body];
 }

@@ -2,13 +2,7 @@ import { NO_PEOPLE_TRIBE } from '@open-northland/data';
 import type { ByJobTable, SettlerCharacter, SettlerCharacterSet } from '@open-northland/render';
 import { ANIMAL_BODY_IMAGELIB } from '../catalog/animal-roster.js';
 import type { WorldTribes } from '../catalog/civilizations.js';
-import {
-  bodySequences,
-  gfxAtomicProgramsByAction,
-  humanSequences,
-  playableSequences,
-  sequencesFor,
-} from '../ir/joins.js';
+import { figureClips, gfxAtomicProgramsByAction, playableSequences, sequencesFor } from '../ir/joins.js';
 import type { ContentIr } from '../ir/rows.js';
 import { type GoodRef, isAnimalBody } from '../settler-gfx/index.js';
 import {
@@ -47,11 +41,10 @@ export async function loadCharacters(
 ): Promise<GrowingCharacters | undefined> {
   if (ir?.bobSequences === undefined || ir.bobSequences.length === 0) return undefined;
 
-  const sequences = humanSequences(ir);
   // An animal body plays the animal bob set's own table.
   const animalSequences = sequencesFor(ir, ANIMAL_BODY_IMAGELIB);
   const layersByBody = new Map<string, LoadedLook>();
-  const sequencesByBody = new Map<string, ReturnType<typeof bodySequences>>();
+  const sequencesByBody = new Map<string, ReturnType<typeof playableSequences>>();
   /** Each body's load in flight, which a load of the same body waits for before it asks again. */
   const bodyLoads = new Map<string, Promise<void>>();
   /** Load body `stem` with every head `looks` name on it, and its sequences, unless it holds them already.
@@ -71,9 +64,10 @@ export async function loadCharacters(
       layersByBody.set(stem, layers);
       sequencesByBody.set(
         stem,
-        isAnimalBody(stem)
-          ? playableSequences(animalSequences, layers.body.atlas)
-          : bodySequences(ir, looks[0]?.bodyBmd ?? stem, layers.body.atlas),
+        playableSequences(
+          isAnimalBody(stem) ? animalSequences : figureClips(ir, looks[0]?.bodyBmd ?? stem),
+          layers.body.atlas,
+        ),
       );
     });
     bodyLoads.set(stem, load);
@@ -102,7 +96,6 @@ export async function loadCharacters(
     animalJobs: read.animalJobsByTribe.get(tribe) ?? new Map(),
     layersByBody,
     sequencesByBody,
-    sequences,
     basePrograms,
     baseTribe: tribes[0],
   });

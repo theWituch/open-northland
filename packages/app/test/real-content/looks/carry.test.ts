@@ -81,7 +81,7 @@ describe.runIf(hasRealIr())('the [gfxwalkatomic] carry table binds against decod
     const ir = rawIrUnderTest() as ContentIr;
     const carrySeqs = carryWalkSeqs(ir, VIKING_ANIM_TRIBE, CHARACTER_SPECS.warrior.logicJob);
     expect(carrySeqs.size).toBeGreaterThan(0);
-    expect([...new Set(carrySeqs.values())]).toEqual(['human_man_warrior_empty_walk']);
+    expect([...new Set(carrySeqs.values())]).toEqual(['soldier/unarmed/walk']);
   });
 });
 

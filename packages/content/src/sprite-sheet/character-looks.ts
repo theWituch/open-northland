@@ -1,7 +1,6 @@
 import { diag } from '@open-northland/platform/log';
 import type { SpriteLayer } from '@open-northland/render';
 import { INDEXED_CHARACTER_PALETTE } from '../catalog/roster.js';
-import { servedShadowStem } from '../ir/joins.js';
 import { loadGalleryLayers } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';
 import {
@@ -39,7 +38,7 @@ export interface LoadedLook {
  */
 function resolveLook(look: TribeLook, palette: string | undefined): ResolvedLook {
   const skin = isAnimalBody(look.bodyBmd) ? undefined : palette;
-  const shadowStem = servedShadowStem(look.shadowBmd);
+  const shadowStem = look.shadowBmd === undefined ? undefined : `${look.shadowBmd}.shadow`;
   return {
     ...look,
     bodyStem: lookStem(look.bodyBmd, skin ?? look.bodyPalette),

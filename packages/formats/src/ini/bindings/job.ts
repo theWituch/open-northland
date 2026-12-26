@@ -108,8 +108,7 @@ function parseIndexedBobManager(prop: RuleProp): IndexedBobManager | undefined {
 
 /**
  * Reduces every section named `sectionName` to a {@link JobBaseGraphicsBinding}: `[jobbasegraphics]` and
- * `[jobchangegraphics]` differ only in section name and intent, not grammar. A record with no usable
- * body bob is skipped.
+ * `[jobchangegraphics]` differ only in section name and intent, not grammar.
  */
 function extractIndexedGraphics(
   sections: readonly RuleSection[],
@@ -130,7 +129,6 @@ function extractIndexedGraphics(
         bmd: figureLayerRef(figure, 'body'),
         shadowBmd: figureLayerRef(figure, 'shadow'),
       });
-    if (body.length === 0) continue;
     const head: IndexedBobManager[] = [];
     if (figure !== undefined)
       for (const [index, name] of (findProp(sec, 'heads')?.values ?? []).entries())
@@ -156,16 +154,16 @@ function extractIndexedGraphics(
 }
 
 /**
- * Extracts the `[jobbasegraphics]` base-appearance records from the mod's
- * `DataCnmd/types/humanstype/jobgraphics.ini` or the base game's `humans/jobgraphics.cif`.
+ * Extracts the `[jobbasegraphics]` base-appearance records that name a body bob from
+ * `types/humanstype/jobgraphics.ini`.
  */
 export function extractJobBaseGraphics(sections: readonly RuleSection[]): JobBaseGraphicsBinding[] {
-  return extractIndexedGraphics(sections, 'jobbasegraphics');
+  return extractIndexedGraphics(sections, 'jobbasegraphics').filter(({ body }) => body.length > 0);
 }
 
 /**
  * Extracts the `[jobchangegraphics]` records from the same files: the equipment/job skin that reskins a
- * human for a specific `(logictribe, logicjob)` over the base appearance.
+ * human for a specific `(logictribe, logicjob)` over the base appearance. A record may name palettes alone.
  */
 export function extractJobChangeGraphics(sections: readonly RuleSection[]): JobBaseGraphicsBinding[] {
   return extractIndexedGraphics(sections, 'jobchangegraphics');

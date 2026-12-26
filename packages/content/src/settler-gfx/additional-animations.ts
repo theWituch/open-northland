@@ -14,12 +14,12 @@ import type { CharacterSpec } from './character-specs.js';
 import { playableLists } from './frame-program.js';
 import { eightDirAnim } from './seq-anim.js';
 
-/** A trailing take number: `_attack2` and `_Attack_2` are second takes of `_attack` and `_Attack`. */
-const TAKE_NUMBER = /_?\d+$/;
+/** A trailing take number: `attack_2` is the second take of `attack`. */
+const TAKE_NUMBER = /_\d+$/;
 
 const BOW_PREFIXES: Readonly<Record<string, string>> = {
-  human_man_Warrior_Shortbow_walk: 'human_man_Warrior_Shortbow',
-  human_man_Warrior_Longbow_walk: 'human_man_Warrior_Longbow',
+  'soldier/shortbow/walk': 'soldier/shortbow',
+  'soldier/longbow/walk': 'soldier/longbow',
 };
 
 /** Unbound artwork must have matching heads; keep the existing clips on incomplete tribe sheets. */
@@ -94,7 +94,7 @@ function shortbowNeeds(
   sequences: ReadonlyMap<string, BobSeqRow>,
 ): NonNullable<SettlerStateBinding['byAtomic']> {
   const out: Record<number, FrameListAnim> = {};
-  const eat = sequences.get('human_man_Warrior_Shortbow_eat');
+  const eat = sequences.get('soldier/shortbow/eat');
   if (eat?.length === 18) {
     const forward = Array.from({ length: eat.length }, (_, i) => i);
     const meal = {
@@ -105,7 +105,7 @@ function shortbowNeeds(
     out[EAT_ATOMIC] = meal;
     out[EAT_CANDY_ATOMIC] = meal;
   }
-  const sleep = sequences.get('human_man_Warrior_Shortbow_sleep');
+  const sleep = sequences.get('soldier/shortbow/sleep');
   if (sleep?.length === 21) {
     const lieDown = Array.from({ length: sleep.length }, (_, i) => i);
     const rest = Array.from({ length: 240 }, (_, i) => 19 + (Math.floor(i / 12) % 2));
@@ -142,8 +142,8 @@ function workAndBabyGestures(
     }
   }
   // Babies include their heads in the body artwork; their separate head sheet is blank.
-  if (spec.waitSeq === 'human_child_baby_generic_wait') {
-    const wait = sequences.get('human_child_baby_generic_wait_1');
+  if (spec.waitSeq === 'baby/wait') {
+    const wait = sequences.get('baby/wait_2');
     if (wait?.length === 39) {
       // Three visually matched 13-frame poses: left, right and front. Unbound timing is approximate;
       // holding each frame for three ticks keeps the occasional gesture readable.
@@ -198,12 +198,12 @@ export function withAdditionalAnimations(
   sequences = new Map([...sequences].filter(([, row]) => hasOwnHeads(row, gfx)));
 
   // The Viking wave is an idle action (4); other tribes bind the same artwork to cheer (17).
-  const wave = authoredClip(`${prefix}_happy`, [4, 17], sequences, gfx);
-  const moving = eightDirAnim(sequences, `${prefix}_walk_agressive`, gfx.walkLists);
-  const stance = sequences.get(`${prefix}_wait_agressive`);
+  const wave = authoredClip(`${prefix}/happy`, [4, 17], sequences, gfx);
+  const moving = eightDirAnim(sequences, `${prefix}/walk_aggressive`, gfx.walkLists);
+  const stance = sequences.get(`${prefix}/wait_aggressive`);
   // The bow stance has no atomic record. Its turning gesture shares the spear stance's first 28 frames;
   // borrow that authored wait program by analogy, not a division into directional blocks.
-  const spearName = 'human_man_Warrior_spear_wait_agressive';
+  const spearName = 'soldier/spear/wait_aggressive';
   const spearProgram =
     gfx.programsByAction?.get(6)?.get(spearName) ?? gfx.basePrograms?.get(6)?.get(spearName);
   const stanceLists = stance === undefined ? undefined : playableLists(spearProgram, stance, gfx.bodyAtlas);
@@ -213,7 +213,7 @@ export function withAdditionalAnimations(
     stanceLists.every((list) => list.every((offset) => offset >= 0 && offset < stance.length))
       ? { start: stance.start, frameLists: stanceLists, loop: true }
       : undefined;
-  const needs = prefix === 'human_man_Warrior_Shortbow' ? shortbowNeeds(sequences) : {};
+  const needs = prefix === 'soldier/shortbow' ? shortbowNeeds(sequences) : {};
   return {
     ...binding,
     ...attacks,

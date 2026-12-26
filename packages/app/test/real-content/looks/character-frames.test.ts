@@ -16,9 +16,10 @@ import {
   JOB_TRADER,
   SOLDIER_JOB_MAX,
 } from '@open-northland/content/catalog/jobs';
-import { humanSequences } from '@open-northland/content/ir/joins';
+import { figureClips } from '@open-northland/content/ir/joins';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { FACING } from '@open-northland/content/settler-gfx/index';
+import { bobSetName } from '@open-northland/data';
 import {
   frameOf,
   type SettlerCharacter,
@@ -235,20 +236,23 @@ describe.runIf(hasRealIr())('every settler look draws its head', () => {
   it('keeps every armed look on its weapon while it fidgets', () => {
     // Each weapon class degrades through the unarmed soldier, whose idle records name the empty-handed wait.
     // A look already standing in that wait authors no armed clip at all.
-    const empty = humanSequences(rawIrUnderTest() as ContentIr).get('human_man_warrior_empty_wait');
-    expect(empty).toBeDefined();
+    const ir = rawIrUnderTest() as ContentIr;
+    const emptyWaitOf = (tribe: number, job: number) => {
+      const rows = (ir.jobGraphics ?? []).filter((row) => row.tribe === tribe);
+      const row = rows.find((of) => of.job === job) ?? rows.find((of) => of.job === JOB_SOLDIER_UNARMED);
+      return figureClips(ir, bobSetName(row?.body ?? '')).get('soldier/unarmed/wait')?.start;
+    };
     const unarmedFidgets: string[] = [];
     for (const [tribe, table] of tables) {
-      const armed = [
-        ...ARMED_JOBS.map((job) => [`job ${job}`, table?.byJob[job]] as const),
-        ...Object.entries(table?.byWeaponGood ?? {}).map(([good, char]) => [`weapon ${good}`, char] as const),
-      ];
-      for (const [key, char] of armed) {
-        const idle = char?.binding.idle;
-        if (typeof idle === 'object' && idle.start === empty?.start) continue;
-        for (const fidget of char?.binding.idleFidgets ?? []) {
-          if (fidget.start === empty?.start) unarmedFidgets.push(`tribe ${tribe} ${key}`);
-        }
+      const armed = new Set(ARMED_JOBS.map((job) => table?.byJob[job]));
+      // A weapon draws the look of its class's job, so the jobs cover it.
+      for (const char of Object.values(table?.byWeaponGood ?? {})) expect(armed).toContain(char);
+      for (const job of ARMED_JOBS) {
+        const empty = emptyWaitOf(tribe, job);
+        const { idle, idleFidgets = [] } = table?.byJob[job]?.binding ?? {};
+        if (empty === undefined || (typeof idle === 'object' && idle.start === empty)) continue;
+        if (idleFidgets.some((fidget) => fidget.start === empty))
+          unarmedFidgets.push(`tribe ${tribe} job ${job}`);
       }
     }
     expect(unarmedFidgets).toEqual([]);
@@ -310,7 +314,7 @@ describe.runIf(hasRealIr())('every settler look draws its head', () => {
   it('draws a viking carrying stone under the stooped head the source names for it', () => {
     const ir = rawIrUnderTest() as ContentIr;
     const stone = (ir.goods ?? []).find((good) => good.id === 'stone');
-    const stooped = humanSequences(ir).get('man/common/walk_iron_gold');
+    const stooped = figureClips(ir, 'people/viking/man/body').get('man/common/walk_iron_gold');
     const carry = stone === undefined ? undefined : tables.get(VIKING)?.default.headBinding?.carrying?.byGood;
     const moving = stone === undefined ? undefined : carry?.[stone.typeId]?.moving;
     expect(typeof moving === 'object' ? moving.start : undefined).toBe(stooped?.start);

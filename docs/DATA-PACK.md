@@ -289,11 +289,13 @@ pattern without it repeats as the shipped maps do, one cell short of whole block
 layer of that clip:
 
 ```text
-base/sprites/people/<nation>/<figure>/<trade>/<clip>/
+base/sprites/people/<nation>/<figure>/[<trade or weapon>/]<clip>/
   body.bmd
   shadow.bmd
   head_<name>.bmd
 base/sprites/people/frank/man/farmer/reap/body.bmd         for example
+base/sprites/people/frank/soldier_spear/spear/attack/body.bmd
+base/sprites/people/shared/woman/walk_food/body.bmd
 ```
 
 - `people/<nation>/<figure>` is the figure; the folders below it name a clip. A file anywhere else
@@ -301,6 +303,9 @@ base/sprites/people/frank/man/farmer/reap/body.bmd         for example
 - A clip's layers hold the same frames in the same order, so frame 12 of `head_bald.bmd` lies on frame 12 of
   `body.bmd`. Layers of different length fail the build. A layer may be absent from a clip, which
   then draws nothing there. An empty frame draws nothing either.
+- `<nation>` is `shared` for a figure several nations wear and `monsters` for the creatures.
+- A shadow in a clip without a body never draws. A head there draws only where a rule names its clip as a
+  `headclip`.
 - Names are lower-case `a-z`, `0-9` and `_`.
 
 The rule files name a figure and its clips, never a file or a frame number:
@@ -312,10 +317,14 @@ The rule files name a figure and its clips, never a file or a frame number:
 | `animations.ini` `[gfxanimatomic]`, `[gfxwalkatomic]` | `clip "man/farmer/reap"` | `gfxbobseqbody` |
 | | `headclip "man/common/walk"`, for a head read from another clip than the body's | `gfxbobseqhead` |
 
-A clip's name leads with its figure, since a soldier's record can fall back to a civilian's clip. Frame lists
-count from the clip's first frame. A figure needs no `[bobseq]` table: its folders are the table. The build joins the
+A clip's name leads with the kind of its figure, the figure's name up to the first `_`: `soldier_spear` and
+`soldier_longbow` both play `soldier/…`, so one record serves every soldier. A record that names another kind's clip
+draws nothing. Frame lists count from the clip's first frame. A figure needs no `[bobseq]` table: its folders are the table. The build joins the
 clips of each layer into one bob set, in name order, and serves its atlases under the figure's path
-(`people/frank/man/body.indexed`). People not under `sprites/` keep the original's libraries and keys.
+(`people/frank/man/body.indexed`).
+
+A `[jobchangegraphics]` record names only its `gfxpaletterandom` recipes. The game reads people from these rule files
+alone, not from the original's `humans/jobgraphics.cif`.
 
 ## Attack alerts
 

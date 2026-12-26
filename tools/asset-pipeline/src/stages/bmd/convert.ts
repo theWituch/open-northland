@@ -1,4 +1,4 @@
-import type { BobSequenceSet, LandscapeGfx } from '@open-northland/data';
+import { type BobSequenceSet, isFigureLayer, type LandscapeGfx } from '@open-northland/data';
 import {
   type BobAtlas,
   type PackBobAtlasOptions,
@@ -202,6 +202,8 @@ export async function convertShadowBmdTree(
     seen.add(shadowBmd);
     const source = tree.get(shadowBmd);
     if (source === undefined) {
+      // A record names its figure alone, and a figure need not cast a shadow.
+      if (isFigureLayer(shadowBmd)) continue;
       reportMissing('shadow bmd', shadowBmd, 'not found in any source layer');
       continue;
     }

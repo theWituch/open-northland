@@ -56,48 +56,6 @@ describe('resolveGraphicsBindings', () => {
     expect(bindings.some((b) => b.paletteName === 'vik_man_base')).toBe(false);
   });
 
-  it('merges the base-game humans/jobgraphics.cif [jobbasegraphics] records (the .cif-only leg)', async () => {
-    const inis = join('Data', 'engine2d', 'inis');
-    await mkdir(join(game, inis, 'animals'), { recursive: true });
-    await mkdir(join(game, inis, 'humans'), { recursive: true });
-    await writeFile(
-      join(game, inis, 'animals', 'jobgraphics.ini'),
-      '[jobgraphics]\ngfxbobmanagerbody "Data\\Bobs\\Lion.bmd"\ngfxpalettebody "Lion01"\n',
-    );
-    // The base human graphics ship only as encrypted .cif, decoded via the same CStringArray path.
-    await writeFile(
-      join(game, inis, 'humans', 'jobgraphics.cif'),
-      buildStringCif([
-        { level: 1, text: 'jobbasegraphics' },
-        { level: 2, text: 'logictribe 1' },
-        { level: 2, text: 'logicjob 6' },
-        { level: 2, text: 'gfxbobmanagerbody 0 "Data\\Bobs\\Body00.bmd" "Data\\Bobs\\Body00_s.bmd"' },
-        { level: 2, text: 'gfxbobmanagerhead 0 "Data\\Bobs\\Head00.bmd"' },
-        { level: 2, text: 'gfxpalettebasebody "test_human_00"' },
-        { level: 2, text: 'gfxpalettebasehead "test_human_00"' },
-        // A palette-less job-change body uses the same human palette floor as a palette-less hero.
-        { level: 1, text: 'jobchangegraphics' },
-        { level: 2, text: 'logictribe 1' },
-        { level: 2, text: 'gfxbobmanagerbody 0 "Data\\Bobs\\Body01.bmd"' },
-      ]),
-    );
-
-    const { bindings } = await resolveGraphicsBindings({ data: game });
-
-    // Base animals binding first, then the flattened base-human body + head slots and job-change body.
-    expect(bindings.map((b) => [b.bmd, b.paletteName])).toEqual([
-      ['data/bobs/lion.bmd', 'lion01'],
-      ['data/bobs/body00.bmd', 'test_human_00'],
-      ['data/bobs/head00.bmd', 'test_human_00'],
-      ['data/bobs/body01.bmd', 'test_human_00'],
-      FISH_BINDING,
-      GUIDEPOST_BINDING,
-    ]);
-    expect(bindings[1]?.shadowBmd).toBe('data/bobs/body00_s.bmd');
-    expect(bindings[1]?.tribeId).toBe(1);
-    expect(bindings[1]?.jobId).toBe(6);
-  });
-
   it('overlays the mod vehiclestype/jobgraphics.ini [jobgraphics] cart/ship records (golden rule #4)', async () => {
     const inis = join('Data', 'engine2d', 'inis');
     await mkdir(join(game, inis, 'animals'), { recursive: true });
@@ -195,7 +153,7 @@ describe('resolveGraphicsBindings', () => {
 
   it('merges every binding skin in source-table order, guidepost last', async () => {
     const inis = join('Data', 'engine2d', 'inis');
-    for (const dir of ['animals', 'vehicles', 'humans', 'landscapes']) {
+    for (const dir of ['animals', 'vehicles', 'landscapes']) {
       await mkdir(join(game, inis, dir), { recursive: true });
     }
     for (const dir of ['types/humanstype', 'types/vehiclestype', 'buildings']) {
@@ -211,14 +169,6 @@ describe('resolveGraphicsBindings', () => {
         { level: 1, text: 'jobgraphics' },
         { level: 2, text: 'gfxbobmanagerbody "Data\\Bobs\\BaseCart.bmd"' },
         { level: 2, text: 'gfxpalettebody "BaseCart01"' },
-      ]),
-    );
-    await writeFile(
-      join(game, inis, 'humans', 'jobgraphics.cif'),
-      buildStringCif([
-        { level: 1, text: 'jobbasegraphics' },
-        { level: 2, text: 'gfxbobmanagerbody 0 "Data\\Bobs\\BaseBody.bmd"' },
-        { level: 2, text: 'gfxpalettebasebody "BaseBody01"' },
       ]),
     );
     await writeFile(
@@ -254,7 +204,6 @@ describe('resolveGraphicsBindings', () => {
     expect(bindings.map((b) => [b.bmd, b.paletteName])).toEqual([
       ['data/bobs/animal.bmd', 'animal01'],
       ['data/bobs/basecart.bmd', 'basecart01'],
-      ['data/bobs/basebody.bmd', 'basebody01'],
       ['data/bobs/trees.bmd', 'tree01'],
       ['data/bobs/modbody.bmd', 'modbody01'],
       ['data/bobs/modcart.bmd', 'modcart01'],

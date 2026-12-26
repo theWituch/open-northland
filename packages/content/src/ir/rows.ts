@@ -21,6 +21,7 @@ import type {
   TribeKind,
   VehicleGraphics,
 } from '@open-northland/data';
+import { figureLayerRef } from '@open-northland/data';
 
 /** One decoded `[bobseq]` sequence: a named frame range in its imagelib's bob pool. */
 export interface BobSeqRow {
@@ -356,4 +357,4 @@ export interface ContentIr {
 }
 
 /** The `[bobseq]` imagelib whose sequences drive the settler - the body bob set the head atlas shares ids with. */
-export const BODY_IMAGELIB = 'cr_hum_body_00.bmd';
+export const BODY_IMAGELIB = figureLayerRef('people/viking/man', 'body');

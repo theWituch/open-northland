@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { packLineControl } from '../../../../../packages/formats/test/fixtures/bmd.js';
 import { carriedLoadBakePalette, carriedLoadBandEdit } from '../../../src/stages/bmd/load-band.js';
 
-const WOMAN_BMD = 'data/engine2d/bin/bobs/cr_hum_body_10_variant5.bmd';
-/** A woman's body shipping no `[bobseq]` table, laid out by the viking woman's. */
-const TABLELESS_BMD = 'data/engine2d/bin/bobs/cr_hum_body_77.bmd';
+const WOMAN_BMD = 'sprites/people/byzantine/woman/body.bmd';
+/** A woman whose load goes into another band. */
+const EGYPTIAN_BMD = 'sprites/people/egypt/woman/body.bmd';
 const PLAIN_ID = 0;
 const CARRY_ID = 1;
 
@@ -32,12 +32,12 @@ function sheet(carryRun: readonly number[] = [0xf4, 0xf1, 0xf6], plainRun = [0xf
   };
 }
 
-const sets = (carryLength = 1, imagelib = 'cr_hum_body_10_variant5.bmd'): BobSequenceSet[] => [
+const sets = (carryLength = 1, imagelib = WOMAN_BMD): BobSequenceSet[] => [
   {
     imagelib,
     sequences: [
-      { name: 'human_woman_generic_walk', start: PLAIN_ID, length: 1 },
-      { name: 'human_woman_generic_walk_food', start: CARRY_ID, length: carryLength },
+      { name: 'woman/walk', start: PLAIN_ID, length: 1 },
+      { name: 'woman/walk_food', start: CARRY_ID, length: carryLength },
     ],
   },
 ];
@@ -54,16 +54,16 @@ describe('carriedLoadBandEdit', () => {
     expect(edited(sheet(), CARRY_ID)).toEqual([0xc4, 0xf1, 0xc6]);
   });
 
-  it("moves every dress-band pixel of a tableless body that draws no dress, by its layout's table", () => {
+  it('moves every dress-band pixel of a body that draws no dress', () => {
     const bmd = sheet([0xf4, 0x51, 0xf6], [0x51, 0x52]);
-    const edit = carriedLoadBandEdit(TABLELESS_BMD, bmd, sets(1, 'cr_hum_body_10.bmd'));
+    const edit = carriedLoadBandEdit(EGYPTIAN_BMD, bmd, sets(1, EGYPTIAN_BMD));
     const frame = decodeBobFrame(bmd, CARRY_ID);
     edit?.(CARRY_ID, frame);
     expect([...frame.pixels]).toEqual([0x04, 0x51, 0x06]);
   });
 
   it("throws when the body's sheet lacks a walk or a walk reaches past it", () => {
-    expect(() => carriedLoadBandEdit(WOMAN_BMD, sheet(), [])).toThrow(/has no human_woman_generic_walk$/);
+    expect(() => carriedLoadBandEdit(WOMAN_BMD, sheet(), [])).toThrow(/has no woman\/walk$/);
     const [set] = sets();
     const plainOnly = set === undefined ? [] : [{ ...set, sequences: set.sequences.slice(0, 1) }];
     expect(() => carriedLoadBandEdit(WOMAN_BMD, sheet(), plainOnly)).toThrow(/carry walk/);
@@ -73,10 +73,7 @@ describe('carriedLoadBandEdit', () => {
         : [
             {
               ...set,
-              sequences: [
-                ...set.sequences.slice(0, 1),
-                { name: 'human_woman_generic_walk_food', start: 5, length: 1 },
-              ],
+              sequences: [...set.sequences.slice(0, 1), { name: 'woman/walk_food', start: 5, length: 1 }],
             },
           ];
     expect(() => carriedLoadBandEdit(WOMAN_BMD, sheet(), past)).toThrow(/reaches past the sheet/);
@@ -100,10 +97,10 @@ describe('carriedLoadBakePalette', () => {
   const band = (bytes: Uint8Array, at: number) => [...bytes.subarray(at * BAND_BYTES, (at + 1) * BAND_BYTES)];
 
   it("gives a load body's baked load band the dress band's colours and leaves other bodies' palettes", () => {
-    const baked = carriedLoadBakePalette(TABLELESS_BMD, palette);
+    const baked = carriedLoadBakePalette(EGYPTIAN_BMD, palette);
     expect(band(baked, LOAD)).toEqual(band(palette, DRESS));
     expect(band(baked, DRESS)).toEqual(band(palette, DRESS));
     expect(band(palette, LOAD)).not.toEqual(band(palette, DRESS));
-    expect(carriedLoadBakePalette('data/engine2d/bin/bobs/cr_hum_body_00.bmd', palette)).toBe(palette);
+    expect(carriedLoadBakePalette('sprites/people/viking/man/body.bmd', palette)).toBe(palette);
   });
 });

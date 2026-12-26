@@ -12,7 +12,7 @@ const XENA = 5;
 const record = (tribe: number, job: number): JobGraphicsRow => ({
   tribe,
   job,
-  body: 'data/engine2d/bin/bobs/cr_hum_body_00.bmd',
+  body: 'sprites/people/viking/man/body.bmd',
   heads: [],
   randomPalettes: [],
 });

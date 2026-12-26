@@ -7,7 +7,6 @@ import {
   extractGraphicsBindings,
   extractHouseDrawnBobs,
   extractJobBaseGraphics,
-  extractJobChangeGraphics,
   extractLandscapeDrawnBobs,
   extractLandscapeGraphics,
   extractPaletteIndex,
@@ -113,14 +112,9 @@ interface GraphicsBindingSource {
 
 const INIS = 'Data/engine2d/inis';
 
-/** Both `[jobbasegraphics]` (base appearance) and `[jobchangegraphics]` (per-job equipment skin) layers
- *  of a human graphics file, flattened onto the one binding shape the conversion consumes. */
-function readHumanJobGraphics(sections: readonly RuleSection[]): BmdPaletteBinding[] {
-  return [
-    ...jobBaseGraphicsToBindings(extractJobBaseGraphics(sections)),
-    ...jobBaseGraphicsToBindings(extractJobChangeGraphics(sections)),
-  ];
-}
+/** The base appearance alone draws: a `[jobchangegraphics]` record only gives colours. */
+const readHumanJobGraphics = (sections: readonly RuleSection[]): BmdPaletteBinding[] =>
+  jobBaseGraphicsToBindings(extractJobBaseGraphics(sections));
 
 /** The binding skins, in the order their records enter the binding list. */
 const GRAPHICS_BINDING_SOURCES: readonly GraphicsBindingSource[] = [
@@ -131,12 +125,6 @@ const GRAPHICS_BINDING_SOURCES: readonly GraphicsBindingSource[] = [
     path: `${INIS}/vehicles/jobgraphics.cif`,
     encrypted: true,
     read: extractGraphicsBindings,
-  },
-  /** The human body/head bob sets, `.cif`-only (no readable twin). */
-  {
-    path: `${INIS}/humans/jobgraphics.cif`,
-    encrypted: true,
-    read: readHumanJobGraphics,
   },
   /** The map's pre-placed landscape-object bobs (trees, bushes, signs, wonders, harbours). The ~99 tree
    *  species share a dozen palettes, so records repeat a `(bmd, palette)` pair. */
@@ -154,7 +142,7 @@ const GRAPHICS_BINDING_SOURCES: readonly GraphicsBindingSource[] = [
     read: extractParticleGraphics,
     dedupe: true,
   },
-  /** The readable human graphics rules. */
+  /** The human body and head bob sets. */
   { path: HUMAN_GRAPHICS_FILE, read: readHumanJobGraphics },
   /** The readable per-tribe cart/ship set (22 records across tribes 1..4 against the base `.cif`'s
    *  6 across tribes 1 and 4); the base pairs are a strict subset and dedup at conversion. */

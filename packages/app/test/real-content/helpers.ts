@@ -5,9 +5,8 @@ import type { WorldTribes } from '@open-northland/content/catalog/civilizations'
 import { INDEXED_CHARACTER_PALETTE } from '@open-northland/content/catalog/roster';
 import { TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
 import {
-  bodySequences,
+  figureClips,
   gfxAtomicProgramsByAction,
-  humanSequences,
   playableSequences,
   sequencesFor,
 } from '@open-northland/content/ir/joins';
@@ -241,16 +240,16 @@ export function characterTablesUnderTest(
       if (body !== undefined) layersByBody.set(look.bodyStem, { body, headsByStem: new Map() });
     }
   }
-  const allSequences = humanSequences(ir);
   const animalSequences = sequencesFor(ir, ANIMAL_BODY_IMAGELIB);
   // The IR's own goods stand in for the running set's, so the per-good carry gaits bind as they would.
   const goods = (ir.goods ?? []).map(({ typeId, id }) => ({ typeId, id }));
   const sequencesByBody = new Map(
     [...layersByBody].map(([stem, layers]) => [
       stem,
-      isAnimalBody(stem)
-        ? playableSequences(animalSequences, layers.body.atlas)
-        : bodySequences(ir, bmdByStem.get(stem) ?? stem, layers.body.atlas),
+      playableSequences(
+        isAnimalBody(stem) ? animalSequences : figureClips(ir, bmdByStem.get(stem) ?? stem),
+        layers.body.atlas,
+      ),
     ]),
   );
   // As the sheet does, the first civilization is the base every other one fills its missing looks from.
@@ -263,7 +262,6 @@ export function characterTablesUnderTest(
       animalJobs: animalJobsByTribe.get(tribe) ?? new Map(),
       layersByBody,
       sequencesByBody,
-      sequences: allSequences,
       basePrograms,
       baseTribe: civilizations[0],
     };

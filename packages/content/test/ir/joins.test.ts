@@ -1,7 +1,7 @@
-import { indexAtlasFrames } from '@open-northland/render';
+import { figureLayerRef } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import {
-  bodySequences,
+  figureClips,
   gfxAtomicProgramsByAction,
   gfxWaitProgramsBySeq,
   inHouseProgramLookup,
@@ -278,65 +278,16 @@ describe('tribeJobSeqs', () => {
   });
 });
 
-describe('bodySequences', () => {
-  // The same bob ids hold different clips on the soldier and the civilian layouts.
-  const ir: ContentIr = {
-    bobSequences: [
-      {
-        imagelib: 'cr_hum_body_05.bmd',
-        sequences: [
-          { name: 'shot', start: 0, length: 2 },
-          { name: 'aim', start: 2, length: 2 },
-        ],
-      },
-      {
-        imagelib: 'cr_hum_body_00.bmd',
-        sequences: [
-          { name: 'pray', start: 0, length: 3 },
-          { name: 'walk', start: 3, length: 5 },
-        ],
-      },
-    ],
-  };
-  const drawing = (count: number) =>
-    indexAtlasFrames(
-      64,
-      64,
-      Array.from({ length: count }, (_, bobId) => ({
-        bobId,
-        rect: { x: 0, y: 0, width: 4, height: 4 },
-        offsetX: 0,
-        offsetY: 0,
-      })),
-    );
-
-  it("plays only a body's own table, whatever other names its frames would fill", () => {
-    expect([...bodySequences(ir, 'cr_hum_body_05', drawing(8)).keys()]).toEqual(['shot', 'aim']);
-    expect([...bodySequences(ir, 'cr_hum_body_00', drawing(8)).keys()]).toEqual(['pray', 'walk']);
-  });
-
-  it("adds another table's clip that a record of a job the body is drawn for names", () => {
-    // The werewolf's attack record names the weresnake's clip, which sits over its own fight.
-    const own: ContentIr = {
-      ...ir,
-      jobGraphics: [
-        { tribe: 6, job: 31, body: 'data/bobs/cr_hum_body_05.bmd', heads: [], randomPalettes: [] },
-      ],
-      gfxAtomics: [{ tribe: 6, job: 31, action: 81, bodySeq: 'pray', dirFrames: [[0]] }],
+describe('figureClips', () => {
+  it('names the clips of one body alone, since the same name lies elsewhere in another', () => {
+    const table = (figure: string, start: number) => ({
+      imagelib: figureLayerRef(figure, 'body'),
+      sequences: [{ name: 'soldier/spear/walk', start, length: 2 }],
+    });
+    const ir: ContentIr = {
+      bobSequences: [table('people/north/soldier', 4), table('people/north/soldier_spear', 0)],
     };
-    expect([...bodySequences(own, 'cr_hum_body_05', drawing(8)).keys()]).toEqual(['shot', 'aim', 'pray']);
-    // A base job's record for another body adds nothing.
-    const other = {
-      ...own,
-      jobGraphics: [
-        { tribe: 6, job: 6, body: 'data/bobs/cr_hum_body_00.bmd', heads: [], randomPalettes: [] },
-      ],
-    };
-    expect([...bodySequences(other, 'cr_hum_body_05', drawing(8)).keys()]).toEqual(['shot', 'aim']);
-  });
-
-  it('lays a body shipping no table out by the table whose drawn clips cover most of it', () => {
-    // Four frames: both soldier clips (4 ids) against the civilian pray alone (3 ids).
-    expect([...bodySequences(ir, 'cr_hum_body_32', drawing(4)).keys()]).toEqual(['shot', 'aim']);
+    expect(figureClips(ir, 'people/north/soldier_spear/body').get('soldier/spear/walk')?.start).toBe(0);
+    expect(figureClips(ir, 'cr_ani_body_00').size).toBe(0);
   });
 });

@@ -1,9 +1,11 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { figureLayerRef, type JobGraphics } from '@open-northland/data';
 import { type Bmd, decodeBobFrame, encodeBmd } from '@open-northland/formats/bmd/index';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { packLineControl } from '../../../../packages/formats/test/fixtures/bmd.js';
 import { figureSequences, readFigures } from '../../src/stages/clip-sprites.js';
+import { withoutAbsentShadows } from '../../src/stages/ir/job-graphics.js';
 import { indexSourceAssets } from '../../src/stages/source-files.js';
 import { makeTempDir } from '../support/game-tree.js';
 
@@ -51,6 +53,15 @@ describe('figures kept as one file per clip', () => {
     });
   });
 
+  it('names the clips of figures of one kind alike', async () => {
+    await put('sprites/people/north/cook_ladle/pot/stir/body.bmd', frames(1));
+    const figures = await readFigures({ data });
+    expect(figures.map((figure) => figureSequences(figure).sequences.at(-1)?.name)).toEqual([
+      'cook/pot/stir',
+      'cook/pot/stir',
+    ]);
+  });
+
   it('serves each layer as one bob set with the ids of the others', async () => {
     const assets = await indexSourceAssets({ data });
     expect([...assets.keys()]).toEqual([
@@ -63,6 +74,25 @@ describe('figures kept as one file per clip', () => {
     };
     expect(await pixelsOf('sprites/people/north/cook/body.bmd')).toEqual([7, 8, 1, 2, 3]);
     expect(await pixelsOf('sprites/people/north/cook/head_hat.bmd')).toEqual([0, 0, 4, 5, 6]);
+  });
+
+  it('gives a look the shadow of its figure only where the figure casts one', async () => {
+    await put('sprites/people/north/smith/walk/body.bmd', frames(1));
+    await put('sprites/people/north/smith/walk/shadow.bmd', frames(1));
+    const figures = (await readFigures({ data })).map(figureSequences);
+    const look = (figure: string): JobGraphics => ({
+      tribe: 1,
+      job: 1,
+      body: figureLayerRef(figure, 'body'),
+      shadowBody: figureLayerRef(figure, 'shadow'),
+      heads: [],
+      randomPalettes: [],
+    });
+    const rows = withoutAbsentShadows([look('people/north/cook'), look('people/north/smith')], figures);
+    expect(rows.map(({ shadowBody }) => shadowBody)).toEqual([
+      undefined,
+      'sprites/people/north/smith/shadow.bmd',
+    ]);
   });
 
   it('refuses layers of different lengths and a file outside a clip', async () => {

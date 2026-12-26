@@ -30,8 +30,8 @@ import {
 } from '@open-northland/content/catalog/jobs';
 import {
   clipLookupChain,
+  figureClips,
   gfxAtomicProgramsByAction,
-  humanSequences,
   sequencesFor,
 } from '@open-northland/content/ir/joins';
 import type {
@@ -167,12 +167,6 @@ interface ActionRecord {
   readonly ticks?: number | undefined;
 }
 
-/** The body's own `[bobseq]` table, or every human table for a body shipping none. */
-function bodyTable(ir: ContentIr, bodyBmd: string): ReadonlyMap<string, BobSeqRow> {
-  const own = sequencesFor(ir, `${bodyBmd}.bmd`);
-  return own.size > 0 ? own : humanSequences(ir);
-}
-
 function actionRecord(
   ir: ContentIr,
   table: ReadonlyMap<string, BobSeqRow>,
@@ -271,7 +265,7 @@ function jobFilm(ir: ContentIr, book: HumanPaletteBook | undefined, clip: JobCli
   if (found === null) return null;
   const { look, jobs } = found;
   const animal = isAnimalBody(look.bodyBmd);
-  const table = animal ? sequencesFor(ir, ANIMAL_BODY_IMAGELIB) : bodyTable(ir, look.bodyBmd);
+  const table = animal ? sequencesFor(ir, ANIMAL_BODY_IMAGELIB) : figureClips(ir, look.bodyBmd);
   const record = jobRecord(ir, table, clip.tribe, jobs, clip.action);
   if (record === null) return null;
   const bobs = filmBobs(record.ref, FILM_FACING);
@@ -288,7 +282,7 @@ function jobFilm(ir: ContentIr, book: HumanPaletteBook | undefined, clip: JobCli
       : [
           {
             stems: [lookStem(headBmd, look.headPalette), lookStem(headBmd, DEFAULT_PALETTE)],
-            bobs: filmBobs(headRef(ir, table, record), FILM_FACING),
+            bobs: filmBobs(headRef(table, record), FILM_FACING),
             ...(composed ? { palette: 'head' } : {}),
           },
         ];
@@ -301,13 +295,12 @@ function jobFilm(ir: ContentIr, book: HumanPaletteBook | undefined, clip: JobCli
 
 /** Where a record names a head clip the head reads it, else the body's own bob ids. */
 function headRef(
-  ir: ContentIr,
   table: ReadonlyMap<string, BobSeqRow>,
   { bodySeq, headSeq, ref }: ActionRecord,
 ): SpriteFrameRef {
   const row = table.get(bodySeq);
   if (headSeq === undefined || row === undefined) return ref;
-  const clips = headClips(new Map([[bodySeq, row]]), new Map([[bodySeq, headSeq]]), humanSequences(ir));
+  const clips = headClips(new Map([[bodySeq, row]]), new Map([[bodySeq, headSeq]]), table);
   return headBinding({ idle: ref }, clips)?.idle ?? ref;
 }
 

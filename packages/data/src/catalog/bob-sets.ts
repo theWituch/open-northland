@@ -21,3 +21,8 @@ export function isHumanBobSet(name: string): boolean {
 export function figureLayerRef(figure: string, layer: string): string {
   return `${CLIP_SPRITES_DIR}/${figure}/${layer}.bmd`;
 }
+
+/** Whether a `.bmd` reference names a layer of a figure rather than a library file. */
+export function isFigureLayer(bmd: string | undefined): bmd is string {
+  return bmd?.startsWith(`${CLIP_SPRITES_DIR}/`) ?? false;
+}

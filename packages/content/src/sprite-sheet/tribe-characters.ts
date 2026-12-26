@@ -203,15 +203,13 @@ function withGlow(char: SettlerCharacter, glow: NonNullable<SettlerCharacter['gl
   return { ...char, glow, ...(variants !== undefined ? { variants } : {}) };
 }
 
-/** What one tribe's table is composed from: its looks, the loaded bob sets, each body's playable
- *  `[bobseq]` rows, and every library's human row, where a head clip of a library's body is looked up whether or not the
- *  body draws it. */
+/** What one tribe's table is composed from: its looks, the loaded bob sets and each body's playable
+ *  `[bobseq]` rows. */
 export interface TribeCharacterInputs {
   readonly looks: ReadonlyMap<CharacterSpecId, readonly ResolvedLook[]>;
   readonly animalJobs?: ReadonlyMap<number, readonly ResolvedLook[]>;
   readonly layersByBody: ReadonlyMap<string, LoadedLook>;
   readonly sequencesByBody: ReadonlyMap<string, ReadonlyMap<string, BobSeqRow>>;
-  readonly sequences: ReadonlyMap<string, BobSeqRow>;
   /** The base tribe's `[gfxanimatomic]` programs, for the clips this tribe authors none for. */
   readonly basePrograms?: ReadonlyMap<number, ReadonlyMap<string, GfxAtomicProgram>>;
   /** The base tribe, whose attack records for a job also roll where they name this tribe's bound swing. */
@@ -298,7 +296,7 @@ export function tribeCharacters(
       const head = headBindingFor(
         binding,
         authoredHeads,
-        headClips(seqByName, tribeSeqs.heads, figureClips(ir, look.bodyBmd) ?? inputs.sequences),
+        headClips(seqByName, tribeSeqs.heads, figureClips(ir, look.bodyBmd)),
       );
       const heads = withBorrowedHeadClips(authoredHeads, layers.headsByStem, seqByName, binding.moving);
       return {

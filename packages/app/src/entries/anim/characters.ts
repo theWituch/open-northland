@@ -1,5 +1,6 @@
 import type { BobSeqRow } from '@open-northland/content/ir/rows';
 import { lookStem } from '@open-northland/content/settler-gfx/index';
+import { figureLayerRef } from '@open-northland/data';
 import { formatMessage, type Messages, messages } from '@open-northland/i18n';
 import { clipDirs, GALLERY_DIRS } from '@open-northland/render';
 
@@ -11,9 +12,9 @@ import { clipDirs, GALLERY_DIRS } from '@open-northland/render';
 export interface VikingCharacter {
   /** URL id (`?char=`) and selector key, e.g. `warrior`. */
   readonly id: string;
-  /** The body bob-set stem without palette, e.g. `cr_hum_body_05`. */
+  /** The body bob-set stem without palette, e.g. `people/viking/soldier/body`. */
   readonly bodyBmd: string;
-  /** The `bobSequences` key holding this body's `[bobseq]` rows, e.g. `cr_hum_body_05.bmd`. */
+  /** The `bobSequences` key holding this body's clips, e.g. `sprites/people/viking/soldier/body.bmd`. */
   readonly imagelib: string;
   /** Head-look stems in `gfxbobmanagerhead` slot order; empty when the head is baked into the body bob. */
   readonly headBmds: readonly string[];
@@ -22,72 +23,38 @@ export interface VikingCharacter {
 /** The served palette every roster body and head decodes with: the viking base skin. */
 export const DEFAULT_CHARACTER_PALETTE = 'test_human_00';
 
-/** Every look bound to `cr_hum_body_00`: civilian (`head_00..03`), scout (`head_80..83`) and druid
- *  (`head_90..93`). */
-const CIVILIAN_LOOKS = [
-  'cr_hum_head_00',
-  'cr_hum_head_01',
-  'cr_hum_head_02',
-  'cr_hum_head_03',
-  'cr_hum_head_80',
-  'cr_hum_head_81',
-  'cr_hum_head_82',
-  'cr_hum_head_83',
-  'cr_hum_head_90',
-  'cr_hum_head_91',
-  'cr_hum_head_92',
-  'cr_hum_head_93',
-] as const;
+/** The roster entry of one figure, its heads in slot order. */
+function character(id: string, figure: string, heads: readonly string[]): VikingCharacter {
+  return {
+    id,
+    bodyBmd: `${figure}/body`,
+    imagelib: figureLayerRef(figure, 'body'),
+    headBmds: heads.map((head) => `${figure}/head_${head}`),
+  };
+}
 
-/** The four soldier looks (`head_05..08`) bound to the warrior body `cr_hum_body_05` (viking job 31). */
-const WARRIOR_LOOKS = ['cr_hum_head_05', 'cr_hum_head_06', 'cr_hum_head_07', 'cr_hum_head_08'] as const;
+const MAN_HEADS = ['ponytail_beard', 'ponytail', 'long_hair', 'bald'];
 
-/** The character the gallery opens on. */
-export const DEFAULT_CHARACTER: VikingCharacter = {
-  id: 'civilian',
-  bodyBmd: 'cr_hum_body_00',
-  imagelib: 'cr_hum_body_00.bmd',
-  headBmds: CIVILIAN_LOOKS,
-};
+/** The character the gallery opens on, with the heads of the civilian, the scout and the druid. */
+export const DEFAULT_CHARACTER: VikingCharacter = character('civilian', 'people/viking/man', [
+  ...MAN_HEADS,
+  ...MAN_HEADS.map((head) => `scout_${head}`),
+  ...MAN_HEADS.map((head) => `druid_${head}`),
+]);
 
 /**
  * The full viking roster in selector order, from the `logictribe 1` records of
- * `types/humanstype/jobgraphics.ini`: civilian man (job 6), warrior (job 31, the only body carrying the
- * armed `[bobseq]` set), woman (job 5), the two children (jobs 4/3) and the baby (job 2).
+ * `types/humanstype/jobgraphics.ini`: civilian man (job 6), warrior (job 31), woman (job 5), the two
+ * children (jobs 4/3) and the baby (job 2).
  */
 export const VIKING_CHARACTERS: readonly VikingCharacter[] = [
   DEFAULT_CHARACTER,
-  {
-    id: 'warrior',
-    bodyBmd: 'cr_hum_body_05',
-    imagelib: 'cr_hum_body_05.bmd',
-    headBmds: WARRIOR_LOOKS,
-  },
-  {
-    id: 'woman',
-    bodyBmd: 'cr_hum_body_10',
-    imagelib: 'cr_hum_body_10.bmd',
-    headBmds: ['cr_hum_head_10'],
-  },
-  {
-    id: 'boy',
-    bodyBmd: 'cr_hum_body_20',
-    imagelib: 'cr_hum_body_20.bmd',
-    headBmds: ['cr_hum_head_20'],
-  },
-  {
-    id: 'girl',
-    bodyBmd: 'cr_hum_body_21',
-    imagelib: 'cr_hum_body_21.bmd',
-    headBmds: ['cr_hum_head_21'],
-  },
-  {
-    id: 'baby',
-    bodyBmd: 'cr_hum_body_22',
-    imagelib: 'cr_hum_body_22.bmd',
-    // Body-only: `cr_hum_head_22` is an empty atlas (the swaddled baby's head is baked into the body bob).
-    headBmds: [],
-  },
+  character('warrior', 'people/viking/soldier', ['long_horns', 'short_horns', 'wide_horns', 'wings']),
+  character('woman', 'people/shared/woman', ['viking']),
+  character('boy', 'people/shared/boy', ['plain']),
+  character('girl', 'people/shared/girl', ['plain']),
+  // The swaddled baby's head is part of its body.
+  character('baby', 'people/shared/baby', []),
 ];
 
 export function findCharacter(id: string | null): VikingCharacter {
@@ -127,10 +94,10 @@ export function pickWalkRow(rows: readonly BobSeqRow[]): BobSeqRow | undefined {
   return longestEightDir ?? rows[0];
 }
 
-/** The montage caption for a head look stem, e.g. `cr_hum_head_08` → `Head 08`. */
+/** The montage caption for a head look stem, e.g. `people/viking/man/head_long_hair` → `Head long hair`. */
 export function headLabel(headBmd: string): string {
-  const m = /cr_hum_head_(\d+)/i.exec(headBmd);
-  return m ? formatMessage(messages().animation.head, { number: m[1] ?? '' }) : headBmd;
+  const name = headBmd.slice(headBmd.lastIndexOf('/head_') + '/head_'.length).replaceAll('_', ' ');
+  return formatMessage(messages().animation.head, { number: name });
 }
 
 /** The localized selector label for a roster entry. */

@@ -6,10 +6,8 @@
  * in, and the renderer paints that band with the good's colours.
  */
 export interface CarriedLoadBand {
-  /** The body library, every variant included, whose sheets carry the moved load. */
-  readonly body: string;
-  /** The library whose `[bobseq]` table lays out a body that ships none of its own. */
-  readonly layout?: string;
+  /** The bob sets of the bodies whose sheets carry the moved load. */
+  readonly bodies: readonly string[];
   /** The walk without a load; each `<plainWalk>_<good>` carry walk draws the same body frame by frame. */
   readonly plainWalk: string;
   /** The dress band the load shares, which `woman_NN` paints in the team colour. */
@@ -18,24 +16,27 @@ export interface CarriedLoadBand {
   readonly band: number;
 }
 
-const WOMAN_PLAIN_WALK = 'human_woman_generic_walk';
+const WOMAN_PLAIN_WALK = 'woman/walk';
 const WOMAN_DRESS_BAND = 15;
-const VIKING_WOMAN_BODY = 'cr_hum_body_10';
 
 export const CARRIED_LOAD_BANDS: readonly CarriedLoadBand[] = [
-  { body: VIKING_WOMAN_BODY, plainWalk: WOMAN_PLAIN_WALK, fromBand: WOMAN_DRESS_BAND, band: 12 },
+  {
+    bodies: ['people/shared/woman/body', 'people/byzantine/woman/body'],
+    plainWalk: WOMAN_PLAIN_WALK,
+    fromBand: WOMAN_DRESS_BAND,
+    band: 12,
+  },
   // The egyptian woman draws nothing of her own in bands 0, 5, 10, 14 and 15, and 0 is the one of
   // them no recipe of hers writes; band 12 is full of her body.
   {
-    body: 'cr_hum_body_77',
-    layout: VIKING_WOMAN_BODY,
+    bodies: ['people/egypt/woman/body'],
     plainWalk: WOMAN_PLAIN_WALK,
     fromBand: WOMAN_DRESS_BAND,
     band: 0,
   },
 ];
 
-/** The load band entry of body library `library` (variant suffix already stripped), if it has one. */
-export function carriedLoadBandOf(library: string): CarriedLoadBand | undefined {
-  return CARRIED_LOAD_BANDS.find((entry) => entry.body === library);
+/** The load band entry of the bob set `body`, if it has one. */
+export function carriedLoadBandOf(body: string): CarriedLoadBand | undefined {
+  return CARRIED_LOAD_BANDS.find(({ bodies }) => bodies.includes(body));
 }

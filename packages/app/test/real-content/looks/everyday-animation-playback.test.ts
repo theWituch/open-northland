@@ -1,5 +1,5 @@
 import { JOB_BABY_FEMALE, JOB_BABY_MALE, JOB_DRUID, JOB_FISHER } from '@open-northland/content/catalog/jobs';
-import { inHouseProgramLookup } from '@open-northland/content/ir/joins';
+import { figureClips, inHouseProgramLookup } from '@open-northland/content/ir/joins';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import {
   buildSpriteScene,
@@ -13,15 +13,17 @@ import { createSceneSim } from '../../../src/scenes/runtime.js';
 import { everydayGesturesScene } from '../../../src/scenes/settlers/everyday-gestures.js';
 import { characterTablesUnderTest, hasRealIr, loadContentUnderTest, rawIrUnderTest } from '../helpers.js';
 
-/** The druid's brewing strip and the fisher's rod walk in the viking body's bob pool (`[bobseq]`). */
-const BREWING_BOBS = { start: 661, end: 677 } as const;
-const ROD_WALK_BOBS = { start: 959, end: 1055 } as const;
-/** The baby body's gesture strip. */
-const BABY_GESTURE_BOBS = { start: 146, end: 185 } as const;
 /** The druid's brewing program action and the sub-clip its first step plays. */
 const BREW_ACTION = 4;
 const BREW_SUB_CLIP = 0;
 const SCENE_TICKS = 900;
+
+/** The bobs of one clip of a body. */
+const strip = (body: string, clip: string): { readonly start: number; readonly end: number } => {
+  const row = figureClips(rawIrUnderTest() as ContentIr, body).get(clip);
+  if (row === undefined) throw new Error(`${body} has no clip ${clip}`);
+  return { start: row.start, end: row.start + row.length };
+};
 
 const inStrip = (bob: number, strip: { readonly start: number; readonly end: number }): boolean =>
   bob >= strip.start && bob < strip.end;
@@ -29,6 +31,9 @@ const inStrip = (bob: number, strip: { readonly start: number; readonly end: num
 describe.runIf(hasRealIr())('everyday animation playback', () => {
   const table = characterTablesUnderTest([1])?.get(1);
   if (table === undefined) return;
+  const BREWING_BOBS = strip('people/viking/man/body', 'man/druid/brew');
+  const ROD_WALK_BOBS = strip('people/viking/man/body', 'man/fisher/walk_rod');
+  const BABY_GESTURE_BOBS = strip('people/shared/baby/body', 'baby/wait_2');
 
   it('keeps every druid head and hat visible throughout brewing', () => {
     const look = table.byJob[JOB_DRUID];

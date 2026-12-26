@@ -27,14 +27,14 @@ function smithIr(): ContentIr {
       {
         tribe: TRIBE,
         job: CIVILIST,
-        body: 'bobs/cr_hum_body_30.bmd',
-        heads: ['bobs/cr_hum_head_30.bmd'],
+        body: 'sprites/people/frank/man/body.bmd',
+        heads: ['sprites/people/frank/man/head_bald.bmd'],
         randomPalettes: [],
       },
     ],
     bobSequences: [
       {
-        imagelib: 'cr_hum_body_30.bmd',
+        imagelib: 'sprites/people/frank/man/body.bmd',
         sequences: [
           { name: 'fight', start: SEQ_START, length: BLOCK * FACINGS },
           { name: 'anvil', start: SEQ_START * 2, length: BLOCK },
@@ -59,8 +59,8 @@ describe('knowledgeFilm', () => {
     });
     const offset = SE_DIR * BLOCK;
     expect(film?.layers[0]?.bobs).toEqual([0, 1, 2, 3].map((step) => SEQ_START + offset + step));
-    expect(film?.layers[0]?.stems[0]).toBe('cr_hum_body_30.test_human_00');
-    expect(film?.layers[1]?.stems[0]).toBe('cr_hum_head_30.test_human_00');
+    expect(film?.layers[0]?.stems[0]).toBe('people/frank/man/body.test_human_00');
+    expect(film?.layers[1]?.stems[0]).toBe('people/frank/man/head_bald.test_human_00');
   });
 
   it("takes a worker's own trade, not the daily life he inherits", () => {

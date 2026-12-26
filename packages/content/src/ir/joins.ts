@@ -1,6 +1,7 @@
 import {
   type BuildingFootprint,
   bobSetName,
+  CLIP_SPRITES_DIR,
   type GfxInHouseProgram,
   inheritedAtomicBinding,
   UNLOADED_GOOD_TYPE,
@@ -156,95 +157,9 @@ export function sequencesFor(ir: ContentIr | null, imagelib: string): Map<string
   return byName;
 }
 
-/**
- * Every human `[bobseq]` row by name, across all the `cr_hum_*` body tables. A tribe's `[gfxanimatomic]`
- * records name sequences that live in another body's table - only the viking soldier body ships a table
- * of its own, and the other civilizations' rank-and-file bodies play from it - and no name is defined twice
- * with a different range. A body plays only its own layout's names - see {@link bodySequences}.
- */
-export function humanSequences(ir: ContentIr | null): Map<string, BobSeqRow> {
-  const byName = new Map<string, BobSeqRow>();
-  for (const set of ir?.bobSequences ?? []) {
-    if (!isHumanLibrary(set.imagelib)) continue;
-    for (const seq of set.sequences ?? []) {
-      if (!byName.has(seq.name)) byName.set(seq.name, seq);
-    }
-  }
-  return byName;
-}
-
-/** The `cr_hum_*` bob sets: the human body/head libraries, as opposed to the animal and vehicle ones. */
-const isHumanLibrary = (imagelib: string): boolean => imagelib.startsWith('cr_hum_');
-
-/** The clips of the figure whose body is `bodyBmd`, by name, or undefined for a library's body. Its files say
- *  what each clip is, and no other table's ids mean anything in its layers. */
-export function figureClips(ir: ContentIr | null, bodyBmd: string): Map<string, BobSeqRow> | undefined {
-  const own = (ir?.bobSequences ?? []).find(
-    (set) => !isHumanLibrary(set.imagelib) && bobSetName(set.imagelib) === bodyBmd,
-  );
-  return own && new Map((own.sequences ?? []).map((row) => [row.name, row]));
-}
-
-/**
- * The rows a human body plays, by name: the `[bobseq]` table its bob pool is laid out by, plus the clips
- * the records of a job it is drawn for name, cut to the {@link playableSequences} it draws. That table is
- * the body's own, or for a body shipping none the one whose drawn clips cover most of its frames - every
- * non-viking soldier body follows the viking soldier's. Another table's names address other clips at the
- * same bob ids, so one binds only by its own job's word: the werewolf's attack record names the
- * weresnake's clip over its own fight, while the civilian pray a soldier reaches through its base job lands
- * on the soldier body's longbow walk, and the civilian walk on its shortbow sleep.
- */
-export function bodySequences(
-  ir: ContentIr | null,
-  bodyBmd: string,
-  atlas: SpriteAtlas,
-): Map<string, BobSeqRow> {
-  const figure = figureClips(ir, bodyBmd);
-  if (figure !== undefined) return playableSequences(figure, atlas);
-  const tables = (ir?.bobSequences ?? []).filter((set) => isHumanLibrary(set.imagelib));
-  let table = tables.find((set) => set.imagelib === `${bodyBmd}.bmd`);
-  if (table === undefined) {
-    let bestCover = 0;
-    for (const set of tables) {
-      const cover = drawnCover(set.sequences ?? [], atlas);
-      if (cover > bestCover) {
-        bestCover = cover;
-        table = set;
-      }
-    }
-  }
-  const rows = new Map((table?.sequences ?? []).map((row) => [row.name, row]));
-  const everyRow = humanSequences(ir);
-  for (const name of clipsNamedForBody(ir, bodyBmd)) {
-    const row = everyRow.get(name);
-    if (row !== undefined && !rows.has(name)) rows.set(name, row);
-  }
-  return playableSequences(rows, atlas);
-}
-
-/** The body clips the `[gfxanimatomic]` and `[gfxwalkatomic]` records of each `(tribe, job)` whose
- *  `[jobbasegraphics]` record draws `bodyBmd` name. */
-function clipsNamedForBody(ir: ContentIr | null, bodyBmd: string): Set<string> {
-  const drawnFor = new Set(
-    (ir?.jobGraphics ?? [])
-      .filter((row) => bobSetName(row.body) === bodyBmd)
-      .map((row) => `${row.tribe}/${row.job}`),
-  );
-  const names = new Set<string>();
-  for (const row of [...(ir?.gfxAtomics ?? []), ...(ir?.gfxWalkAtomics ?? [])]) {
-    if (row.bodySeq !== undefined && drawnFor.has(`${row.tribe}/${row.job}`)) names.add(row.bodySeq);
-  }
-  return names;
-}
-
-/** How many bob ids the rows of `rows` that `atlas` draws in full cover. */
-function drawnCover(rows: readonly BobSeqRow[], atlas: SpriteAtlas): number {
-  const covered = new Set<number>();
-  for (const row of rows) {
-    if (row.length <= 0 || !drawsEveryFrame(atlas, row)) continue;
-    for (let bob = row.start; bob < row.start + row.length; bob++) covered.add(bob);
-  }
-  return covered.size;
+/** The clips of the figure whose body is the bob set `bodyBmd`, by name; empty for any other body. */
+export function figureClips(ir: ContentIr | null, bodyBmd: string): Map<string, BobSeqRow> {
+  return sequencesFor(ir, `${CLIP_SPRITES_DIR}/${bodyBmd}.bmd`);
 }
 
 /**

@@ -188,7 +188,7 @@ describe('extractGfxAnimAtomics', () => {
       'logictribe 1',
       'logicjob 33',
       'logicatomicaction 81',
-      'gfxbobseqbody "human_man_Warrior_spear_attack"',
+      'gfxbobseqbody "soldier/spear/attack"',
       // Out of dir order + a hold (79 repeated) - placed at the correct dir slot regardless of file order.
       'gfxanimframelistdir 1 97 97 98',
       'gfxanimframelistdir 0 79 79 80',
@@ -197,7 +197,7 @@ describe('extractGfxAnimAtomics', () => {
       'logicjob 4',
       'logicatomicaction 8',
       'gfxanimmode 1',
-      'gfxbobseqbody "human_child_boy_generic_sleep"',
+      'gfxbobseqbody "boy/sleep"',
       'gfxanimframelist 0 1 2 3 2 1', // non-directional -> one facing-locked list
       '[gfxanimatomic]', // no tribe/job/action -> dropped
       'gfxbobseqbody "orphan"',
@@ -216,7 +216,7 @@ describe('extractGfxAnimAtomics', () => {
         tribe: 1,
         job: 33,
         action: 81,
-        bodySeq: 'human_man_Warrior_spear_attack',
+        bodySeq: 'soldier/spear/attack',
         dirFrames: [
           [79, 79, 80], // dir 0 (the hold survives)
           [97, 97, 98], // dir 1
@@ -227,7 +227,7 @@ describe('extractGfxAnimAtomics', () => {
         tribe: 1,
         job: 4,
         action: 8,
-        bodySeq: 'human_child_boy_generic_sleep',
+        bodySeq: 'boy/sleep',
         dirFrames: [[0, 1, 2, 3, 2, 1]], // one facing-locked list
         mode: 1,
         source: { file: 'animations.ini', block: 'gfxanimatomic', layer: 'mod' },
@@ -309,7 +309,7 @@ describe('extractGfxWalkAtomics', () => {
       'logictribe 1',
       'logicjob 1',
       'logicgoodtype 0',
-      'gfxbobseqbody "human_child_baby_generic_crouch"',
+      'gfxbobseqbody "baby/crouch"',
       // Out of dir order - placed at the correct dir slot regardless of file order.
       'gfxwalkframelist 1 13 14 15 16',
       'gfxwalkframelist 0 52 53 54 55',
@@ -332,7 +332,7 @@ describe('extractGfxWalkAtomics', () => {
         tribe: 1,
         job: 1,
         goodType: 0,
-        bodySeq: 'human_child_baby_generic_crouch',
+        bodySeq: 'baby/crouch',
         dirFrames: [
           [52, 53, 54, 55], // dir 0
           [13, 14, 15, 16], // dir 1
@@ -676,6 +676,15 @@ describe('extractJobChangeGraphics', () => {
         headPalette: 'test_human_00',
         randomPalettes: ['vik_man_changejob'],
       },
+    ]);
+  });
+
+  it('keeps a record that names palettes alone', () => {
+    const sections = parseIniSections(
+      '[jobchangegraphics]\nlogictribe 1\nlogicjob 6\ngfxpaletterandom "Vik"\n',
+    );
+    expect(extractJobChangeGraphics(sections)).toMatchObject([
+      { jobId: 6, body: [], randomPalettes: ['vik'] },
     ]);
   });
 });

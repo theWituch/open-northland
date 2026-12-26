@@ -98,16 +98,16 @@ describe('carryAnimsByGood', () => {
 
 describe('characterBinding', () => {
   const WARRIOR_SEQS = new Map([
-    ['human_man_warrior_empty_wait', { name: 'human_man_warrior_empty_wait', start: 1120, length: 57 }],
-    ['human_man_warrior_empty_walk', { name: 'human_man_warrior_empty_walk', start: 1177, length: 96 }],
-    ['human_man_Warrior_Sword_Walk', { name: 'human_man_Warrior_Sword_Walk', start: 3283, length: 96 }],
+    ['soldier/unarmed/wait', { name: 'soldier/unarmed/wait', start: 1120, length: 57 }],
+    ['soldier/unarmed/walk', { name: 'soldier/unarmed/walk', start: 1177, length: 96 }],
+    ['soldier/sword/walk', { name: 'soldier/sword/walk', start: 3283, length: 96 }],
   ]);
 
   it('builds a loop-wait character: idle plays the whole strip facing-locked, moving the ×8 walk', () => {
     const spec = {
       gfxJobs: [31],
-      walkSeq: 'human_man_warrior_empty_walk',
-      waitSeq: 'human_man_warrior_empty_wait',
+      walkSeq: 'soldier/unarmed/walk',
+      waitSeq: 'soldier/unarmed/wait',
     } as const;
     expect(characterBinding(spec, WARRIOR_SEQS, [])).toEqual({
       idle: { start: 1120, dirs: 1, stride: 57 },

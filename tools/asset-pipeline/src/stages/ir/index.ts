@@ -37,7 +37,7 @@ import { loadCifTable, loadIniTable } from './cif-tables.js';
 import { buildGatheringPipeline } from './gathering-pipeline.js';
 import { loadHumanPalettes } from './human-palettes.js';
 import { assertJobExperienceConsistent } from './job-experience.js';
-import { loadJobGraphics } from './job-graphics.js';
+import { loadJobGraphics, withoutAbsentShadows } from './job-graphics.js';
 import { resolveLandscapeGroups } from './landscape-groups.js';
 import { withPersonLanes } from './people.js';
 import { withoutUnpermittedJobs } from './permitted-jobs.js';
@@ -63,7 +63,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     gfxAtomics,
     gfxWalkAtomics,
     gfxInHousePrograms,
-    jobGraphics,
+    jobGraphics: looks,
     jobChanges,
   } = withoutUnpermittedJobs({ ...extracted, ...(await loadJobGraphics(roots)) });
   const {
@@ -88,7 +88,9 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingGraphicsOverlays,
     houseRecords,
   } = extracted;
-  const bobSequences = [...extracted.bobSequences, ...(await readFigures(roots)).map(figureSequences)];
+  const figures = (await readFigures(roots)).map(figureSequences);
+  const bobSequences = [...extracted.bobSequences, ...figures];
+  const jobGraphics = withoutAbsentShadows(looks, figures);
   const humanPalettes = await loadHumanPalettes(roots, jobGraphics, jobChanges, goods);
   const vertexPalette = await loadVertexPalette(roots);
   const vehicleGraphics = buildVehicleGraphics({

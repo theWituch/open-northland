@@ -8,18 +8,16 @@ const TURBAN = HEAD_BAND_BASE + 6;
 const SWORD_TURBAN = 9;
 
 describe('soldier armor layouts', () => {
-  it('retains garment and spear bands in numbered library variants', () => {
-    expect(armorLayout('cr_hum_body_52_variant35', [])?.bands.map((band) => band.band)).toEqual([10, 5]);
-    expect(weaponLayout('cr_hum_body_52_variant33')?.bands).toEqual([14]);
-    expect(armorLayout('cr_hum_body_50_variant6', [])).toBeUndefined();
-    expect(armorLayout('cr_hum_body_42_variant30', ['cr_hum_head_42_variant30'])?.team).toEqual([TURBAN]);
-    expect(armorLayout('cr_hum_body_52_variantinvalid', [])).toBeUndefined();
+  it('gives every soldier of a nation its garment and spear bands', () => {
+    const soldier = (arms: string) => `people/byzantine/soldier_${arms}/body`;
+    expect(armorLayout(soldier('broadsword'))?.bands.map((band) => band.band)).toEqual([10, 5]);
+    expect(weaponLayout(soldier('spear'))?.bands).toEqual([14]);
+    expect(armorLayout('people/byzantine/man/body')).toBeUndefined();
+    expect(weaponLayout('people/egypt/soldier_sword/body')).toBeUndefined();
   });
 
-  it("adds the head's team bands to the body's", () => {
-    expect(armorLayout('cr_hum_body_62', ['cr_hum_head_42', 'cr_hum_head_43'])?.team).toEqual([
-      SWORD_TURBAN,
-      TURBAN,
-    ]);
+  it('keeps a turban in the team colour, on the head or on the body that draws it', () => {
+    expect(armorLayout('people/saracen/soldier_longbow/body')?.team).toEqual([TURBAN]);
+    expect(armorLayout('people/saracen/soldier_hatschi/body')?.team).toEqual([SWORD_TURBAN]);
   });
 });

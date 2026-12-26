@@ -2,7 +2,8 @@
 
 **Area:** pipeline, render · **Focus:** human palettes · **Priority:** P3
 
-The byzantine spearman (`cr_hum_body_72`, tribe 3 job 32) and hero (`cr_hum_body_73`, job 42) records
+The dragon tribe's soldier (`people/monsters/dragon`, tribe 42 job 31) and the byzantine hero
+(`people/byzantine/grizzu`, tribe 3 job 42) records
 name no `gfxpalettebasebody`, only `gfxpaletterandom "grizzu"` / `"grizzu_small"`. Both names are
 `[RandomPalette]` recipes that patch bands 1-6, 8, 11 and 15 from the `grizzu N` ramps, so the
 `humanPalettes` lane already carries them. Original behavior: bases come only from

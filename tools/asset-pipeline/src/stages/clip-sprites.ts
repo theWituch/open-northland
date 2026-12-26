@@ -68,16 +68,17 @@ export function composeLayer(figure: Figure, layer: string): Bmd {
   );
 }
 
-/** Where each clip lies in the figure's bob sets. A rule names a clip from the nation's folder on
- *  (`man/baker/knead`), so the figure's own folder leads its name. */
+/** Where each clip lies in the figure's bob sets. A rule names a clip by the kind of figure and its own name
+ *  (`man/baker/knead`). The kind is the figure's folder up to the first `_`, so that `soldier_spear` and
+ *  `soldier_sword` play the clips of the same records. */
 export function figureSequences(figure: Figure): BobSequenceSet {
-  const own = figure.folder.slice(figure.folder.lastIndexOf('/') + 1);
+  const [kind = ''] = figure.folder.slice(figure.folder.lastIndexOf('/') + 1).split('_');
   let start = 0;
   return {
     imagelib: figureLayerRef(figure.folder, 'body'),
     ...(figure.layers.includes('shadow') ? { shadowlib: figureLayerRef(figure.folder, 'shadow') } : {}),
     sequences: figure.clips.map(({ name, length }) => {
-      const sequence = { name: `${own}/${name}`, start, length };
+      const sequence = { name: `${kind}/${name}`, start, length };
       start += length;
       return sequence;
     }),

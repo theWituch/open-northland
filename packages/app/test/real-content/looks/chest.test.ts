@@ -21,7 +21,7 @@ import { characterTablesUnderTest, hasRealIr } from '../helpers.js';
 const CIVILIZATIONS: WorldTribes = [1, 2, 3, 4, 7];
 const FRANK = 2;
 
-/** The one adult look the source ships no bend for: the frank heroine draws `cr_hum_body_74`, whose
+/** The one adult look the source ships no bend for: the frank heroine draws `people/frank/santa`, whose
  *  pool holds only its walk, wait and attack, and no frank record binds action 91 to that job. */
 const UNBENDABLE: ReadonlySet<`${number}/${CharacterSpecId}`> = new Set([`${FRANK}/hero-bow`]);
 

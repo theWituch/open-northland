@@ -6,7 +6,7 @@ The warrior eat/sleep clips are bound, and the craft trades play their in-house 
 gap of a different kind remains: the source authors **no eat program
 (action 9/10) for the woman or either child body** - checked against the mod's
 `mapmoveableanimations/animations.ini`, which carries only their sleep rows (action 8). So
-`human_woman_generic_eat`, `human_child_boy_generic_eat` and `human_child_girl_generic_eat` play the
+`woman/eat`, `boy/eat` and `girl/eat` play the
 strip fallback: the whole clip cycling facing-locked for the full 50-tick meal (the woman's 16-frame
 clip about three times, the children's 27-frame clips about twice).
 

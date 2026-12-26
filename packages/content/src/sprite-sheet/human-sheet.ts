@@ -75,8 +75,8 @@ import { humanPaletteLut, recolourRows } from './human-palettes.js';
 // gitignored `content/` over the dev/shot vite server.
 
 /** The decoded human body + head atlases (`test_human_00` palette) the sheet-global settler path draws. */
-const HUMAN_BODY_ATLAS = 'cr_hum_body_00.test_human_00';
-const HUMAN_HEAD_ATLAS = 'cr_hum_head_00.test_human_00';
+const HUMAN_BODY_ATLAS = 'people/viking/man/body.test_human_00';
+const HUMAN_HEAD_ATLAS = 'people/viking/man/head_ponytail_beard.test_human_00';
 /** The base layer of a sheet whose settlers all draw as characters: nothing reads it. */
 const UNDRAWN_LAYER: SpriteLayer = {
   source: Texture.EMPTY.source,
@@ -170,7 +170,7 @@ export async function loadGrowingHumanSpriteSheet(
   ]);
   // With human palette data every human body loads as the one recolourable atlas, drawn through a palette
   // composed per human; without it each keeps its own authored skin, which for several tribe bodies is the
-  // only one decoded (`cr_hum_body_78.egypt_soldier`), and draws single-coloured.
+  // only one decoded (`people/egypt/soldier/body.egypt_soldier`), and draws single-coloured.
   const lut = humanPaletteLut(ir, recolourRows(await loadBobAtlasSet()));
   const characterPalette = lut !== undefined ? INDEXED_CHARACTER_PALETTE : undefined;
   // Per-job characters (the `[jobbasegraphics]` join): a missing extra body degrades per look, never

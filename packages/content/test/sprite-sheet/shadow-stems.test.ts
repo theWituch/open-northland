@@ -11,7 +11,7 @@ import { resolveLooks } from '../../src/sprite-sheet/character-looks.js';
  * recolourable-atlas override.
  */
 
-const B = 'data/engine2d/bin/bobs';
+const B = 'sprites';
 
 describe('shadowStemsByAtlasStem - the body-stem → shadow-stem join', () => {
   it('joins landscape and building rows onto served stems, first defined stem wins', () => {
@@ -52,25 +52,25 @@ describe('resolveLooks - a character look carries its own shadow set', () => {
       {
         tribe: 1,
         job: JOB_CIVILIST,
-        body: `${B}/cr_hum_body_00.bmd`,
-        shadowBody: `${B}/cr_hum_body_00_s.bmd`,
-        heads: [`${B}/cr_hum_head_00.bmd`],
+        body: `${B}/people/viking/man/body.bmd`,
+        shadowBody: `${B}/people/viking/man/shadow.bmd`,
+        heads: [`${B}/people/viking/man/head_ponytail_beard.bmd`],
         bodyPalette: 'test_human_00',
         headPalette: 'test_human_00',
         randomPalettes: [],
       },
       // The record the woman look ends on names no shadow set, so she keeps drawing shadow-less.
-      { tribe: 1, job: JOB_WOMAN, body: `${B}/cr_hum_body_10.bmd`, heads: [], randomPalettes: [] },
+      { tribe: 1, job: JOB_WOMAN, body: `${B}/people/shared/woman/body.bmd`, heads: [], randomPalettes: [] },
     ],
   };
 
   it('keeps the palette-less twin while the body loads as the recolourable indexed atlas', () => {
     const indexed = resolveLooks(ir, [1], 'indexed').get(1)?.get('civilian')?.[0];
-    expect(indexed?.bodyStem).toBe('cr_hum_body_00.indexed');
-    expect(indexed?.shadowStem).toBe('cr_hum_body_00_s.shadow');
+    expect(indexed?.bodyStem).toBe('people/viking/man/body.indexed');
+    expect(indexed?.shadowStem).toBe('people/viking/man/shadow.shadow');
     // The baked-skin fallback path resolves the same twin.
     const baked = resolveLooks(ir, [1], undefined).get(1)?.get('civilian')?.[0];
-    expect(baked?.bodyStem).toBe('cr_hum_body_00.test_human_00');
-    expect(baked?.shadowStem).toBe('cr_hum_body_00_s.shadow');
+    expect(baked?.bodyStem).toBe('people/viking/man/body.test_human_00');
+    expect(baked?.shadowStem).toBe('people/viking/man/shadow.shadow');
   });
 });
