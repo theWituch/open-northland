@@ -16,7 +16,7 @@ import type { GoodIconSource, PresentationPack } from '../presentation-pack.js';
 /**
  * A good's icon for a DOM surface, drawn as a CSS background crop of its sheet: the presentation pack's
  * icon when it has one, the swarm fish for the fish, which has no pile of its own, else the original's
- * recoloured pile atlas (`ls_goods.<palette>`), the same frame the Pixi panels show, else a vehicle's or
+ * recoloured pile atlas (`objects/goods/body.<palette>`), the same frame the Pixi panels show, else a vehicle's or
  * an animal's own sprite for a good with no pile, else for a dish with no pile (fruit, sausage) the pile
  * of the edible it becomes. `null` when nothing is served.
  */

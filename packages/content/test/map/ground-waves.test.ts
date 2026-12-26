@@ -7,7 +7,7 @@ import type { ContentIr } from '../../src/ir/rows.js';
  * with which frames and phase.
  */
 
-const WAVE_STEM = 'test_effect.indexed';
+const WAVE_STEM = 'objects/test_effect/body.indexed';
 const BUTTERFLY_STEM = 'animals/butterfly/body.butterfly01';
 const BUTTERFLIES = 35;
 const ADULT_ANIMAL_JOB = 49;
@@ -49,11 +49,17 @@ describe('loadGroundWaves', () => {
         index: 0,
         editName: 'fx wave',
         logicType: 1,
-        bmd: 'data/engine2d/bin/bobs/test_effect.bmd',
+        bmd: 'sprites/objects/test_effect/body.bmd',
         frames: [{ state: 1, bobIds: [1, 9, 2] }],
         userFxMatrix: true,
       },
-      { index: 1, editName: 'palm', logicType: 4, bmd: 'data/ls_trees.bmd', paletteName: 'tree03' },
+      {
+        index: 1,
+        editName: 'palm',
+        logicType: 4,
+        bmd: 'sprites/objects/trees/body.bmd',
+        paletteName: 'tree03',
+      },
     ],
   };
 

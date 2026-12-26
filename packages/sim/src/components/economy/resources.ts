@@ -149,7 +149,7 @@ export const MineDeposit = defineComponent<{
 }>('MineDeposit', 'economy');
 
 /**
- * A stump/debris decor entity left where a {@link Felling} node fell (`ls_trees_dead.bmd` "tree debris",
+ * A stump/debris decor entity left where a {@link Felling} node fell (`objects/dead_trees` "tree debris",
  * `landscapetype` logic 1: pure decor, non-blocking, not harvestable). Like any landscape it keeps a
  * sapling off its own node; `goodType` records which resource it is the remains of.
  */

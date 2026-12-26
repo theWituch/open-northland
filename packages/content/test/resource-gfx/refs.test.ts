@@ -14,7 +14,6 @@ import {
   resolveGatheringRefs,
 } from '../../src/resource-gfx/index.js';
 import type { GoodRef } from '../../src/settler-gfx/index.js';
-import { B } from '../support/landscape.js';
 
 const GENERIC_BOB = GENERIC_GOOD_ICON.frame;
 
@@ -41,7 +40,7 @@ const STONE_NODE: LandscapeGfxRow = {
   index: 101,
   editName: 'stones 01',
   logicType: 15,
-  bmd: `${B}/ls_ground.bmd`,
+  bmd: `sprites/objects/ground/body.bmd`,
   paletteName: 'rock03',
   frames: [{ state: 4, bobIds: [10] }],
 };
@@ -127,7 +126,7 @@ describe('resolveGatheringRefs - the good→landscape→gfx join, matched by id-
     // Node refs carry per-level frames, empty→full (a mined deposit shrinks through them); a non-mined node
     // (one state) is a single-frame list. Wood: state 1 (196) then state 3 (60); stone: one state (10).
     expect(refs.nodesByGood[1]).toEqual({ stem: 'objects/trees/body.tree_yew01', levels: [[196], [60]] }); // wood → yew
-    expect(refs.nodesByGood[2]).toEqual({ stem: 'ls_ground.rock03', levels: [[10]] }); // stone → rock
+    expect(refs.nodesByGood[2]).toEqual({ stem: 'objects/ground/body.rock03', levels: [[10]] }); // stone → rock
     expect(refs.pilesByGood[1]).toEqual({ stem: 'objects/goods/body.goods_wood', fillBobs: [0, 1, 2, 3, 4] });
     expect(refs.pilesByGood[2]).toEqual({ stem: 'objects/goods/body.goods_stone', fillBobs: [15, 16] });
     expect(refs.trunksByGood[1]).toEqual({ stem: 'objects/goods/body.goods_trunk', levels: [[70]] }); // wood → pickup log
@@ -188,11 +187,11 @@ describe('buildResourceBinding - the default-vs-family layer decision + drop-unl
   const refs = resolveGatheringRefs(GOODS, IR);
 
   it('draws a bare bob for the default family, layer-qualified for a loaded named family', () => {
-    const loaded = new Set(['ls_ground.rock03']);
+    const loaded = new Set(['objects/ground/body.rock03']);
     const binding = buildResourceBinding(refs, loaded);
     // Per-level frame lists, empty→full: wood bare bobs from the default tree layer, stone layer-qualified.
     expect(binding.byGood[1]).toEqual([196, 60]); // wood → bare (default tree layer)
-    expect(binding.byGood[2]).toEqual([{ layer: 'ls_ground.rock03', bob: 10 }]); // stone → its family
+    expect(binding.byGood[2]).toEqual([{ layer: 'objects/ground/body.rock03', bob: 10 }]); // stone → its family
     expect(binding.default).toBe(TREE_BOB);
   });
 });

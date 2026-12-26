@@ -26,7 +26,7 @@ import { retainOffscreen, retireUndrawn } from './retained-pool.js';
 
 /**
  * Decoded still art for a ground mark, as the shared atlas page plus a few interchangeable frames: the
- * bone pile of a death (the original's `cadaver human bones` objects from `ls_skeletons.bmd`) or the
+ * bone pile of a death (the original's `cadaver human bones` objects from `objects/skeletons`) or the
  * debris of a wreck. Unset (a checkout with no `content/`) falls back to the procedural mark.
  */
 interface MarkGfx {

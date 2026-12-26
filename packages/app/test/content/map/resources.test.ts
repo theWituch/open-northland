@@ -37,7 +37,7 @@ function fixtureIr(): ContentIr {
     landscapeGfx: [
       { index: 100, editName: 'test tree', logicType: 4 },
       { index: 101, editName: 'test tree tall', logicType: 4 },
-      // The rock authors four fill states (highest-first), like the real `ls_ground` stone records.
+      // The rock authors four fill states (highest-first), like the real `objects/mines_and_stones` stone records.
       { index: 200, editName: 'test rock', logicType: 15, frames: ROCK_FRAMES },
       { index: 300, editName: 'test grass', logicType: 2 }, // decor: in no harvest stage
       { index: 400, editName: 'test wheat', logicType: 27 },
@@ -157,7 +157,7 @@ describe('spawnMapResources - end-to-end over real sandbox content', () => {
 
 describe('authoredDepositUnits - an authored growth level to the yield it spawns with', () => {
   /** The fallback path only: each mined good's catalog deposit size against the state counts the real
-   *  `ls_ground` records author, and the unit ladder level 1..N scales onto. A map placement is instead
+   *  `objects/mines_and_stones` records author, and the unit ladder level 1..N scales onto. A map placement is instead
    *  sized from its own record, where `units === states` makes this the identity
    *  (`deposit-ladder.test.ts`). */
   const LADDERS = [

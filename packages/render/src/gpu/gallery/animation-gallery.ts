@@ -19,7 +19,7 @@ import {
 } from './layout.js';
 
 /**
- * A data-driven animation gallery: it plays every extracted `[bobseq]` of a body bob set straight from
+ * A data-driven animation gallery: it plays every clip of a body bob set straight from
  * the atlas, so a human can validate that each animation decodes and cycles correctly. A pure viewer -
  * floats and a wall-clock frame counter are fine here because `render` never feeds the sim.
  *

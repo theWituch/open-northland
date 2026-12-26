@@ -9,8 +9,8 @@ import { describe, expect, it, vi } from 'vitest';
  */
 
 const SARACEN = 4;
-const SARACEN_BMD = 'data/engine2d/bin/bobs/ls_houses_saracen.bmd';
-const SARACEN_LAYER = 'ls_houses_saracen.house_saracen01';
+const SARACEN_BMD = 'sprites/buildings/saracen/home/body.bmd';
+const SARACEN_LAYER = 'buildings/saracen/home/body.house_saracen01';
 const HOME_00 = 2;
 const HOME_01 = 3;
 

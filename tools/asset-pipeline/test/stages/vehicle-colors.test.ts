@@ -12,8 +12,8 @@ import { convertVehiclePaletteFamilies, paletteFamilyLutFile } from '../../src/s
 import { makeTempDir } from '../support/game-tree.js';
 import { readServedManifest } from '../support/served-atlas.js';
 
-const SHIP_BMD = 'data/bobs/ship.bmd';
-const CART_BMD = 'data/bobs/cart.bmd';
+const SHIP_BMD = 'sprites/vehicles/ship/body.bmd';
+const CART_BMD = 'sprites/vehicles/cart/body.bmd';
 const FAMILY = ['ship01', 'ship02', 'ship03'];
 const FAMILY_REDS = [10, 20, 30];
 const PALETTE_ENTRIES = 256;
@@ -29,8 +29,8 @@ async function sourceTree(familyOnDisk: readonly string[]): Promise<string> {
     await mkdir(dirname(join(path, rel)), { recursive: true });
     await writeFile(join(path, rel), bytes);
   };
-  await put(SHIP_BMD, sampleBmdBytes());
-  await put(CART_BMD, sampleBmdBytes());
+  await put('sprites/vehicles/ship/sail/body.bmd', sampleBmdBytes());
+  await put('sprites/vehicles/cart/walk/body.bmd', sampleBmdBytes());
   for (const [i, name] of familyOnDisk.entries()) {
     await put(paletteFile(name), samplePcx(solidPalette(FAMILY_REDS[i] ?? 0, 0, 0)).bytes);
   }
@@ -59,7 +59,7 @@ describe('convertVehiclePaletteFamilies', () => {
     );
 
     expect(result.luts).toEqual([paletteFamilyLutFile('ship01')]);
-    const { image } = await readServedManifest(atlases, 'ship.indexed');
+    const { image } = await readServedManifest(atlases, 'vehicles/ship/body.indexed');
     expect(result.indexed).toEqual([`${BOBS_DIR}/${image}`]);
     const lut = await decodePng(await readFile(join(out, paletteFamilyLutFile('ship01'))));
     expect([lut.width, lut.height]).toEqual([PALETTE_ENTRIES, FAMILY.length]);

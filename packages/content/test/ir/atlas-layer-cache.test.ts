@@ -41,8 +41,8 @@ const COLD_TRANSFORM_TIMEOUT_MS = 180_000;
 /** Re-executing that graph after each `vi.resetModules()` still costs seconds, well past the 5 s default. */
 const IR_LOADER_TIMEOUT_MS = 30_000;
 
-const BODY_STEM = 'ls_houses_viking.house01';
-const SHADOW_STEM = 'ls_houses_viking.house01.shadow';
+const BODY_STEM = 'buildings/viking/home/body.house01';
+const SHADOW_STEM = 'buildings/viking/home/body.house01.shadow';
 
 /** The sheet every stub manifest names, as stems with identical sheets do. */
 const SHEET = '0123456789abcdef.webp';

@@ -47,7 +47,7 @@ export interface SpriteUse {
 
 const RULES: SourceRef = { file: 'pack', layer: 'mod' };
 /** The figure a rule's body reference stands for. */
-const figureOf = (bmd: string): string => figureLayerOf(bmd)?.figure ?? bmd;
+const figureOf = (bmd: string): string => figureLayerOf(bmd).figure;
 
 /** Every use the rules make, by the figure it draws. */
 export function spriteUses(rules: PackRules): ReadonlyMap<string, readonly SpriteUse[]> {

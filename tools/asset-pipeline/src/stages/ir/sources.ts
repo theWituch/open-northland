@@ -25,7 +25,7 @@ export async function resolveIniSources(roots: SourceRoots): Promise<IniSource[]
     { rel: 'rules/atomic-animations/atomicanimations.ini', layer: 'mod' },
     { rel: 'rules/types/weapons.ini', layer: 'mod' },
     { rel: 'rules/types/houses.ini', layer: 'mod' },
-    // The renderer's `[bobseq]` animation table.
+    // The animation records.
     { rel: 'rules/map-animations/animations.ini', layer: 'mod' },
     // The `[GfxHouse]` graphics twin of the logic house table above.
     { rel: BUILDING_GRAPHICS_FILE, layer: 'mod' },

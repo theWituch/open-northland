@@ -33,7 +33,7 @@ import { characterTablesUnderTest, hasRealIr, rawIrUnderTest } from '../helpers.
 /**
  * Every frame a civilization's settler looks can play draws a whole figure on the REAL decoded content:
  * where the body draws, each head look overlays it. A clip the source overlays with another head clip
- * (`gfxbobseqhead`) reads that clip, or the frankish spearman and the frankish and byzantine archers walk
+ * (`headclip`) reads that clip, or the frankish spearman and the frankish and byzantine archers walk
  * headless. A clip a head set authors no frames for borrows them from another head on the body, or the
  * frankish, saracen and byzantine women kiss headless.
  */

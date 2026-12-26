@@ -22,12 +22,12 @@ export interface ShadowStyle {
 
 /**
  * Projection source basis: measured on the decoded `_s.shadow` silhouettes of the bobs whose footprint is
- * small enough that the silhouette is an unambiguous ground projection - `ls_wall` palisade posts,
- * `ls_temp` harbour beacons, `objects/signpost`, `ls_stonehenge`, `ls_dungeon`. Best silhouette-overlap fit
+ * small enough that the silhouette is an unambiguous ground projection - `objects/palisade` palisade posts,
+ * `objects/signs` harbour beacons, `objects/signpost`, `objects/stonehenge`, `objects/dungeon`. Best silhouette-overlap fit
  * per family lands at 0.35-0.55 px right and 0.18-0.45 px up per px of caster height, and the original is
- * not internally consistent beyond it: `ls_statues`, `ls_trees`, `ls_goetter`, `ls_skeletons` and every
- * character body carry an undisplaced ground blob instead, while the largest `ls_houses_*` frames run up
- * to 0.75x. The chosen pair takes the readable end of that range, `ls_dungeon`'s 0.55 with a shallower
+ * not internally consistent beyond it: `objects/figures`, `objects/trees`, `objects/gods`, `objects/skeletons` and every
+ * character body carry an undisplaced ground blob instead, while the largest building frames run up
+ * to 0.75x. The chosen pair takes the readable end of that range, `objects/dungeon`'s 0.55 with a shallower
  * lift than its 0.45 - 29 degrees above the screen horizontal at 0.63x the caster's height - so a
  * character's projection, head included, reads as a directional shadow instead of hiding under the legs.
  *

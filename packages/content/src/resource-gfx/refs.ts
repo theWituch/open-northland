@@ -100,7 +100,7 @@ export function nodeRefFrom(record: LandscapeGfxRow): GatheringNodeRef | undefin
 /**
  * The first bob of each of a record's frame states, ordered by ascending state (`state 1` → index 0). A
  * higher state is always more (more units in a pile, a fuller deposit), so a 1-based `fill`/`level` indexes
- * `[value - 1]`. The `ls_goods` piles and the `ls_ground` clay/iron/gold mines carry 5 states; a non-mined
+ * `[value - 1]`. The `objects/goods` piles and the `objects/mines_and_stones` clay/iron/gold mines carry 5 states; a non-mined
  * node has one, drawn at any level.
  */
 export function firstBobsByStateAscending(record: LandscapeGfxRow): readonly number[] | undefined {
@@ -201,7 +201,7 @@ export function resolveGatheringRefs(
       pilesByGood[good.typeId] = { stem: pileRef.stem, fillBobs: firstBobs(pileRef) };
   }
 
-  // The synthetic `plank` has no gathering pipeline and no `ls_goods` art of its own, so it draws as
+  // The synthetic `plank` has no gathering pipeline and no `objects/goods` art of its own, so it draws as
   // `wood`'s pickup-stage trunk, whose atlas wood already loads. Applied before the goodIcons fallback so
   // the log wins over the generic heap.
   const woodTrunk = trunksByGood[goods.find((g) => g.id === 'wood')?.typeId ?? -1];
@@ -211,7 +211,7 @@ export function resolveGatheringRefs(
     pilesByGood[plankType] = { stem: woodTrunk.stem, fillBobs: firstBobs(woodTrunk) };
   }
 
-  // Every other good (not gathered, so absent from the pipeline) draws its recoloured `ls_goods` heap from
+  // Every other good (not gathered, so absent from the pipeline) draws its recoloured `objects/goods` heap from
   // the goods-icon manifest; a dish with no pile of its own (fruit, fish, sausage) draws the edible it
   // becomes, and one with neither (the animal/vehicle/special tokens sharing `landscapeType 1`) falls
   // back to the neutral generic heap.

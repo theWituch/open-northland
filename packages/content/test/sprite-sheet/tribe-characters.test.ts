@@ -32,13 +32,12 @@ import { tribeCharacters } from '../../src/sprite-sheet/tribe-characters.js';
 const VIKING = 1;
 const FRANK = 2;
 const WERESNAKE = 5;
-const BOBS = 'sprites';
 
 const CIVILIAN_SEQS = ['man/common/walk', 'man/common/wait'];
 const WARRIOR_SEQS = ['soldier/unarmed/walk', 'soldier/unarmed/wait'];
 
 function row(tribe: number, job: number, body: string): JobGraphicsRow {
-  return { tribe, job, body: `${BOBS}/${body}.bmd`, heads: [], randomPalettes: [] };
+  return { tribe, job, body: `sprites/${body}.bmd`, heads: [], randomPalettes: [] };
 }
 
 const ir: ContentIr = {

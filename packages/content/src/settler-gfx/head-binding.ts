@@ -14,7 +14,7 @@ export interface HeadClip {
 }
 
 /**
- * Body clip start → the head clip the source overlays it with (`gfxbobseqhead`), over the rows `bodySeqs`
+ * Body clip start → the head clip the source overlays it with (`headclip`), over the rows `bodySeqs`
  * this body plays: the frankish spearman waits under the longbowman's head, as his head set draws no spear
  * frames. Original behavior, unconfirmed in the running game: the head draws that clip's frame at the
  * body's own list entry, and the body's own bob id where a record names no head clip. A start two playable

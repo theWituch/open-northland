@@ -17,7 +17,6 @@ describe('pickLayers', () => {
     'sprites/people/north/man/body.bmd',
     'sprites/people/south/man/body.bmd',
     'sprites/people/south/man/head_bald.bmd',
-    'data/a/trees.pcx',
   ];
 
   it('takes every layer of a figure, or one layer, in any case and once', () => {

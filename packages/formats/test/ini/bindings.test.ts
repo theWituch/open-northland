@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { CifLine } from '../../src/cif.js';
 import {
   cifLinesToSections,
-  extractBobSequences,
   extractGfxAnimAtomics,
   extractGfxInHousePrograms,
   extractGfxWalkAtomics,
@@ -43,40 +42,40 @@ describe('extractPaletteIndex', () => {
 });
 
 // Mirrors the real Data/engine2d/inis/animals/jobgraphics.ini grammar: [jobgraphics] records with a
-// gfxbobmanagerbody (body .bmd + optional shadow .bmd), a gfxpalettebody editname, and logictribe/
-// logicjob cross-reference ids. The last two records exercise the skip paths (no body / no palette).
+// figure, a gfxpalettebody editname, and logictribe/logicjob cross-reference ids. The last two records
+// exercise the skip paths (no figure / no palette).
 const JOBGRAPHICS_INI = `<CULTURES_CIF_BEGIN><03FD><000000F1> Don't modify this line!
 [jobgraphics]
 logictribe 21
 logicjob 48
-gfxbobmanagerbody "Data\\Engine2D\\Bin\\Bobs\\CR_Ani_Body_00.bmd" "Data\\Engine2D\\Bin\\Bobs\\CR_Ani_Body_00_s.bmd"
+figure "animals/bear"
 gfxpalettebody "BEAR01"
 [jobgraphics]
-gfxbobmanagerbody "Data\\Engine2D\\Bin\\Bobs\\CR_NoShadow.bmd"
+figure "animals/deer"
 gfxpalettebody "deer01"
 [jobgraphics]
 logictribe 9
-gfxpalettebody "orphan_no_body"
+gfxpalettebody "orphan_no_figure"
 [jobgraphics]
-gfxbobmanagerbody "Data\\Engine2D\\Bin\\Bobs\\CR_NoPalette.bmd" "Data\\Engine2D\\Bin\\Bobs\\CR_NoPalette_s.bmd"
+figure "animals/fox"
 `;
 
 describe('extractGraphicsBindings', () => {
-  it('binds each [jobgraphics] body .bmd to its palette editname, normalizing paths + lower-casing the name', () => {
+  it('binds the figure of each [jobgraphics] record to its palette editname, lower-casing the name', () => {
     const bindings = extractGraphicsBindings(parseIniSections(JOBGRAPHICS_INI));
-    // Records 3 (no body) and 4 (no palette) are dropped; the first two bind. The first record's
+    // Records 3 (no figure) and 4 (no palette) are dropped; the first two bind. The first record's
     // `BEAR01` is lower-cased to `bear01` - the join key is case-insensitive (real data mixes case).
     expect(bindings).toEqual([
       {
-        bmd: 'data/engine2d/bin/bobs/cr_ani_body_00.bmd',
-        shadowBmd: 'data/engine2d/bin/bobs/cr_ani_body_00_s.bmd',
+        bmd: 'sprites/animals/bear/body.bmd',
+        shadowBmd: 'sprites/animals/bear/shadow.bmd',
         paletteName: 'bear01',
         tribeId: 21,
         jobId: 48,
       },
       {
-        bmd: 'data/engine2d/bin/bobs/cr_noshadow.bmd',
-        shadowBmd: undefined,
+        bmd: 'sprites/animals/deer/body.bmd',
+        shadowBmd: 'sprites/animals/deer/shadow.bmd',
         paletteName: 'deer01',
         tribeId: undefined,
         jobId: undefined,
@@ -130,54 +129,11 @@ describe('extractLandscapeGraphics', () => {
   });
 });
 
-describe('extractBobSequences', () => {
-  // Mirrors the real animations.ini [bobseq] grammar: an imagelib + shadowlib then `seq "<name>" <start>
-  // <length>` lines (the exact walk/chop ranges the renderer hard-codes today - walk 1988/96, chop
-  // 5106/120). A second record reuses one sequence name in a different bob set (a shared layout), and a
-  // record with no imagelib (nothing to index) must be dropped. A malformed seq line (missing length) is
-  // skipped without dropping the rest of the record.
-  const src = { file: 'animations.ini', layer: 'mod' as const };
-  const sections = parseIniSections(
-    [
-      '[bobseq]',
-      'imagelib "CR_Hum_Body_00.bmd"',
-      'shadowlib "CR_Hum_Body_00_S.bmd"',
-      'seq "man/common/walk" 1988 96',
-      'seq "man/woodcutter/chop" 5106 120',
-      'seq "broken" 42', // missing length -> skipped, rest of record kept
-      '[bobseq]',
-      'imagelib "CR_Hum_Body_05.bmd"',
-      'seq "man/common/walk" 1988 96',
-      '[bobseq]', // no imagelib -> dropped
-      'seq "orphan" 1 8',
-    ].join('\n'),
-  );
-
-  it('extracts one set per [bobseq], normalizing the .bmd names and parsing each seq start/length', () => {
-    expect(extractBobSequences(sections, src)).toEqual([
-      {
-        imagelib: 'cr_hum_body_00.bmd',
-        shadowlib: 'cr_hum_body_00_s.bmd',
-        sequences: [
-          { name: 'man/common/walk', start: 1988, length: 96 },
-          { name: 'man/woodcutter/chop', start: 5106, length: 120 },
-        ],
-        source: { file: 'animations.ini', block: 'bobseq', layer: 'mod' },
-      },
-      {
-        imagelib: 'cr_hum_body_05.bmd',
-        sequences: [{ name: 'man/common/walk', start: 1988, length: 96 }],
-        source: { file: 'animations.ini', block: 'bobseq', layer: 'mod' },
-      },
-    ]);
-  });
-});
-
 describe('extractGfxAnimAtomics', () => {
   // Mirrors the real mapmoveableanimations/animations.ini [gfxanimatomic] grammar: a (tribe, job, action)
-  // → body bobseq with EITHER per-direction frame lists (`gfxanimframelistdir <dir> <idx…>`, placed at
+  // → body clip with EITHER per-direction frame lists (`gfxanimframelistdir <dir> <idx…>`, placed at
   // its dir slot) OR one non-directional `gfxanimframelist` list. A record's frame indices are LOCAL to
-  // the bobseq pool and author holds inline (frame 79 repeated). A record missing its tribe/job/action or
+  // the clip and author holds inline (frame 79 repeated). A record missing its tribe/job/action or
   // carrying no frame list is dropped.
   const src = { file: 'animations.ini', layer: 'mod' as const };
   const sections = parseIniSections(
@@ -186,7 +142,7 @@ describe('extractGfxAnimAtomics', () => {
       'logictribe 1',
       'logicjob 33',
       'logicatomicaction 81',
-      'gfxbobseqbody "soldier/spear/attack"',
+      'clip "soldier/spear/attack"',
       // Out of dir order + a hold (79 repeated) - placed at the correct dir slot regardless of file order.
       'gfxanimframelistdir 1 97 97 98',
       'gfxanimframelistdir 0 79 79 80',
@@ -195,16 +151,16 @@ describe('extractGfxAnimAtomics', () => {
       'logicjob 4',
       'logicatomicaction 8',
       'gfxanimmode 1',
-      'gfxbobseqbody "boy/sleep"',
+      'clip "boy/sleep"',
       'gfxanimframelist 0 1 2 3 2 1', // non-directional -> one facing-locked list
       '[gfxanimatomic]', // no tribe/job/action -> dropped
-      'gfxbobseqbody "orphan"',
+      'clip "orphan"',
       'gfxanimframelist 0 1',
       '[gfxanimatomic]', // has ids but no frame list -> dropped
       'logictribe 1',
       'logicjob 9',
       'logicatomicaction 81',
-      'gfxbobseqbody "human_man_no_frames"',
+      'clip "human_man_no_frames"',
     ].join('\n'),
   );
 
@@ -243,7 +199,7 @@ describe('extractGfxAnimAtomics', () => {
           'logicinhouseatomicsubid 2',
           'logicatomicaction 47',
           'gfxanimmode 0',
-          'gfxbobseqbody "man/baker/shovel"',
+          'clip "man/baker/shovel"',
           'gfxanimframelist 0 1 2',
           '[gfxanimatomic]', // the mode-2 program - body-less, so this extractor must not emit it
           'logictribe 1',
@@ -273,7 +229,7 @@ describe('extractGfxAnimAtomics', () => {
     const records = extractGfxAnimAtomics(
       parseIniSections(
         [
-          '[gfxanimatomic]', // the butterflies' shape: no gfxbobseqbody
+          '[gfxanimatomic]', // the butterflies' shape: no clip
           'logictribe 35',
           'logicjob 49',
           'logicatomicaction 3',
@@ -307,7 +263,7 @@ describe('extractGfxWalkAtomics', () => {
       'logictribe 1',
       'logicjob 1',
       'logicgoodtype 0',
-      'gfxbobseqbody "baby/crouch"',
+      'clip "baby/crouch"',
       // Out of dir order - placed at the correct dir slot regardless of file order.
       'gfxwalkframelist 1 13 14 15 16',
       'gfxwalkframelist 0 52 53 54 55',
@@ -316,11 +272,11 @@ describe('extractGfxWalkAtomics', () => {
       'logictribe 8',
       'logicjob 49',
       'logicgoodtype 0',
-      'gfxbobseqbody "animal_bear_walk"',
+      'clip "animal_bear_walk"',
       '[gfxwalkatomic]', // no good type -> dropped
       'logictribe 1',
       'logicjob 6',
-      'gfxbobseqbody "orphan"',
+      'clip "orphan"',
     ].join('\n'),
   );
 
@@ -356,25 +312,25 @@ describe('extractVehicleGraphicsBindings', () => {
         '[jobgraphics]',
         'logictribe 1',
         'logicvehicle 3',
-        'gfxbobmanagerbody "Data\\Engine2D\\Bin\\Bobs\\LS_vehicles.bmd" "Data\\Engine2D\\Bin\\Bobs\\LS_vehicles_s.bmd"',
+        'figure "vehicles/longship_small"',
         'gfxpalettebody "human_Ship01"',
         '[jobgraphics]', // an animal record: no logicvehicle
         'logictribe 8',
         'logicjob 49',
-        'gfxbobmanagerbody "Data\\Engine2D\\Bin\\Bobs\\CR_Ani_Body_00.bmd"',
+        'figure "animals/bear"',
         'gfxpalettebody "bear01"',
         '[jobgraphics]', // no palette
         'logictribe 2',
         'logicvehicle 5',
-        'gfxbobmanagerbody "Data\\Engine2D\\Bin\\Bobs\\CR_Veh_Body_00.bmd"',
+        'figure "vehicles/cart"',
       ].join('\n'),
     );
     expect(extractVehicleGraphicsBindings(sections)).toEqual([
       {
         tribeId: 1,
         vehicleType: 3,
-        bmd: 'data/engine2d/bin/bobs/ls_vehicles.bmd',
-        shadowBmd: 'data/engine2d/bin/bobs/ls_vehicles_s.bmd',
+        bmd: 'sprites/vehicles/longship_small/body.bmd',
+        shadowBmd: 'sprites/vehicles/longship_small/shadow.bmd',
         paletteName: 'human_ship01',
       },
     ]);
@@ -404,7 +360,7 @@ describe('extractGfxInHousePrograms', () => {
       'logicjob 20',
       'logicatomicaction 47',
       'gfxanimmode 0',
-      'gfxbobseqbody "man/baker/knead"',
+      'clip "man/baker/knead"',
       'gfxanimframelist 0 1 2',
       '[gfxanimatomic]', // mode 2 but scripts nothing -> dropped
       'logictribe 1',
@@ -452,50 +408,41 @@ describe('extractGfxInHousePrograms', () => {
   });
 });
 
-// Mirrors the real DataCnmd/types/humanstype/jobgraphics.ini [jobbasegraphics] grammar: an indexed
-// body bob (leading int slot + body .bmd + optional shadow), numbered head bobs (slot + head .bmd, no
-// shadow), and three optional palette names. Record 1 has body+heads+all palettes; record 2 is
-// body-only (no heads, only a random palette, like the real grizzu bears); record 3 has no body bob
-// and is skipped.
+// Mirrors the real DataCnmd/types/humanstype/jobgraphics.ini [jobbasegraphics] grammar: a figure, its
+// heads, and three optional palette names. Record 1 has them all; record 2 is body-only (no heads, only a
+// random palette, like the real grizzu bears); record 3 has no figure and is skipped.
 const JOBBASEGRAPHICS_INI = `<CULTURES_CIF_BEGIN><03FD><000000F1> Don't modify this line!
 [jobbasegraphics]
 logictribe 1
 logicjob 6
-gfxbobmanagerbody 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00.bmd" "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00_s.bmd"
-gfxbobmanagerhead 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Head_00.bmd"
-gfxbobmanagerhead 1 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Head_01.bmd"
+figure "people/north/cook"
+heads "hat" "bald"
 gfxpalettebasebody "Test_Human_00"
 gfxpalettebasehead "test_human_00"
 gfxpaletterandom "Vik_Man_Base"
 [jobbasegraphics]
 logictribe 3
 logicjob 32
-gfxbobmanagerbody 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_72.bmd" "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_72_s.bmd"
+figure "people/north/bear"
 gfxpaletterandom "grizzu"
 [jobbasegraphics]
 logictribe 9
-gfxpalettebasebody "orphan_no_body"
+gfxpalettebasebody "orphan_no_figure"
 `;
 
 describe('extractJobBaseGraphics', () => {
-  it('parses indexed body/head bobs (path on values[1]) + the three split palettes, lower-casing palette names', () => {
+  it('reads the figure, its heads and the three split palettes, lower-casing palette names', () => {
     const bindings = extractJobBaseGraphics(parseIniSections(JOBBASEGRAPHICS_INI));
-    // Record 3 (no body bob) is skipped; records 1 and 2 bind.
+    // Record 3 (no figure) is skipped; records 1 and 2 bind.
     expect(bindings).toEqual([
       {
         tribeId: 1,
         jobId: 6,
-        body: [
-          {
-            index: 0,
-            bmd: 'data/engine2d/bin/bobs/cr_hum_body_00.bmd',
-            shadowBmd: 'data/engine2d/bin/bobs/cr_hum_body_00_s.bmd',
-          },
-        ],
-        head: [
-          { index: 0, bmd: 'data/engine2d/bin/bobs/cr_hum_head_00.bmd', shadowBmd: undefined },
-          { index: 1, bmd: 'data/engine2d/bin/bobs/cr_hum_head_01.bmd', shadowBmd: undefined },
-        ],
+        body: {
+          bmd: 'sprites/people/north/cook/body.bmd',
+          shadowBmd: 'sprites/people/north/cook/shadow.bmd',
+        },
+        heads: ['sprites/people/north/cook/head_hat.bmd', 'sprites/people/north/cook/head_bald.bmd'],
         // `Test_Human_00` lower-cases to join case-insensitively onto the palette index.
         bodyPalette: 'test_human_00',
         headPalette: 'test_human_00',
@@ -504,15 +451,12 @@ describe('extractJobBaseGraphics', () => {
       {
         tribeId: 3,
         jobId: 32,
-        body: [
-          {
-            index: 0,
-            bmd: 'data/engine2d/bin/bobs/cr_hum_body_72.bmd',
-            shadowBmd: 'data/engine2d/bin/bobs/cr_hum_body_72_s.bmd',
-          },
-        ],
-        // Body-only: no head bobs, only a random-tint palette (like the real grizzu bears).
-        head: [],
+        body: {
+          bmd: 'sprites/people/north/bear/body.bmd',
+          shadowBmd: 'sprites/people/north/bear/shadow.bmd',
+        },
+        // Body-only: no heads, only a random-tint palette (like the real grizzu bears).
+        heads: [],
         bodyPalette: undefined,
         headPalette: undefined,
         randomPalettes: ['grizzu'],
@@ -522,7 +466,7 @@ describe('extractJobBaseGraphics', () => {
 });
 
 describe('figures and clips named by folder', () => {
-  it('reads the layers of a figure and its heads in slot order', () => {
+  it('reads the layers of a figure and its heads in record order', () => {
     const [binding] = extractJobBaseGraphics(
       parseIniSections(`[jobbasegraphics]
 logictribe 2
@@ -531,17 +475,14 @@ figure "people/north/cook"
 heads "hat" "bald" "hat"
 `),
     );
-    expect(binding?.body).toEqual([
-      {
-        index: 0,
-        bmd: 'sprites/people/north/cook/body.bmd',
-        shadowBmd: 'sprites/people/north/cook/shadow.bmd',
-      },
-    ]);
-    expect(binding?.head.map(({ index, bmd }) => [index, bmd])).toEqual([
-      [0, 'sprites/people/north/cook/head_hat.bmd'],
-      [1, 'sprites/people/north/cook/head_bald.bmd'],
-      [2, 'sprites/people/north/cook/head_hat.bmd'],
+    expect(binding?.body).toEqual({
+      bmd: 'sprites/people/north/cook/body.bmd',
+      shadowBmd: 'sprites/people/north/cook/shadow.bmd',
+    });
+    expect(binding?.heads).toEqual([
+      'sprites/people/north/cook/head_hat.bmd',
+      'sprites/people/north/cook/head_bald.bmd',
+      'sprites/people/north/cook/head_hat.bmd',
     ]);
   });
 
@@ -561,21 +502,20 @@ headclip "cook/common/walk"
 });
 
 // Mirrors the real [jobbasegraphics]/[jobchangegraphics] coexistence in one file: a base-appearance
-// record (job 6) and an equipment-skin record (job 27, swapping in a different head bob set over the
+// record (job 6) and an equipment-skin record (job 27, swapping in other heads over the
 // shared body) using the *same* grammar, differing only in section name.
 const JOBCHANGEGRAPHICS_INI = `<CULTURES_CIF_BEGIN><03FD><000000F1> Don't modify this line!
 [jobbasegraphics]
 logictribe 1
 logicjob 6
-gfxbobmanagerbody 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00.bmd" "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00_s.bmd"
-gfxbobmanagerhead 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Head_00.bmd"
+figure "people/north/cook"
+heads "hat"
 gfxpaletterandom "Vik_Man_Base"
 [jobchangegraphics]
 logictribe 1
 logicjob 27
-gfxbobmanagerbody 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00.bmd" "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00_s.bmd"
-gfxbobmanagerhead 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Head_80.bmd"
-gfxbobmanagerhead 1 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Head_81.bmd"
+figure "people/north/cook"
+heads "helmet" "hood"
 gfxpalettebasehead "Test_Human_00"
 gfxpaletterandom "Vik_Man_ChangeJob"
 `;
@@ -588,17 +528,11 @@ describe('extractJobChangeGraphics', () => {
       {
         tribeId: 1,
         jobId: 27,
-        body: [
-          {
-            index: 0,
-            bmd: 'data/engine2d/bin/bobs/cr_hum_body_00.bmd',
-            shadowBmd: 'data/engine2d/bin/bobs/cr_hum_body_00_s.bmd',
-          },
-        ],
-        head: [
-          { index: 0, bmd: 'data/engine2d/bin/bobs/cr_hum_head_80.bmd', shadowBmd: undefined },
-          { index: 1, bmd: 'data/engine2d/bin/bobs/cr_hum_head_81.bmd', shadowBmd: undefined },
-        ],
+        body: {
+          bmd: 'sprites/people/north/cook/body.bmd',
+          shadowBmd: 'sprites/people/north/cook/shadow.bmd',
+        },
+        heads: ['sprites/people/north/cook/head_helmet.bmd', 'sprites/people/north/cook/head_hood.bmd'],
         bodyPalette: undefined,
         headPalette: 'test_human_00',
         randomPalettes: ['vik_man_changejob'],
@@ -611,7 +545,7 @@ describe('extractJobChangeGraphics', () => {
       '[jobchangegraphics]\nlogictribe 1\nlogicjob 6\ngfxpaletterandom "Vik"\n',
     );
     expect(extractJobChangeGraphics(sections)).toMatchObject([
-      { jobId: 6, body: [], randomPalettes: ['vik'] },
+      { jobId: 6, body: undefined, randomPalettes: ['vik'] },
     ]);
   });
 });

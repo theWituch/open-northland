@@ -79,20 +79,19 @@ describe.runIf(dataRoot !== undefined && existsSync(dataRoot))('every pack bindi
     const pcxByName = paletteAliasMap(palettes);
     const paletteNamesByBmd = new Map<string, Set<string>>();
     for (const { bmd, paletteName } of bindings) {
-      if (!tree.has(bmd) || !pcxByName.has(paletteName)) continue;
+      if (!tree.bobSets.has(bmd) || !pcxByName.has(paletteName)) continue;
       paletteNamesByBmd.set(bmd, (paletteNamesByBmd.get(bmd) ?? new Set()).add(paletteName));
     }
     let checked = 0;
     for (const [bmdRef, names] of paletteNamesByBmd) {
-      const source = tree.get(bmdRef);
-      if (source === undefined) continue;
-      const bmd = await source.readBmd();
+      const bmd = tree.bobSets.get(bmdRef)?.();
+      if (bmd === undefined) continue;
       const alpha: AtlasAlphaMode = buildTimeBmds.has(bmdRef) ? 'build-time' : 'per-pixel';
       const coverage = coverageBobs.get(bmdRef);
       const options = { alpha, ...(coverage === undefined ? {} : { coverageBobs: coverage }) };
       for (const name of names) {
-        const pcx = tree.get(pcxByName.get(name) ?? '');
-        const palette = pcx === undefined ? undefined : decodePcx(await pcx.read()).palette;
+        const readPicture = tree.pictures.get(pcxByName.get(name) ?? '');
+        const palette = readPicture === undefined ? undefined : decodePcx(await readPicture()).palette;
         if (palette === undefined) continue;
         expectColouredTwin(bmd, palette, options, `${bmdRef} through ${name}`);
         checked++;

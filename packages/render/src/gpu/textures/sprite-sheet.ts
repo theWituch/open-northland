@@ -82,7 +82,7 @@ export interface SettlerCharacter {
   readonly scale?: number;
   /** Approximation for floating artwork above the entity anchor: project from its visible bottom. */
   readonly castAnchor?: 'body-bottom';
-  /** The head looks that can overlay this body (the `gfxbobmanagerhead` slots). Empty for a body-only
+  /** The head looks that can overlay this body (the record's `heads`). Empty for a body-only
    *  character whose head is baked into the body bob. */
   readonly heads?: readonly SpriteLayer[];
   readonly binding: SettlerStateBinding;

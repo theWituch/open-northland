@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AtomicId, Provenance, TypeId } from '../record.js';
 
 /** One frame list per facing (`dirFrames[d]` is facing `d`), as bob ids of the row's body bob set. The
- *  pipeline resolves a `[bobseq]`-relative record to bob ids, so a consumer never joins a sequence. */
+ *  pipeline resolves a clip-relative record to bob ids, so a consumer never joins a sequence. */
 const FacingFrames = z.array(z.array(z.number().int().nonnegative()));
 
 /** A `[gfxanimatomic]` record of the vehicle job: `action` 2 is the wait, 81 the catapult shot, 4 the
@@ -32,7 +32,7 @@ export const VehicleGraphics = z.strictObject({
   vehicleType: TypeId,
   /** The `VehicleType.jobId` the animation records were keyed on. */
   job: TypeId,
-  /** `gfxbobmanagerbody` slot 0, normalized to lower-case with forward slashes. */
+  /** The body layer of the record's `figure`. */
   body: z.string(),
   shadowBody: z.string().optional(),
   /** `gfxpalettebody` editname, lower-cased. */

@@ -69,7 +69,7 @@ import {
 } from './sequences.js';
 
 /**
- * One settler look: the roster body/heads it composes and the body's `[bobseq]` names per state. Sequence
+ * One settler look: the roster body/heads it composes and the body's clip names per state. Sequence
  * names are matched verbatim, and the source casing is mixed (`Warrior_Sword_Walk` vs `warrior_empty_walk`).
  */
 export interface CharacterSpec {
@@ -85,7 +85,7 @@ export interface CharacterSpec {
   /** The figure a cart draws while this look's trade drives it from inside, by vehicle type: the ×8
    *  driving cycle and the `[gfxanimatomic]` action whose one frame per facing stands it. */
   readonly cartDrive?: Readonly<Record<number, { readonly seq: string; readonly standAction: number }>>;
-  /** The standing-idle `[bobseq]`; absent → idle holds the walk's first frame per facing. */
+  /** The standing-idle clip; absent → idle holds the walk's first frame per facing. */
   readonly waitSeq?: string;
   /**
    * The viking `logicjob` this look hauls as, the `[gfxwalkatomic]` key for its per-good loaded gait.
@@ -119,7 +119,7 @@ export interface CharacterSpec {
   >;
   /**
    * The attack swing bobseq name. Its layout comes from the per-facing frame lists, so the name must be
-   * both a `[bobseq]` on this body and an action-81 `[gfxanimatomic]` record for this look's viking job.
+   * both a clip on this body and an action-81 `[gfxanimatomic]` record for this look's viking job.
    */
   readonly attack?: string;
   /**

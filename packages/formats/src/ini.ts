@@ -8,7 +8,6 @@ export type {
 } from './ini/bindings/index.js';
 export {
   type DrawnBobs,
-  extractBobSequences,
   extractGfxAnimAtomics,
   extractGfxInHousePrograms,
   extractGfxWalkAtomics,

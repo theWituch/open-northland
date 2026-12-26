@@ -7,7 +7,7 @@ import type { BuildingSignSheet } from './sign-gfx.js';
 
 /**
  * The garrison flag - the marker a manned post flies from its roof instead of one worker sign per
- * soldier. The art is the original's player-coloured `ls_temp` `soldier 01`..`05` records, each an
+ * soldier. The art is the original's player-coloured `objects/signs` `soldier 01`..`05` records, each an
  * eight-frame wave loop; the tower records' own `gfxsoldierflagpoint` ties those five to a manned tower
  * rather than to any other sign.
  *

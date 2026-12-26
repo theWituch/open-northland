@@ -75,7 +75,7 @@ export class BadgeLayer {
     this.colourOf = colourOf;
   }
 
-  /** Provide (or clear) the decoded `ls_temp` sign art. Every live stack is retired so the next draw
+  /** Provide (or clear) the decoded `objects/signs` sign art. Every live stack is retired so the next draw
    *  rebuilds against it, which is why the art stays out of the per-stack rebuild key. */
   setGfx(gfx: SignGfx | undefined): void {
     this.gfx = gfx;

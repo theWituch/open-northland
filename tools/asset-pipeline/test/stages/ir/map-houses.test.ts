@@ -1,5 +1,6 @@
-import { BuildingType } from '@open-northland/data';
+import { BuildingType, figureLayerRef } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { bobFrames } from '../../../../../packages/formats/test/fixtures/bmd.js';
 import { BUILDING_GRAPHICS_FILE, MAP_HOUSE_GRAPHICS_FILE } from '../../../src/data-layout.js';
 import { resolveGraphicsBindings } from '../../../src/stages/bmd/bindings.js';
 import { applyBuildingGraphicsOverlays } from '../../../src/stages/ir/building-overlays.js';
@@ -11,11 +12,13 @@ const SARACEN = 4;
 const TENT = 2;
 const PALACE = 7;
 
-const RULE_TENT_BMD = 'data/bobs/rule_tent.bmd';
-const BASE_PALACE_BMD = 'data/bobs/base_palace.bmd';
+const RULE_TENT = 'buildings/south/tent';
+const BASE_PALACE = 'buildings/south/palace';
+const RULE_TENT_BMD = figureLayerRef(RULE_TENT, 'body');
+const BASE_PALACE_BMD = figureLayerRef(BASE_PALACE, 'body');
 
 /** One `[GfxHouse]` record, as both tables write it. */
-function houseLines(name: string, typeId: number, bmd: string, bobId: number): string[] {
+function houseLines(name: string, typeId: number, figure: string): string[] {
   return [
     '[GfxHouse]',
     `EditName "${name}"`,
@@ -25,10 +28,10 @@ function houseLines(name: string, typeId: number, bmd: string, bobId: number): s
     'LogicConstructionGoods 0 3 3',
     'LogicWalkBlockArea 0 0 0 2',
     'LogicDoorPoint 0 1 1',
-    `GfxBobLibs "${bmd}"`,
+    `figure "${figure}"`,
     'GfxPalette "house01"',
-    `GfxBobId 0 ${bobId}`,
-    'GfxBobConstructionLayer 0 0 5 -1 0 100',
+    'GfxBobId 0 "finished"',
+    'GfxBobConstructionLayer 0 0 "stage_1" "" 0 100',
     'GfxFlagPoint 0 12 34',
     '',
   ];
@@ -41,8 +44,11 @@ describe('houses only maps place', () => {
     tree = await makeGameOutTemp('map-houses');
     const put = (file: string, lines: string[]) =>
       tree.write(file, new TextEncoder().encode(lines.join('\r\n')));
-    await put(BUILDING_GRAPHICS_FILE, houseLines('saracen tent', TENT, RULE_TENT_BMD, 1));
-    await put(MAP_HOUSE_GRAPHICS_FILE, houseLines('saracen palace', PALACE, BASE_PALACE_BMD, 3));
+    for (const figure of [RULE_TENT, BASE_PALACE])
+      for (const clip of ['finished', 'stage_1'])
+        await tree.write(`sprites/${figure}/${clip}/body.bmd`, bobFrames(1));
+    await put(BUILDING_GRAPHICS_FILE, houseLines('saracen tent', TENT, RULE_TENT));
+    await put(MAP_HOUSE_GRAPHICS_FILE, houseLines('saracen palace', PALACE, BASE_PALACE));
   });
 
   afterEach(async () => {

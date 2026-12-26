@@ -24,7 +24,7 @@ const UNCAPPED_CAPACITY = Number.MAX_SAFE_INTEGER;
 /**
  * The most units of one good a loose ground heap can hold on one tile. Source basis: extracted - every
  * good-pile `[GfxLandscape]` record declares `LogicMaximumValency 5`, uniform across all 43 good-pile rows
- * in `ir.json`'s `landscapeGfx[].maxValency`, matching the `ls_goods.bmd` art's 5 fill states per good.
+ * in `ir.json`'s `landscapeGfx[].maxValency`, matching the `objects/goods` art's 5 fill states per good.
  */
 export const MAX_GROUND_STACK = 5;
 

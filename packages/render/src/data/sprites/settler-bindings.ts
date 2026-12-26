@@ -1,5 +1,5 @@
 /**
- * The original's `[bobseq]` layout: `dirs` facings laid out back-to-back, each `stride` frames long
+ * The original's clip layout: `dirs` facings laid out back-to-back, each `stride` frames long
  * from {@link start}, drawing `start + facing*stride + (floor(clock / ticksPerFrame) % cycle)` where
  * `cycle` is {@link frames}. Original bindings keep tick cadence; authored clips can opt into subticks.
  */
@@ -12,7 +12,7 @@ export interface DirectionalAnim {
   readonly frameDurations?: readonly number[];
   /** Stored pose indices in playback order; repeated entries reuse the same texture cell. */
   readonly frameOrder?: readonly number[];
-  /** Bob id of direction 0, frame 0 - the `[bobseq]` `seq` record's start value. */
+  /** Bob id of direction 0, frame 0 - the clip's start. */
   readonly start: number;
   /** Facing directions laid out back-to-back. */
   readonly dirs: number;
@@ -26,7 +26,7 @@ export interface DirectionalAnim {
   readonly ticksPerFrame?: number;
   /**
    * Frame within the cycle to start on (default `0`), playing `(phaseStart + step) % cycle`. A
-   * `[bobseq]` is a continuous loop with no inherent first frame, so this rotates playback to begin and
+   * clip is a continuous loop with no inherent first frame, so this rotates playback to begin and
    * end on meaningful poses.
    */
   readonly phaseStart?: number;

@@ -17,15 +17,21 @@ describe('resolveResourceDraw - per-good resource node binding', () => {
   const binding = {
     byGood: {
       5: [60],
-      3: [{ layer: 'ls_ground.rock03', bob: 10 }],
-      6: [{ layer: 'ls_ground.iron01', bob: 70 }],
+      3: [{ layer: 'objects/ground/body.rock03', bob: 10 }],
+      6: [{ layer: 'objects/ground/body.iron01', bob: 70 }],
     },
     default: 60,
   };
 
   it('draws a layer-qualified bob for a good in its own named family (the mine/rock atlas)', () => {
-    expect(resolveResourceDraw(binding, resource(3))).toEqual({ bob: 10, layer: 'ls_ground.rock03' });
-    expect(resolveResourceDraw(binding, resource(6))).toEqual({ bob: 70, layer: 'ls_ground.iron01' });
+    expect(resolveResourceDraw(binding, resource(3))).toEqual({
+      bob: 10,
+      layer: 'objects/ground/body.rock03',
+    });
+    expect(resolveResourceDraw(binding, resource(6))).toEqual({
+      bob: 70,
+      layer: 'objects/ground/body.iron01',
+    });
   });
 
   it('falls back to the default (yew) for an unmapped or good-less node', () => {
@@ -38,34 +44,34 @@ describe('resolveResourceDraw - per-good resource node binding', () => {
     const deposit = {
       byGood: {
         3: [
-          { layer: 'ls_ground.clay01', bob: 60 }, // level 1
-          { layer: 'ls_ground.clay01', bob: 62 }, // level 2
-          { layer: 'ls_ground.clay01', bob: 64 }, // level 3
+          { layer: 'objects/ground/body.clay01', bob: 60 }, // level 1
+          { layer: 'objects/ground/body.clay01', bob: 62 }, // level 2
+          { layer: 'objects/ground/body.clay01', bob: 64 }, // level 3
         ],
       },
       default: 0,
     };
     const at = (level?: number) =>
       resolveResourceDraw(deposit, { ...resource(3), ...(level !== undefined ? { level } : {}) });
-    expect(at(3)).toEqual({ bob: 64, layer: 'ls_ground.clay01' }); // full
-    expect(at(2)).toEqual({ bob: 62, layer: 'ls_ground.clay01' });
-    expect(at(1)).toEqual({ bob: 60, layer: 'ls_ground.clay01' }); // dregs
-    expect(at()).toEqual({ bob: 64, layer: 'ls_ground.clay01' }); // a level-less plain node reads full
-    expect(at(99)).toEqual({ bob: 64, layer: 'ls_ground.clay01' }); // over-range clamps to full
+    expect(at(3)).toEqual({ bob: 64, layer: 'objects/ground/body.clay01' }); // full
+    expect(at(2)).toEqual({ bob: 62, layer: 'objects/ground/body.clay01' });
+    expect(at(1)).toEqual({ bob: 60, layer: 'objects/ground/body.clay01' }); // dregs
+    expect(at()).toEqual({ bob: 64, layer: 'objects/ground/body.clay01' }); // a level-less plain node reads full
+    expect(at(99)).toEqual({ bob: 64, layer: 'objects/ground/body.clay01' }); // over-range clamps to full
   });
 
   it('RESCALES the level ladder onto a record with a different authored state count', () => {
     // A catalog-sized deposit carries 5 levels while the real "stones 01" rock authors only 4 states.
     const rock = {
-      byGood: { 3: [10, 11, 12, 13].map((bob) => ({ layer: 'ls_ground.rock03', bob })) },
+      byGood: { 3: [10, 11, 12, 13].map((bob) => ({ layer: 'objects/ground/body.rock03', bob })) },
       default: 0,
     };
     const at = (level: number, levels: number) =>
       resolveResourceDraw(rock, { ...resource(3), level, levels });
-    expect(at(5, 5)).toEqual({ bob: 13, layer: 'ls_ground.rock03' }); // full → fullest authored frame
-    expect(at(4, 5)).toEqual({ bob: 13, layer: 'ls_ground.rock03' }); // ceil(4·4/5) = 4
-    expect(at(3, 5)).toEqual({ bob: 12, layer: 'ls_ground.rock03' });
-    expect(at(1, 5)).toEqual({ bob: 10, layer: 'ls_ground.rock03' }); // dregs → first frame
+    expect(at(5, 5)).toEqual({ bob: 13, layer: 'objects/ground/body.rock03' }); // full → fullest authored frame
+    expect(at(4, 5)).toEqual({ bob: 13, layer: 'objects/ground/body.rock03' }); // ceil(4·4/5) = 4
+    expect(at(3, 5)).toEqual({ bob: 12, layer: 'objects/ground/body.rock03' });
+    expect(at(1, 5)).toEqual({ bob: 10, layer: 'objects/ground/body.rock03' }); // dregs → first frame
     // A 5-state variant under the same 5-level ladder stays the identity mapping.
     const mine = { byGood: { 3: [20, 21, 22, 23, 24] }, default: 0 };
     expect(resolveResourceDraw(mine, { ...resource(3), level: 5, levels: 5 })).toEqual({ bob: 24 });
@@ -75,7 +81,7 @@ describe('resolveResourceDraw - per-good resource node binding', () => {
   it('indexes a GROUND DROP by its fill (unit count) - one dug ore draws the single-piece frame', () => {
     // The ore pickup records author a 5-state fewest-to-most ladder where a state is one unit.
     const ore = {
-      byGood: { 4: [30, 31, 32, 33, 34].map((bob) => ({ layer: 'ls_goods.iron', bob })) },
+      byGood: { 4: [30, 31, 32, 33, 34].map((bob) => ({ layer: 'objects/goods/body.iron', bob })) },
       default: 0,
     };
     const drop = (fill?: number): DrawItem => ({
@@ -83,16 +89,16 @@ describe('resolveResourceDraw - per-good resource node binding', () => {
       goodType: 4,
       ...(fill !== undefined ? { fill } : {}),
     });
-    expect(resolveResourceDraw(ore, drop(1))).toEqual({ bob: 30, layer: 'ls_goods.iron' }); // one unit
-    expect(resolveResourceDraw(ore, drop(3))).toEqual({ bob: 32, layer: 'ls_goods.iron' });
-    expect(resolveResourceDraw(ore, drop(99))).toEqual({ bob: 34, layer: 'ls_goods.iron' }); // clamps
-    expect(resolveResourceDraw(ore, drop())).toEqual({ bob: 34, layer: 'ls_goods.iron' }); // no fill → full
+    expect(resolveResourceDraw(ore, drop(1))).toEqual({ bob: 30, layer: 'objects/goods/body.iron' }); // one unit
+    expect(resolveResourceDraw(ore, drop(3))).toEqual({ bob: 32, layer: 'objects/goods/body.iron' });
+    expect(resolveResourceDraw(ore, drop(99))).toEqual({ bob: 34, layer: 'objects/goods/body.iron' }); // clamps
+    expect(resolveResourceDraw(ore, drop())).toEqual({ bob: 34, layer: 'objects/goods/body.iron' }); // no fill → full
   });
 });
 
 describe('resolveResourceDraw - a looping level', () => {
   const loop = {
-    byGood: { 7: [{ layer: 'ls_trees.beech', frames: [10, 11, 12, 13] as const }] },
+    byGood: { 7: [{ layer: 'objects/trees/body.beech', frames: [10, 11, 12, 13] as const }] },
     default: 0,
   };
   /** A node at half-cell `(hx, hy)`, placed the way the map-object layer places the same record. */
@@ -106,7 +112,7 @@ describe('resolveResourceDraw - a looping level', () => {
   it('steps one frame per tick from the node phase hx + hy, wrapping', () => {
     expect(resolveResourceDraw(loop, tree(0, 0), 0)).toEqual({
       bob: 10,
-      layer: 'ls_trees.beech',
+      layer: 'objects/trees/body.beech',
       looping: true,
     });
     expect(resolveResourceDraw(loop, tree(0, 0), 1.7)?.bob).toBe(11);
@@ -129,17 +135,17 @@ describe('resolveStockpileDraw - per-good ground piles + delivery flag', () => {
   const binding = {
     byGood: {
       5: [
-        { layer: 'ls_goods.goods_wood', bob: 0 },
-        { layer: 'ls_goods.goods_wood', bob: 1 },
-        { layer: 'ls_goods.goods_wood', bob: 2 },
-        { layer: 'ls_goods.goods_wood', bob: 3 },
-        { layer: 'ls_goods.goods_wood', bob: 4 },
+        { layer: 'objects/goods/body.goods_wood', bob: 0 },
+        { layer: 'objects/goods/body.goods_wood', bob: 1 },
+        { layer: 'objects/goods/body.goods_wood', bob: 2 },
+        { layer: 'objects/goods/body.goods_wood', bob: 3 },
+        { layer: 'objects/goods/body.goods_wood', bob: 4 },
       ],
     },
     flag: [
-      { layer: 'ls_temp.human_player01', bob: 33 },
-      { layer: 'ls_temp.human_player01', bob: 34 },
-      { layer: 'ls_temp.human_player01', bob: 35 },
+      { layer: 'objects/signs/body.human_player01', bob: 33 },
+      { layer: 'objects/signs/body.human_player01', bob: 34 },
+      { layer: 'objects/signs/body.human_player01', bob: 35 },
     ] as const,
     default: 0,
   };
@@ -161,26 +167,47 @@ describe('resolveStockpileDraw - per-good ground piles + delivery flag', () => {
       expect(resolveStockpileDraw(coloured, { ...pile(), kind, player: 2 }, 0)).toEqual({ bob: 0 });
     }
     expect(resolveStockpileDraw(coloured, { ...pile(5, 3), player: 4 }, 0)).toEqual({
-      layer: 'ls_goods.goods_wood',
+      layer: 'objects/goods/body.goods_wood',
       bob: 2,
     });
   });
 
   it('draws the flag for an EMPTY pile (no dominant good)', () => {
-    expect(resolveStockpileDraw(binding, pile(), 0)).toEqual({ bob: 33, layer: 'ls_temp.human_player01' });
+    expect(resolveStockpileDraw(binding, pile(), 0)).toEqual({
+      bob: 33,
+      layer: 'objects/signs/body.human_player01',
+    });
   });
 
   it('indexes a held pile by its fill amount (1-based), clamped into the heap frames', () => {
-    expect(resolveStockpileDraw(binding, pile(5, 1), 0)).toEqual({ bob: 0, layer: 'ls_goods.goods_wood' });
-    expect(resolveStockpileDraw(binding, pile(5, 3), 0)).toEqual({ bob: 2, layer: 'ls_goods.goods_wood' });
-    expect(resolveStockpileDraw(binding, pile(5, 5), 0)).toEqual({ bob: 4, layer: 'ls_goods.goods_wood' });
+    expect(resolveStockpileDraw(binding, pile(5, 1), 0)).toEqual({
+      bob: 0,
+      layer: 'objects/goods/body.goods_wood',
+    });
+    expect(resolveStockpileDraw(binding, pile(5, 3), 0)).toEqual({
+      bob: 2,
+      layer: 'objects/goods/body.goods_wood',
+    });
+    expect(resolveStockpileDraw(binding, pile(5, 5), 0)).toEqual({
+      bob: 4,
+      layer: 'objects/goods/body.goods_wood',
+    });
     // Over-full clamps to the fullest frame; a missing fill defaults to the smallest heap.
-    expect(resolveStockpileDraw(binding, pile(5, 99), 0)).toEqual({ bob: 4, layer: 'ls_goods.goods_wood' });
-    expect(resolveStockpileDraw(binding, pile(5), 0)).toEqual({ bob: 0, layer: 'ls_goods.goods_wood' });
+    expect(resolveStockpileDraw(binding, pile(5, 99), 0)).toEqual({
+      bob: 4,
+      layer: 'objects/goods/body.goods_wood',
+    });
+    expect(resolveStockpileDraw(binding, pile(5), 0)).toEqual({
+      bob: 0,
+      layer: 'objects/goods/body.goods_wood',
+    });
   });
 
   it('draws a filled loose pile as its heap ALONE - no flag planted through the goods', () => {
-    expect(resolveStockpileDraw(binding, pile(5, 3), 0)).toEqual({ bob: 2, layer: 'ls_goods.goods_wood' });
+    expect(resolveStockpileDraw(binding, pile(5, 3), 0)).toEqual({
+      bob: 2,
+      layer: 'objects/goods/body.goods_wood',
+    });
   });
 
   it('draws a delivery flag as the flag marker alone (it holds no goods - its heaps are separate entities)', () => {
@@ -188,7 +215,7 @@ describe('resolveStockpileDraw - per-good ground piles + delivery flag', () => {
     // layers of one draw.
     expect(resolveStockpileDraw(binding, { ...pile(), isFlag: true }, 0)).toEqual({
       bob: 33,
-      layer: 'ls_temp.human_player01',
+      layer: 'objects/signs/body.human_player01',
     });
   });
 });
@@ -201,7 +228,7 @@ describe('resolveSpriteBobId - grounddrop (freshly-felled trunk) via the trunk b
     settler: 10,
     building: 20,
     resource: 30,
-    trunk: { byGood: { 5: [{ layer: 'ls_goods.goods_trunk', bob: 70 }] }, default: 99 },
+    trunk: { byGood: { 5: [{ layer: 'objects/goods/body.goods_trunk', bob: 70 }] }, default: 99 },
   };
 
   it("draws the good's pickup-stage trunk from the `trunk` binding (its own kind, not resource/stockpile)", () => {

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { type BobSequenceSet, isFigureLayer, type JobGraphics } from '@open-northland/data';
+import type { BobSequenceSet, JobGraphics } from '@open-northland/data';
 import {
   extractJobBaseGraphics,
   extractJobChangeGraphics,
@@ -23,7 +23,7 @@ export function withoutAbsentShadows<Row extends { readonly shadowBody?: string 
   const cast = new Set(figures.map(({ shadowlib }) => shadowlib));
   return rows.map((row) => {
     const { shadowBody, ...rest } = row;
-    return isFigureLayer(shadowBody) && !cast.has(shadowBody) ? rest : row;
+    return cast.has(shadowBody) ? row : rest;
   });
 }
 

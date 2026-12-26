@@ -204,7 +204,7 @@ function withGlow(char: SettlerCharacter, glow: NonNullable<SettlerCharacter['gl
 }
 
 /** What one tribe's table is composed from: its looks, the loaded bob sets and each body's playable
- *  `[bobseq]` rows. */
+ *  clip rows. */
 export interface TribeCharacterInputs {
   readonly looks: ReadonlyMap<CharacterSpecId, readonly ResolvedLook[]>;
   readonly animalJobs?: ReadonlyMap<number, readonly ResolvedLook[]>;

@@ -12,7 +12,7 @@ const ir: ContentIr = {
       index: 0,
       editName: 'Flame',
       logicType: 0,
-      bmd: 'art/flame.bmd',
+      bmd: 'sprites/objects/flame/body.bmd',
       paletteName: 'fire',
       frames: [{ state: 0, bobIds: [4, 5] }],
       loopAnimation: true,
@@ -22,7 +22,7 @@ const ir: ContentIr = {
 describe('landscape overlay bindings', () => {
   it('resolves exact authored names, preserves offsets and skips missing graphics', () => {
     expect(landscapeOverlayRefs(ir, 2)[42]).toEqual({
-      0: [{ slot: 0, layer: 'flame.fire', frames: [4, 5], x: 4, y: -5, animated: true }],
+      0: [{ slot: 0, layer: 'objects/flame/body.fire', frames: [4, 5], x: 4, y: -5, animated: true }],
     });
     expect(landscapeOverlayRefs(ir, 1)).toEqual({});
     expect(landscapeOverlayRefs(ir, 2, 'other')).toEqual({});

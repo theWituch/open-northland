@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { chimneyLookup } from '../../src/building-gfx/chimneys.js';
 import type { ContentIr } from '../../src/ir/rows.js';
 
-const VIKING_BODIES = 'data/engine2d/bin/bobs/ls_houses_viking.bmd';
-const WORKSHOP_BODIES = 'data/engine2d/bin/bobs/ls_houses_viking2.bmd';
+const VIKING_BODIES = 'sprites/buildings/viking/home/body.bmd';
+const WORKSHOP_BODIES = 'sprites/buildings/viking/workshop/body.bmd';
 /** A workshop body of its own bob set. */
 const SMITHY_BOB = 150;
 /** A body of the default building atlas. */
@@ -20,11 +20,11 @@ const IR: ContentIr = {
 describe('chimneyLookup', () => {
   it('gives a body every one of its chimneys, under any palette', () => {
     const lookup = chimneyLookup(IR);
-    const plain = lookup('ls_houses_viking2.house01', SMITHY_BOB);
+    const plain = lookup('buildings/viking/workshop/body.house01', SMITHY_BOB);
     expect(plain).toEqual([
       { x: -80, y: -120, smoke: 'forge' },
       { x: 12, y: -90, smoke: 'forge' },
     ]);
-    expect(lookup('ls_houses_viking2.player_03', SMITHY_BOB)).toBe(plain);
+    expect(lookup('buildings/viking/workshop/body.player_03', SMITHY_BOB)).toBe(plain);
   });
 });

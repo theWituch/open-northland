@@ -20,7 +20,7 @@ const FRUITS_LT = BUSH_WITH_FRUITS_LOGIC_TYPE; // 11 - only these records seed a
 const FLOWER_LT = 10;
 const EMPTY_LT = 9;
 
-/** A one-state bush `[GfxLandscape]` row in the `ls_trees` bmd, recoloured by `palette`. */
+/** A one-state bush `[GfxLandscape]` row in the `objects/trees` bmd, recoloured by `palette`. */
 function bushRow(
   index: number,
   logicType: number,
@@ -28,7 +28,7 @@ function bushRow(
   bob: number,
   editName: string,
 ): LandscapeGfxRow {
-  return landscapeRow(index, logicType, palette, [{ state: 1, bobIds: [bob] }], 'ls_trees', editName);
+  return landscapeRow(index, logicType, palette, [{ state: 1, bobIds: [bob] }], 'objects/trees', editName);
 }
 
 // bush 01: fruits + flower share the `bush01` palette (one served stem), empty draws from the `tree01`
@@ -37,8 +37,8 @@ const BUSH01_FRUITS = bushRow(806, FRUITS_LT, 'bush01', 288, 'bush 01 fruits');
 const BUSH01_FLOWER = bushRow(805, FLOWER_LT, 'bush01', 279, 'bush 01 flower');
 const BUSH01_EMPTY = bushRow(325, EMPTY_LT, 'tree01', 270, 'bush 01 empty');
 
-const RIPE_STEM = 'ls_trees.bush01';
-const BARE_STEM = 'ls_trees.tree01';
+const RIPE_STEM = 'objects/trees/body.bush01';
+const BARE_STEM = 'objects/trees/body.tree01';
 
 function irOf(...rows: readonly LandscapeGfxRow[]): ContentIr {
   return { landscapeGfx: [...rows] } as ContentIr;

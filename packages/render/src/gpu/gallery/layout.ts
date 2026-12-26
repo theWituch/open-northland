@@ -1,4 +1,4 @@
-/** One animation to show: its label + the `[bobseq]` range, its direction count, and its head base. */
+/** One animation to show: its label + the clip's range, its direction count, and its head base. */
 export interface GalleryClip {
   readonly label: string;
   readonly start: number;

@@ -19,7 +19,7 @@ function content(): ContentSet {
     tribeId: 1,
     typeId,
     level: at,
-    bmd: 'smithy.bmd',
+    bmd: 'sprites/objects/smithy/body.bmd',
     paletteName: 'house01',
     bobId: at,
     editName: 'viking smithy',

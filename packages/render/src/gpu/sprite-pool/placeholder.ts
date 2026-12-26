@@ -13,7 +13,7 @@ type BoxKind = Exclude<SpriteKind, 'projectile'>;
  * can rotate the whole graphic to the flight heading; `halfSpan` is a part's half-height off the shaft
  * line. Only the head reaches the forward extreme and it is the palest part, so a player reads which way
  * the shot travels. Its narrow 24 px silhouette stays subordinate to the actor art while surviving the
- * ×2 world view. Approximation: no arrow bob exists in the extracted `[bobseq]` lanes, so this is the
+ * ×2 world view. Approximation: no arrow bob exists in the pack's clips, so this is the
  * fallback until the effects bmds are decoded.
  */
 export const ARROW = {

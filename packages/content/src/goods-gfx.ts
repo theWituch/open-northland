@@ -2,7 +2,7 @@ import { fetchJsonOrNull } from './net.js';
 
 /**
  * Goods-icon content bindings for the pipeline's `goods` stage. A good's HUD icon is its on-map pile
- * graphic: the engine shares one monochrome `ls_goods.bmd` sheet recoloured through one of the goods-LUT
+ * graphic: the engine shares one monochrome `objects/goods` sheet recoloured through one of the goods-LUT
  * palettes, so a good maps to (atlas frame, palette row), not a unique bitmap. The binding is keyed by the
  * good's string id, stable across the sandbox and the extracted IR, which number goods differently. A
  * checkout without `content/` yields `null` and consumers draw their text row without an icon.
@@ -10,7 +10,7 @@ import { fetchJsonOrNull } from './net.js';
 
 /** One good's icon binding as it ships in `content/goods/manifest.json`. */
 export interface GoodIcon {
-  /** `ls_goods` atlas frame index (bob id) - the good's state-1 pile graphic (the compact store icon). */
+  /** `objects/goods` atlas frame index (bob id) - the good's state-1 pile graphic (the compact store icon). */
   readonly frame: number;
   /** The recolor palette name (a goods-LUT row, resolved via the manifest order). */
   readonly palette: string;

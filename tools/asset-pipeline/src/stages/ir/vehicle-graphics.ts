@@ -48,7 +48,7 @@ export interface VehicleGraphicsInput {
   readonly palettes: readonly PaletteAlias[];
 }
 
-/** A `[bobseq]` run's first bob id, keyed by sequence name, for the sequences of one bob set. */
+/** The first bob id of each clip of one bob set, by the clip's name. */
 function sequenceStarts(sets: readonly BobSequenceSet[], body: string): ReadonlyMap<string, number> {
   const starts = new Map<string, number>();
   for (const set of sets) {
@@ -84,9 +84,9 @@ export function paletteFamily(bodyPalette: string, palettes: readonly PaletteAli
 }
 
 /**
- * Joins each vehicle body binding with its type's animation records. A `[bobseq]`-relative record is
- * resolved to bob ids through the sequence table of the binding's own bob set; a record naming a
- * sequence that set lacks is dropped with a warning. A binding whose vehicle type is not in the table
+ * Joins each vehicle body binding with its type's animation records. A record's frames count from its
+ * clip's first and are resolved to bob ids of the binding's own bob set; a record naming a clip that
+ * set lacks is dropped with a warning. A binding whose vehicle type is not in the table
  * yields no row.
  */
 export function buildVehicleGraphics(input: VehicleGraphicsInput): VehicleGraphics[] {
@@ -101,11 +101,7 @@ export function buildVehicleGraphics(input: VehicleGraphicsInput): VehicleGraphi
     const resolve = (bodySeq: string, dirFrames: readonly (readonly number[])[]): number[][] | undefined => {
       const start = starts.get(bodySeq);
       if (start === undefined) {
-        reportMissing(
-          'ir',
-          `vehicle ${vehicle.id} tribe ${tribe}`,
-          `${binding.bmd} has no sequence ${bodySeq}`,
-        );
+        reportMissing('ir', `vehicle ${vehicle.id} tribe ${tribe}`, `${binding.bmd} has no clip ${bodySeq}`);
         return undefined;
       }
       return offsetFrames(dirFrames, start);

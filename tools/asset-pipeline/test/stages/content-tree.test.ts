@@ -1,21 +1,8 @@
 import { ATLAS_PALETTE_BYTES, type BobAtlas } from '@open-northland/formats/atlas/index';
 import type { RgbaImage } from '@open-northland/formats/image';
 import { afterEach, describe, expect, it } from 'vitest';
-import { assertDistinctBobBasenames, BobAtlasCatalog } from '../../src/stages/content-tree.js';
+import { BobAtlasCatalog } from '../../src/stages/content-tree.js';
 import { makeTempDir } from '../support/game-tree.js';
-
-describe('assertDistinctBobBasenames', () => {
-  it('reports every colliding pair in one throw - a rerun costs a full conversion', () => {
-    expect(() =>
-      assertDistinctBobBasenames([
-        'data/engine2d/bin/bobs/mur.bmd',
-        'data/engine2d/bin/bobs/nowe/mur.bmd',
-        'data/engine2d/bin/bobs/f_bakery.bmd',
-        'data/engine2d/bin/bobs/test/f_bakery.bmd',
-      ]),
-    ).toThrow(/nowe\/mur\.bmd.*mur\.<suffix>.*test\/f_bakery\.bmd.*f_bakery\.<suffix>/s);
-  });
-});
 
 describe('BobAtlasCatalog sheet sharing', () => {
   const cleanups: Array<() => Promise<void>> = [];

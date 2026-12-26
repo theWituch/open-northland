@@ -39,7 +39,7 @@ function animalGfxAtomicRow(
 }
 
 /**
- * The tribe's walk `[bobseq]` name: the first `[gfxwalkatomic]` unloaded row across the animal jobs whose
+ * The tribe's walk clip name: the first `[gfxwalkatomic]` unloaded row across the animal jobs whose
  * sequence is a clean ×8 strip. The wolves/lions author a second, faster `..._running` row;
  * the ordinary gait is the first valid row and the faster row is bound separately.
  */
@@ -114,7 +114,7 @@ function animalWalkAnim(
   return uniform ? block : { start: row.start, frameLists: facingLists, loop: true };
 }
 
-/** An idle action's `[gfxanimatomic]` row and its `[bobseq]` pool start. */
+/** An idle action's `[gfxanimatomic]` row and its clip's start. */
 interface IdlePick {
   readonly start: number;
   readonly row: GfxAnimAtomicRow;

@@ -17,7 +17,7 @@ export interface TribeLook {
   /** The body's shadow bob stem (`people/frank/man/shadow`), when the record names one. Its silhouettes
    *  parallel the body's own bob ids. */
   readonly shadowBmd?: string;
-  /** The head-look stems in `gfxbobmanagerhead` slot order, deduplicated; empty for a body-only look. */
+  /** The head-look stems in the order of the record's `heads`, deduplicated; empty for a body-only look. */
   readonly headBmds: readonly string[];
   readonly bodyPalette: string;
   readonly headPalette: string;

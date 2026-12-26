@@ -3,7 +3,7 @@ import type { BobSeqRow } from '../ir/rows.js';
 import { DIRS } from './sequences.js';
 
 /**
- * Returns `fallback` verbatim when the named `[bobseq]` sequence is missing or empty, so a partial IR keeps
+ * Returns `fallback` verbatim when the named clip is missing or empty, so a partial IR keeps
  * the known-good range rather than a computed bogus one.
  */
 export function directionalAnimFromSeq(
@@ -24,7 +24,7 @@ export function directionalAnimFromSeq(
 }
 
 /**
- * A named ×8 `[bobseq]` row as a directional animation, or `undefined` when the row is missing, empty, or
+ * A named ×8 clip row as a directional animation, or `undefined` when the row is missing, empty, or
  * not a clean ×8 strip, so a malformed IR can never become a bogus frame range. When `walkLists` carries
  * the sequence's `gfxwalkframelist` lists, their authored cut wins over the whole-block reading.
  */
@@ -145,7 +145,7 @@ export function programFrameLists(
   });
 }
 
-/** A `[bobseq]` row as a facing-locked clip, the `clipDirs` reading for a non-×8 strip; `undefined` for a
+/** A clip row as a facing-locked clip, the `clipDirs` reading for a non-×8 strip; `undefined` for a
  *  missing or empty row so a caller can chain a fallback. */
 export function singleDirAnim(row: BobSeqRow | undefined): DirectionalAnim | undefined {
   if (row === undefined || row.length <= 0) return undefined;

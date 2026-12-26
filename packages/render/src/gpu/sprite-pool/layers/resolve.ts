@@ -404,7 +404,7 @@ function stretchedLayer(
 
 /**
  * A ground pile / delivery flag has no shared `kindLayers` layer of its own, so it draws only from a
- * loaded named family (the `ls_goods` pile / `ls_temp` flag atlases); anything else draws the
+ * loaded named family (the `objects/goods` pile / `objects/signs` flag atlases); anything else draws the
  * placeholder heap. Its cast shadow comes from the family's `_s` twin like every other kind.
  */
 function pushStockpileLayers(out: LayerBuffer, sheet: SpriteSheet, item: DrawItem, tick: number): boolean {
@@ -416,8 +416,8 @@ function pushStockpileLayers(out: LayerBuffer, sheet: SpriteSheet, item: DrawIte
 }
 
 /**
- * A stump (`ls_trees_dead` debris), a freshly-felled trunk on the ground (`landscapeToPickup` LOG), a
- * wild berry bush (the `ls_trees` bush frames) or a chest (`ls_chest`). Like {@link pushStockpileLayers}
+ * A stump (`objects/dead_trees` debris), a freshly-felled trunk on the ground (`landscapeToPickup` LOG), a
+ * wild berry bush (the `objects/trees` bush frames) or a chest (`objects/chests`). Like {@link pushStockpileLayers}
  * these have no shared `kindLayers` layer, but each resolves through the per-good resource resolver, whose
  * null draw is a data-pinned invisible level: draw nothing, not the placeholder.
  */

@@ -41,7 +41,7 @@ export interface CharacterGfx {
   /** The clips this tribe's own records name for the spec's job, taken where the body does not draw the
    *  transcribed viking one. */
   readonly tribeSeqs?: TribeJobSeqs;
-  /** The body's own bob pool, consulted for a frame a program addresses past its `[bobseq]` row. */
+  /** The body's own bob pool, consulted for a frame a program addresses past its clip row. */
   readonly bodyAtlas?: SpriteAtlas;
   /** Optional extra gestures require matching head frames on every head look. */
   readonly headAtlases?: readonly SpriteAtlas[];
@@ -154,7 +154,7 @@ function subClipAnims(
 }
 
 /**
- * Build one character's binding from its spec, its body's decoded `[bobseq]` rows, and the extracted
+ * Build one character's binding from its spec, its body's decoded clip rows, and the extracted
  * animation tables. Every slot prefers the authored program, whose frame lists carry holds, facings, and
  * cuts a bare bobseq range cannot encode, and falls back to the raw strip when the IR carries none.
  * Returns `null` when neither the walk nor a wait resolves, so the character is dropped and its jobs draw
@@ -239,7 +239,7 @@ export function characterBinding(
   const meal = byAtomic[EAT_ATOMIC];
   if (meal !== undefined && byAtomic[EAT_CANDY_ATOMIC] === undefined) byAtomic[EAT_CANDY_ATOMIC] = meal;
 
-  // The attack swing binds only when both the `[bobseq]` row and the action-81 frame lists resolve, so a
+  // The attack swing binds only when both the clip row and the action-81 frame lists resolve, so a
   // body or IR missing either has no attack animation rather than a bogus uniform slice.
   const attackSeq = pickSeq(seqByName, spec.attack, tribeSeqs?.attack);
   if (attackSeq !== undefined) {

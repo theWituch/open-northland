@@ -23,7 +23,7 @@ import type {
 } from '@open-northland/data';
 import { figureLayerRef } from '@open-northland/data';
 
-/** One decoded `[bobseq]` sequence: a named frame range in its imagelib's bob pool. */
+/** One clip: a named frame range in its bob set. */
 export interface BobSeqRow {
   readonly name: string;
   readonly start: number;
@@ -356,5 +356,5 @@ export interface ContentIr {
   readonly sounds?: SoundBank;
 }
 
-/** The `[bobseq]` imagelib whose sequences drive the settler - the body bob set the head atlas shares ids with. */
+/** The bob set whose clips drive the settler - the body bob set the head atlas shares ids with. */
 export const BODY_IMAGELIB = figureLayerRef('people/viking/man', 'body');

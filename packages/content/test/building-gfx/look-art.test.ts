@@ -7,9 +7,9 @@ const FRANK = 2;
 const HOME = 2;
 const NEXT_TIER = 3;
 const HOME_RECORD = 'viking home';
-const VIKING4_BMD = 'data/x/ls_houses_viking4.bmd';
-const VIKING4_HOUSE01 = 'ls_houses_viking4.house01';
-const VIKING4_HOUSE02 = 'ls_houses_viking4.house02';
+const VIKING4_BMD = 'sprites/buildings/viking/tower/body.bmd';
+const VIKING4_HOUSE01 = 'buildings/viking/tower/body.house01';
+const VIKING4_HOUSE02 = 'buildings/viking/tower/body.house02';
 
 const body = (bobId: number, over: Partial<BuildingBobRow> = {}): BuildingBobRow => ({
   tribeId: VIKING,

@@ -613,7 +613,7 @@ export class Workspace implements InputTarget {
 
   /** Show a changed frame of any figure, its layer the one painted. */
   private async openChanged({ pictures, bob }: Restored['frames'][number]): Promise<void> {
-    const figure = figureLayerOf(pictures.path)?.figure ?? '';
+    const figure = figureLayerOf(pictures.path).figure;
     const head = pictures.layer.startsWith('head_') ? pictures.layer : null;
     await this.open(figure, { use: { key: null }, head, at: pictures.placeOf(bob) ?? undefined });
     this.pickLayer(head === null ? pictures.layer : 'head');

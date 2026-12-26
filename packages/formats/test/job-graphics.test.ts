@@ -8,23 +8,21 @@ const JOBGRAPHICS_INI = `<CULTURES_CIF_BEGIN><03FD><00000351> Don't modify this 
 [jobbasegraphics]
 logictribe 1
 logicjob 6
-gfxbobmanagerbody 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00.bmd" "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00_s.bmd"
-gfxbobmanagerhead 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Head_00.bmd"
-gfxbobmanagerhead 1 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Head_01.bmd"
+figure "people/north/cook"
+heads "hat" "bald"
 gfxpalettebasebody "test_human_00"
 gfxpalettebasehead "test_human_00"
 gfxpaletterandom "Vik_Man_Base"
 [jobbasegraphics]
 logictribe 2
 logicjob 31
-gfxbobmanagerbody 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_32.bmd"
-gfxbobmanagerhead 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Head_33.bmd"
-gfxbobmanagerhead 1 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Head_34.bmd"
+figure "people/north/guard"
+heads "helmet" "hood"
 gfxpalettebasebody "test_human_00"
 gfxpalettebasehead "Human_Special"
 [jobbasegraphics]
 logicjob 6
-gfxbobmanagerbody 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_99.bmd"
+figure "people/north/smith"
 <CULTURES_CIF_END> Don't modify this line!`;
 
 const MOD_SRC = { file: 'rules/types/humanstype/jobgraphics.ini', layer: 'mod' } as const;
@@ -36,9 +34,9 @@ describe('jobGraphicsRows', () => {
       {
         tribe: 1,
         job: 6,
-        body: 'data/engine2d/bin/bobs/cr_hum_body_00.bmd',
-        shadowBody: 'data/engine2d/bin/bobs/cr_hum_body_00_s.bmd',
-        heads: ['data/engine2d/bin/bobs/cr_hum_head_00.bmd', 'data/engine2d/bin/bobs/cr_hum_head_01.bmd'],
+        body: 'sprites/people/north/cook/body.bmd',
+        shadowBody: 'sprites/people/north/cook/shadow.bmd',
+        heads: ['sprites/people/north/cook/head_hat.bmd', 'sprites/people/north/cook/head_bald.bmd'],
         bodyPalette: 'test_human_00',
         headPalette: 'test_human_00',
         randomPalettes: ['vik_man_base'],
@@ -47,8 +45,9 @@ describe('jobGraphicsRows', () => {
       {
         tribe: 2,
         job: 31,
-        body: 'data/engine2d/bin/bobs/cr_hum_body_32.bmd',
-        heads: ['data/engine2d/bin/bobs/cr_hum_head_33.bmd', 'data/engine2d/bin/bobs/cr_hum_head_34.bmd'],
+        body: 'sprites/people/north/guard/body.bmd',
+        shadowBody: 'sprites/people/north/guard/shadow.bmd',
+        heads: ['sprites/people/north/guard/head_helmet.bmd', 'sprites/people/north/guard/head_hood.bmd'],
         bodyPalette: 'test_human_00',
         headPalette: 'human_special',
         randomPalettes: [],
@@ -70,16 +69,16 @@ describe('firstPerJob', () => {
 const JOBCHANGEGRAPHICS_INI = `[jobchangegraphics]
 logictribe 1
 logicjob 25
-gfxbobmanagerbody 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00.bmd"
+figure "people/north/cook"
 gfxpaletterandom "Vik_Man_ChangeJobTrader"
 gfxpaletterandom "Vik_Man_ChangeJob"
 [jobchangegraphics]
 logictribe 1
 logicjob 30
-gfxbobmanagerbody 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00.bmd"
+figure "people/north/cook"
 [jobchangegraphics]
 logicjob 6
-gfxbobmanagerbody 0 "Data\\Engine2D\\Bin\\Bobs\\CR_Hum_Body_00.bmd"
+figure "people/north/cook"
 gfxpaletterandom "Vik_Man_ChangeJob"
 `;
 

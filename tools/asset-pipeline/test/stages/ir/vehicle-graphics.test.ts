@@ -182,7 +182,7 @@ describe('buildVehicleGraphics', () => {
     });
   });
 
-  it('drops and reports a row naming a sequence the body lacks, and keeps the rest', async () => {
+  it('drops and reports a row naming a clip the body lacks, and keeps the rest', async () => {
     const base = input();
     const { result, report } = await collectReport(async () =>
       buildVehicleGraphics({
@@ -196,12 +196,12 @@ describe('buildVehicleGraphics', () => {
     const handcartRow = {
       stage: 'ir',
       subject: 'vehicle handcart tribe 1',
-      reason: 'sprites/vehicles/cart/body.bmd has no sequence vehicles_missing',
+      reason: 'sprites/vehicles/cart/body.bmd has no clip vehicles_missing',
     };
     const shipRow = {
       stage: 'ir',
       subject: 'vehicle ship_small tribe 1',
-      reason: 'sprites/vehicles/longship_small/body.bmd has no sequence vehicles_missing',
+      reason: 'sprites/vehicles/longship_small/body.bmd has no clip vehicles_missing',
     };
     // One report per dropped row: the handcart's and both of the ship's.
     expect(report.missing).toEqual([handcartRow, shipRow, shipRow]);

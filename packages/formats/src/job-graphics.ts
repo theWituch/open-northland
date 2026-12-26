@@ -7,14 +7,14 @@ import { type JobBaseGraphicsBinding, makeSource, type SourceRef } from './ini.j
 export function jobGraphicsRows(records: readonly JobBaseGraphicsBinding[], src: SourceRef): JobGraphics[] {
   const rows: JobGraphics[] = [];
   for (const rec of records) {
-    const body = rec.body[0];
+    const { body } = rec;
     if (rec.tribeId === undefined || rec.jobId === undefined || body === undefined) continue;
     rows.push({
       tribe: rec.tribeId,
       job: rec.jobId,
       body: body.bmd,
-      ...(body.shadowBmd !== undefined ? { shadowBody: body.shadowBmd } : {}),
-      heads: rec.head.map((h) => h.bmd),
+      shadowBody: body.shadowBmd,
+      heads: [...rec.heads],
       ...(rec.bodyPalette !== undefined ? { bodyPalette: rec.bodyPalette } : {}),
       ...(rec.headPalette !== undefined ? { headPalette: rec.headPalette } : {}),
       randomPalettes: [...rec.randomPalettes],

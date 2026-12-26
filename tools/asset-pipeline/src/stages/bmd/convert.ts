@@ -1,4 +1,4 @@
-import { type BobSequenceSet, isFigureLayer, type LandscapeGfx } from '@open-northland/data';
+import type { BobSequenceSet, LandscapeGfx } from '@open-northland/data';
 import {
   type BobAtlas,
   type PackBobAtlasOptions,
@@ -14,7 +14,6 @@ import { decodePcx } from '@open-northland/formats/pcx';
 import { errorMessage } from '../../errors.js';
 import { reportMissing } from '../../report.js';
 import {
-  assertDistinctBobBasenames,
   type BobAtlasCatalog,
   bobAtlasStem,
   INDEXED_ATLAS_SUFFIX,
@@ -66,8 +65,7 @@ interface ResolvedBinding {
  * shows carries its RGB sheet beside as its picture. Shadow `.bmd`s convert separately
  * ({@link convertShadowBmdTree}).
  *
- * Per-binding boundary failures are warned and skipped; a basename collision is the one fatal case
- * ({@link assertDistinctBobBasenames}), having no per-binding answer.
+ * Per-binding boundary failures are warned and skipped.
  *
  * `buildTimeBmds` (the `.bmd` paths a `[GfxHouse]` record claims) bake `'build-time'` alpha. It is keyed
  * on the `.bmd` path alone, not `(bmd, palette)`, because the build-time bytes live in the bob geometry
@@ -85,7 +83,6 @@ export async function convertBmdTree(
   sequenceSets: readonly BobSequenceSet[],
 ): Promise<BmdConversion[]> {
   const { bindings, palettes, buildTimeBmds, coverageBobs } = graphics;
-  assertDistinctBobBasenames(bindings.map((b) => b.bmd).filter((ref) => tree.has(ref)));
   const paletteByName = paletteAliasMap(palettes);
   const seen = new Set<string>();
   const byBmd = new Map<string, ResolvedBinding[]>();
@@ -98,22 +95,15 @@ export async function convertBmdTree(
       reportMissing('bmd', binding.bmd, `unknown palette "${binding.paletteName}"`);
       continue;
     }
-    const pcxSource = tree.get(pcxRel);
-    const bmdSource = tree.get(binding.bmd);
-    if (pcxSource === undefined || bmdSource === undefined) {
-      const missing = pcxSource === undefined ? `palette ${pcxRel}` : `bmd ${binding.bmd}`;
+    const readPicture = tree.pictures.get(pcxRel);
+    if (readPicture === undefined || !tree.bobSets.has(binding.bmd)) {
+      const missing = readPicture === undefined ? `palette ${pcxRel}` : `bmd ${binding.bmd}`;
       reportMissing('bmd', binding.bmd, `${missing} not found in any source layer`);
-      continue;
-    }
-    if (!/\.bmd$/i.test(bmdSource.rel)) {
-      // The served stem is the basename minus `.bmd`, so a `.bmd`-less name would carry its own
-      // extension into the atlas name. The extractor only emits `.bmd` paths, so this is a guard.
-      reportMissing('bmd', binding.bmd, 'source has no .bmd extension');
       continue;
     }
     let palette: Uint8Array | undefined;
     try {
-      palette = decodePcx(await pcxSource.read()).palette;
+      palette = decodePcx(await readPicture()).palette;
     } catch (err) {
       reportMissing('bmd', binding.bmd, errorMessage(err));
       continue;
@@ -128,19 +118,19 @@ export async function convertBmdTree(
   }
   const done: BmdConversion[] = [];
   for (const [bmd, group] of byBmd) {
-    const bmdSource = tree.get(bmd);
-    if (bmdSource === undefined) continue;
+    const compose = tree.bobSets.get(bmd);
+    if (compose === undefined) continue;
     const coverage = coverageBobs.get(bmd);
     const stems = group.map((binding) => {
       const slug = paletteSlug(binding.paletteName);
-      return { ...binding, slug, inColour: domPictures.has(bobAtlasStem(bmdSource.rel, slug)) };
+      return { ...binding, slug, inColour: domPictures.has(bobAtlasStem(bmd, slug)) };
     });
     const sharing = stems.filter((stem) => !stem.inColour).length;
     const house = buildTimeBmds.has(bmd);
     const shared = house || sharing > 1 || (sharing === 1 && isCharacterBmd(bmd));
     let decoded: Bmd;
     try {
-      decoded = await bmdSource.readBmd();
+      decoded = compose();
     } catch (err) {
       reportMissing('bmd', bmd, errorMessage(err));
       continue;
@@ -166,8 +156,8 @@ export async function convertBmdTree(
           indexed === undefined || (inColour && !house)
             ? packBobAtlas(decoded, palette, options)
             : { indexed, palette, ...(inColour ? { picture: packBobAtlas(decoded, palette, options) } : {}) };
-        const { image } = await writeSourceBobAtlas(atlases, bmdSource.rel, slug, atlas);
-        done.push({ bmd, paletteName, image, stem: bobAtlasStem(bmdSource.rel, slug) });
+        const { image } = await writeSourceBobAtlas(atlases, bmd, slug, atlas);
+        done.push({ bmd, paletteName, image, stem: bobAtlasStem(bmd, slug) });
       } catch (err) {
         reportMissing('bmd', bmd, errorMessage(err));
       }
@@ -183,7 +173,7 @@ const SHADOW_ATLAS_SUFFIX = 'shadow';
 /**
  * Converts the shadow `.bmd` of every binding that names one (`GfxBobLibs`/`shadowlib` second value)
  * into a packed shadow atlas at `<shadow-basename>.shadow`. A shadow bob set parallels
- * its body's bob ids (observed: `ls_trees_s.bmd` mirrors `ls_trees.bmd`'s 493 slots), so a consumer
+ * its body's bob ids (a figure's layers have the same ids), so a consumer
  * looks a caster's shadow up by the body's own bob id. One atlas per shadow `.bmd`, since a shadow has
  * no palette for recolours to differ by.
  */
@@ -192,28 +182,18 @@ export async function convertShadowBmdTree(
   atlases: BobAtlasCatalog,
   tree: SourceAssetIndex,
 ): Promise<string[]> {
-  const convertible = (ref: string | undefined): ref is string => ref !== undefined && tree.has(ref);
-  assertDistinctBobBasenames(graphics.bindings.map((b) => b.shadowBmd).filter(convertible));
   const seen = new Set<string>();
   const done: string[] = [];
   for (const binding of graphics.bindings) {
     const shadowBmd = binding.shadowBmd;
     if (shadowBmd === undefined || seen.has(shadowBmd)) continue;
     seen.add(shadowBmd);
-    const source = tree.get(shadowBmd);
-    if (source === undefined) {
-      // A record names its figure alone, and a figure need not cast a shadow.
-      if (isFigureLayer(shadowBmd)) continue;
-      reportMissing('shadow bmd', shadowBmd, 'not found in any source layer');
-      continue;
-    }
-    if (!/\.bmd$/i.test(source.rel)) {
-      reportMissing('shadow bmd', shadowBmd, 'source has no .bmd extension');
-      continue;
-    }
+    const compose = tree.bobSets.get(shadowBmd);
+    // A record names its figure alone, and a figure need not cast a shadow.
+    if (compose === undefined) continue;
     try {
-      const atlas = packShadowBobAtlas(await source.readBmd());
-      const { image } = await writeSourceBobAtlas(atlases, source.rel, SHADOW_ATLAS_SUFFIX, atlas);
+      const atlas = packShadowBobAtlas(compose());
+      const { image } = await writeSourceBobAtlas(atlases, shadowBmd, SHADOW_ATLAS_SUFFIX, atlas);
       done.push(image);
     } catch (err) {
       reportMissing('shadow bmd', shadowBmd, errorMessage(err));
@@ -236,16 +216,16 @@ export async function convertEffectBmdTree(
   for (const r of records) if (r.userFxMatrix && r.bmd !== undefined) effectBmds.add(r.bmd);
   const done: string[] = [];
   for (const bmdRef of effectBmds) {
-    const source = tree.get(bmdRef);
-    if (source === undefined || !/\.bmd$/i.test(source.rel)) {
-      reportMissing('effect bmd', bmdRef, 'no .bmd source in any layer');
+    const compose = tree.bobSets.get(bmdRef);
+    if (compose === undefined) {
+      reportMissing('effect bmd', bmdRef, 'no such figure in the pack');
       continue;
     }
     try {
-      const atlas = packDisplacementBobAtlas(await source.readBmd());
+      const atlas = packDisplacementBobAtlas(compose());
       const { image } = await writeSourceBobAtlas(
         atlases,
-        source.rel,
+        bmdRef,
         INDEXED_ATLAS_SUFFIX,
         atlas,
         'displacement',

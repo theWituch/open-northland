@@ -48,17 +48,17 @@ describe('figures kept as one file per clip', () => {
   });
 
   it('serves each layer as one bob set with the ids of the others', async () => {
-    const assets = await indexSourceAssets({ data });
-    expect([...assets.keys()]).toEqual([
+    const { bobSets } = await indexSourceAssets({ data });
+    expect([...bobSets.keys()]).toEqual([
       'sprites/people/north/cook/body.bmd',
       'sprites/people/north/cook/head_hat.bmd',
     ]);
-    const pixelsOf = async (ref: string) => {
-      const bmd = await assets.get(ref)?.readBmd();
+    const pixelsOf = (ref: string) => {
+      const bmd = bobSets.get(ref)?.();
       return bmd?.bobs.map((bob, i) => (bob.type === 0 ? 0 : decodeBobFrame(bmd, i).pixels[0]));
     };
-    expect(await pixelsOf('sprites/people/north/cook/body.bmd')).toEqual([7, 8, 1, 2, 3]);
-    expect(await pixelsOf('sprites/people/north/cook/head_hat.bmd')).toEqual([0, 0, 4, 5, 6]);
+    expect(pixelsOf('sprites/people/north/cook/body.bmd')).toEqual([7, 8, 1, 2, 3]);
+    expect(pixelsOf('sprites/people/north/cook/head_hat.bmd')).toEqual([0, 0, 4, 5, 6]);
   });
 
   it('gives a look the shadow of its figure only where the figure casts one', async () => {

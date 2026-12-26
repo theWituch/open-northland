@@ -27,8 +27,8 @@ const GATE = 83;
 const CHEST = 85;
 const SKELETON = 87;
 const STONE_PILE = 17;
-const WAVES_BMD = 'waves.bmd';
-const GOODS_PICTURE = { bmd: 'goods.bmd', paletteName: 'goods' };
+const WAVES_BMD = 'sprites/objects/waves/body.bmd';
+const GOODS_PICTURE = { bmd: 'sprites/objects/goods/body.bmd', paletteName: 'goods' };
 const WALL_STRIKE = [9, WALL, 2, 1, 0];
 const GATE_STRIKE = [9, GATE, 2, 1, 0];
 /** A closed gate's body from its top cell down to the right of the map. */

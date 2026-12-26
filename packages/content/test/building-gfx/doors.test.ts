@@ -6,8 +6,8 @@ import type { BuildingBobRow, ContentIr } from '../../src/ir/rows.js';
 const VIKING = 1;
 const FRANK = 2;
 const DEFAULT_BMD = 'sprites/buildings/viking/home/body.bmd';
-const VIKING2_BMD = 'data/x/ls_houses_viking2.bmd';
-const FRANK_BMD = 'data/x/ls_houses_frank.bmd';
+const VIKING2_BMD = 'sprites/buildings/viking/workshop/body.bmd';
+const FRANK_BMD = 'sprites/buildings/frank/home/body.bmd';
 
 function row(typeId: number, bobId: number, over: Partial<BuildingBobRow> = {}): BuildingBobRow {
   return { tribeId: VIKING, typeId, level: 0, bmd: DEFAULT_BMD, paletteName: 'house01', bobId, ...over };
@@ -35,7 +35,7 @@ describe('doorBobsByBody', () => {
     expect(doorBobsByBody(bodies, doors)).toEqual({
       '41:': 56,
       '44:': 57,
-      '9:ls_houses_viking2.house01': 90,
+      '9:buildings/viking/workshop/body.house01': 90,
     });
   });
 });
@@ -74,6 +74,6 @@ describe('lookDoors', () => {
     const content = { buildingLooks: looks } as unknown as Parameters<typeof lookDoors>[0];
     // The patrician record is a map-only variant whose door row names the timber home's body too: taken,
     // it would contest that body and leave the home's own door shut.
-    expect(lookDoors(content, sources, ir)).toEqual({ '28:ls_houses_frank.house01': 70 });
+    expect(lookDoors(content, sources, ir)).toEqual({ '28:buildings/frank/home/body.house01': 70 });
   });
 });

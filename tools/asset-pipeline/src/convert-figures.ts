@@ -7,7 +7,6 @@ import {
   bobSetName,
   type ContentSet,
   GOODS_BMD,
-  isFigureLayer,
   type ServedBobAtlas,
   SIGNS_BMD,
   servedBobAtlas,
@@ -44,11 +43,11 @@ export type FigureIr = Pick<ContentSet, 'landscape' | 'landscapeGfx' | 'bobSeque
 const stemPrefix = (layer: string): string => `${bobSetName(layer)}.`;
 
 /**
- * The layers `names` pick among the asset references `known`: every layer of a figure (`people/frank/man`), or a
+ * The layers `names` pick among the figure layers `known`: every layer of a figure (`people/frank/man`), or a
  * single one (`people/frank/man/body`). The end of a path is enough where one figure alone has it.
  */
 export function pickLayers(names: readonly string[], known: Iterable<string>): string[] {
-  const layers = [...known].filter(isFigureLayer);
+  const layers = [...known];
   const picked = names.flatMap((name) => {
     const wanted = `/${name
       .replaceAll('\\', '/')
@@ -78,7 +77,7 @@ export async function convertFigures(
   outDir: string,
 ): Promise<ReadonlyMap<string, ServedBobAtlas>> {
   const assets = await indexSourceAssets(roots);
-  const layers = new Set(pickLayers(names, assets.keys()));
+  const layers = new Set(pickLayers(names, assets.bobSets.keys()));
   const graphics = await resolveGraphicsBindings(roots);
   const atlases = new BobAtlasCatalog(outDir);
   const bodies = { ...graphics, bindings: graphics.bindings.filter((b) => layers.has(b.bmd)) };

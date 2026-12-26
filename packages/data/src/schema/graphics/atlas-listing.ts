@@ -5,7 +5,7 @@ export const BobsIndexEntry = z.strictObject({
   stem: z.string().min(1),
   /** The sheet's file name under `bobs/`, which stems with identical sheets share. */
   image: z.string().min(1),
-  /** The base sprite set: the stem up to the first dot, e.g. `ls_houses_viking`. */
+  /** The base sprite set: the stem up to the first dot, e.g. `buildings/viking/home/body`. */
   base: z.string().min(1),
   /** The palette variant: the stem after the first dot, or `''` when it has none. */
   variant: z.string(),

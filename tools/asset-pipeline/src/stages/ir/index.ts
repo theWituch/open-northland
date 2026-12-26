@@ -89,9 +89,8 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingGraphicsOverlays,
     houseRecords,
   } = extracted;
-  const figures = (await readFigures(roots)).map(figureSequences);
-  const bobSequences = [...extracted.bobSequences, ...figures];
-  const jobGraphics = withoutAbsentShadows(looks, figures);
+  const bobSequences = (await readFigures(roots)).map(figureSequences);
+  const jobGraphics = withoutAbsentShadows(looks, bobSequences);
   const humanPalettes = await loadHumanPalettes(roots, jobGraphics, jobChanges, goods);
   const vertexPalette = await loadVertexPalette(roots);
   const vehicleRows = buildVehicleGraphics({
@@ -102,7 +101,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     gfxWalkAtomics,
     palettes: await loadIniTable(roots, PALETTES_INI, extractPaletteIndex, []),
   });
-  const vehicleGraphics = withoutAbsentShadows(vehicleRows, figures);
+  const vehicleGraphics = withoutAbsentShadows(vehicleRows, bobSequences);
   const maps = await decodeMapTree(roots);
   const patternFile = 'Data/engine2d/inis/patterns/pattern.cif';
   const gfxPatterns = await loadCifTable(roots, patternFile, extractPatterns, []);

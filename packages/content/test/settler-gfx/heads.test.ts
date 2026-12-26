@@ -4,7 +4,7 @@ import type { BobSeqRow } from '../../src/ir/rows.js';
 import { borrowedHeadAtlas, carryHeadFallback, headBinding, headClips } from '../../src/settler-gfx/index.js';
 
 /**
- * The head overlay's own clips: a body clip the source overlays with another head clip (`gfxbobseqhead`)
+ * The head overlay's own clips: a body clip the source overlays with another head clip (`headclip`)
  * draws its head from that clip at the body's own list entry, as the original composes a human.
  */
 

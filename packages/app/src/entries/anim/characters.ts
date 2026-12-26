@@ -16,7 +16,7 @@ export interface VikingCharacter {
   readonly bodyBmd: string;
   /** The `bobSequences` key holding this body's clips, e.g. `sprites/people/viking/soldier/body.bmd`. */
   readonly imagelib: string;
-  /** Head-look stems in `gfxbobmanagerhead` slot order; empty when the head is baked into the body bob. */
+  /** Head-look stems in the order of the record's `heads`; empty when the head is baked into the body bob. */
   readonly headBmds: readonly string[];
 }
 

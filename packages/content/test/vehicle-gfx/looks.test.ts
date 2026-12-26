@@ -28,12 +28,12 @@ const SECOND_HULL = 4;
 const ATTACK = 81;
 const DIRS = 8;
 
-const CART_BODY = 'data/engine2d/bin/bobs/cr_veh_body_00.bmd';
+const CART_BODY = 'sprites/vehicles/cart/body.bmd';
 const BIG_SHIP_BODY = 'sprites/vehicles/longship_large/body.bmd';
 
 /** Per-`<dir>` lists `base + dir` (one frame each). */
 const perDir = (base: number): number[][] => Array.from({ length: DIRS }, (_, d) => [base + d]);
-/** Per-`<dir>` lists of `frames` frames laid back-to-back from `base`, the `[bobseq]` layout. */
+/** Per-`<dir>` lists of `frames` frames laid back-to-back from `base`, the clip layout. */
 const perDirStrip = (base: number, frames: number): number[][] =>
   Array.from({ length: DIRS }, (_, d) => Array.from({ length: frames }, (_, i) => base + d * frames + i));
 
@@ -104,23 +104,23 @@ describe('the vehicle look join', () => {
   it('names every body atlas and shadow twin the rows draw from, one bake per body whatever the owner', () => {
     const { stems, shadowByStem } = vehicleAtlasStems([vikingOxcart, catapult, vikingBigShip]);
     expect([...stems].sort()).toEqual([
-      'cr_veh_body_00.goods_bow',
-      'cr_veh_body_00.oxcart',
+      'vehicles/cart/body.goods_bow',
+      'vehicles/cart/body.oxcart',
       'vehicles/longship_large/body.human_ship01',
     ]);
     expect(shadowByStem.get('vehicles/longship_large/body.human_ship01')).toBe(
       'vehicles/longship_large/shadow.shadow',
     );
-    expect(shadowByStem.has('cr_veh_body_00.oxcart')).toBe(false);
+    expect(shadowByStem.has('vehicles/cart/body.oxcart')).toBe(false);
   });
 
   it('binds the wait and the drive in render-facing order over the loaded body', () => {
     const look = vehicleLook(
       vikingOxcart,
-      new Set(['cr_veh_body_00.oxcart']),
-      drawable('cr_veh_body_00.oxcart', CART_FRAMES),
+      new Set(['vehicles/cart/body.oxcart']),
+      drawable('vehicles/cart/body.oxcart', CART_FRAMES),
     );
-    expect(look?.layer).toBe('cr_veh_body_00.oxcart');
+    expect(look?.layer).toBe('vehicles/cart/body.oxcart');
     const idle = look?.idle;
     if (idle === undefined || typeof idle === 'number' || !('frameLists' in idle))
       throw new Error('wait is a frame list');
@@ -138,8 +138,8 @@ describe('the vehicle look join', () => {
   });
 
   it('leaves a wait-only row with no drive, and stands a drive-only row on its first frame', () => {
-    const frames = drawable('cr_veh_body_00.oxcart', CART_FRAMES);
-    const loaded = new Set(['cr_veh_body_00.oxcart']);
+    const frames = drawable('vehicles/cart/body.oxcart', CART_FRAMES);
+    const loaded = new Set(['vehicles/cart/body.oxcart']);
     expect(vehicleLook(byzantineOxcart, loaded, frames)?.moving).toBeUndefined();
     const standing = vehicleLook(driveOnly, loaded, frames);
     expect(standing?.moving).toBeDefined();
@@ -151,7 +151,7 @@ describe('the vehicle look join', () => {
 
   it('stretches the catapult shot so its 40 frames fill one attack clip, the content length or 48 ticks', () => {
     const shot = (attackTicks?: number) => {
-      const stem = 'cr_veh_body_00.goods_bow';
+      const stem = 'vehicles/cart/body.goods_bow';
       const attack = vehicleLook(
         catapult,
         new Set([stem]),
@@ -175,7 +175,7 @@ describe('the vehicle look join', () => {
     expect(vehicleOwnerFamily([vikingOxcart, catapult])).toBeUndefined();
 
     const { stems, shadowByStem } = vehicleAtlasStems([vikingOxcart, vikingBigShip], family);
-    expect([...stems].sort()).toEqual(['cr_veh_body_00.oxcart', 'vehicles/longship_large/body.indexed']);
+    expect([...stems].sort()).toEqual(['vehicles/cart/body.oxcart', 'vehicles/longship_large/body.indexed']);
     expect(shadowByStem.get('vehicles/longship_large/body.indexed')).toBe(
       'vehicles/longship_large/shadow.shadow',
     );
@@ -186,7 +186,7 @@ describe('the vehicle look join', () => {
     const baked = 'vehicles/longship_large/body.human_ship01';
     expect(vehicleLook(vikingBigShip, new Set([baked]), drawable(baked, range(32)))?.indexed).toBeUndefined();
     // A cart outside the family keeps its baked palette whatever LUT loaded.
-    const cartStem = 'cr_veh_body_00.oxcart';
+    const cartStem = 'vehicles/cart/body.oxcart';
     const cart = vehicleLook(vikingOxcart, new Set([cartStem]), drawable(cartStem, CART_FRAMES), family);
     expect(cart).toMatchObject({ layer: cartStem });
     expect(cart?.indexed).toBeUndefined();
@@ -203,10 +203,10 @@ describe('the vehicle look join', () => {
   });
 
   it('keys the binding by tribe with the base tribe as the fallback for a tribe with no rows', () => {
-    const loaded = new Set(['cr_veh_body_00.oxcart', 'cr_veh_body_00.goods_bow']);
+    const loaded = new Set(['vehicles/cart/body.oxcart', 'vehicles/cart/body.goods_bow']);
     const frames: DrawableFrames = new Map([
-      ['cr_veh_body_00.oxcart', new Set(CART_FRAMES)],
-      ['cr_veh_body_00.goods_bow', new Set(CART_FRAMES)],
+      ['vehicles/cart/body.oxcart', new Set(CART_FRAMES)],
+      ['vehicles/cart/body.goods_bow', new Set(CART_FRAMES)],
     ]);
     const binding = buildVehicleBinding([vikingOxcart, byzantineOxcart, catapult], loaded, frames, VIKING);
     expect(binding?.fallbackTribe).toBe(VIKING);
@@ -229,7 +229,7 @@ describe('the vehicle look join', () => {
   });
 
   it('lends the base tribe’s drive to a wait-only look over the same atlas, keeping its own wait', () => {
-    const stem = 'cr_veh_body_00.oxcart';
+    const stem = 'vehicles/cart/body.oxcart';
     const binding = buildVehicleBinding(
       [vikingOxcart, byzantineOxcart],
       new Set([stem]),

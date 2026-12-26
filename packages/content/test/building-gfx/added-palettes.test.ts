@@ -4,7 +4,7 @@ import type { BuildingBobRow, ConstructionLayerRow } from '../../src/ir/rows.js'
 
 const VIKING = 1;
 const HOME_LEVEL_4 = 5;
-const BMD = 'data/engine2d/bin/bobs/ls_houses_viking.bmd';
+const BMD = 'sprites/buildings/viking/home/body.bmd';
 
 function body(typeId: number, editName: string, paletteName = 'house01'): BuildingBobRow {
   return { tribeId: VIKING, typeId, level: 0, bmd: BMD, paletteName, bobId: 21, editName };

@@ -38,7 +38,7 @@ const strip = (base: number, frames: number, ticks?: number): FrameListAnim => (
   ...(ticks !== undefined ? { ticks } : { loop: true }),
 });
 
-const CART_LAYER = 'cr_veh_body_00.goods01';
+const CART_LAYER = 'vehicles/cart/body.goods01';
 const cart: VehicleLook = {
   layer: CART_LAYER,
   idle: oneFrame(1000),
@@ -47,7 +47,7 @@ const cart: VehicleLook = {
   movingByGood: { [WOOD]: strip(4000, 12) },
 };
 /** A cart with a wait but no drive, the shipped byzantine data. */
-const waitOnly: VehicleLook = { layer: 'cr_veh_body_00.oxcart', idle: oneFrame(5000) };
+const waitOnly: VehicleLook = { layer: 'vehicles/cart/body.oxcart', idle: oneFrame(5000) };
 const ship: VehicleLook = {
   layer: 'vehicles/dhow/body.human_ship01',
   idle: oneFrame(6000),
@@ -58,7 +58,7 @@ const ship: VehicleLook = {
   afloat: true,
 };
 const catapult: VehicleLook = {
-  layer: 'cr_veh_body_00.goods_bow',
+  layer: 'vehicles/cart/body.goods_bow',
   idle: oneFrame(8000),
   attack: strip(9000, 40, VEHICLE_ATTACK_TICKS),
 };

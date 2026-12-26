@@ -12,13 +12,13 @@ import type { ContentIr } from './ir/rows.js';
 import { vehicleAtlasStem, vehicleGraphicsRows, vehicleLook } from './vehicle-gfx/bindings.js';
 
 /**
- * The picture of a good without an `ls_goods` pile of its own: a vehicle good draws the vehicle standing, a
+ * The picture of a good without an `objects/goods` pile of its own: a vehicle good draws the vehicle standing, a
  * species good the animal standing, the fish a swarm fish, each one frame of the served atlas the map
  * draws it from. A vehicle cuts from its baked body, never the indexed one, whose pixels are palette
  * indices.
  *
  * Approximation: the original draws nothing for vehicle and species goods. A species good sits on the
- * void landscape type with no `ls_goods` record, and a vehicle good is built on a yard, never shelved.
+ * void landscape type with no `objects/goods` record, and a vehicle good is built on a yard, never shelved.
  */
 
 /** A served atlas manifest's fields an icon reads. */

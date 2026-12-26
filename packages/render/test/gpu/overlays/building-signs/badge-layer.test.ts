@@ -42,7 +42,7 @@ function layerIn(colourOf?: (player: number) => number): { layer: BadgeLayer; ro
 }
 
 /** A fake decoded sign sheet. The texture cache keys by frame object, so kinds must not share one, and
- *  the geometry mirrors the real `ls_temp` bobs (h 33, offsetY -26) so the chain-crop cuts land inside it.
+ *  the geometry mirrors the real `objects/signs` bobs (h 33, offsetY -26) so the chain-crop cuts land inside it.
  *  The residence banners loop {@link BANNER_WAVE} frames a column apart, like the real 8-frame records. */
 const BANNER_WAVE = 2;
 const BANNER_FRAME_DY = 34;

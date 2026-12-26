@@ -14,12 +14,12 @@ describe('ownerPaletteBmds', () => {
         { typeId: TREE, id: 'tree', playerIdAllowed: false },
       ],
       landscapeGfx: [
-        { logicType: WALL, bmd: 'data/engine2d/bin/bobs/ls_wall.bmd' },
-        { logicType: WALL, bmd: 'data/engine2d/bin/bobs/ls_wall.bmd' },
-        { logicType: STONE_WALL, bmd: 'data/engine2d/bin/bobs/ls_dungeon.bmd' },
-        { logicType: TREE, bmd: 'data/engine2d/bin/bobs/ls_trees.bmd' },
+        { logicType: WALL, bmd: 'sprites/objects/walls/body.bmd' },
+        { logicType: WALL, bmd: 'sprites/objects/walls/body.bmd' },
+        { logicType: STONE_WALL, bmd: 'sprites/objects/dungeon/body.bmd' },
+        { logicType: TREE, bmd: 'sprites/objects/trees/body.bmd' },
       ],
     });
-    expect(bmds).toEqual(['sprites/objects/signpost/body.bmd', 'data/engine2d/bin/bobs/ls_wall.bmd']);
+    expect(bmds).toEqual(['sprites/objects/signpost/body.bmd', 'sprites/objects/walls/body.bmd']);
   });
 });

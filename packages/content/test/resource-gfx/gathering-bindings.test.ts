@@ -23,7 +23,7 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
   // render binds by slug (nodes/piles) or by a single default (the stump).
   const ir: ContentIr = {
     landscapeGfx: [
-      landscapeRow(1, 4, 'tree_yew01', [{ state: 3, bobIds: [60] }], 'ls_trees'),
+      landscapeRow(1, 4, 'tree_yew01', [{ state: 3, bobIds: [60] }], 'objects/trees'),
       landscapeRow(2, 15, 'rock03', [{ state: 4, bobIds: [10] }]),
       landscapeRow(
         3,
@@ -33,18 +33,18 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
           { state: 1, bobIds: [0] },
           { state: 5, bobIds: [4] },
         ],
-        'ls_goods',
+        'objects/goods',
       ),
-      landscapeRow(4, 17, 'goods_stone', [{ state: 1, bobIds: [15] }], 'ls_goods'),
+      landscapeRow(4, 17, 'goods_stone', [{ state: 1, bobIds: [15] }], 'objects/goods'),
       landscapeRow(
         5,
         1,
         'human_player01',
         [{ state: 1, bobIds: [76] }],
-        'ls_temp',
+        'objects/signs',
         'player01 work extern 01',
       ),
-      landscapeRow(6, 1, 'tree01', [{ state: 1, bobIds: [338] }], 'ls_trees_dead', 'tree debris medium'),
+      landscapeRow(6, 1, 'tree01', [{ state: 1, bobIds: [338] }], 'objects/trees_dead', 'tree debris medium'),
     ],
     gatheringPipeline: [
       {
@@ -67,11 +67,11 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
   ];
   const refs = resolveGatheringRefs(goods, ir);
   const loaded = new Set([
-    'ls_ground.rock03',
-    'ls_goods.goods_wood',
-    'ls_goods.goods_stone',
-    'ls_temp.human_player01',
-    'ls_trees_dead.tree01',
+    'objects/ground/body.rock03',
+    'objects/goods/body.goods_wood',
+    'objects/goods/body.goods_stone',
+    'objects/signs/body.human_player01',
+    'objects/trees_dead/body.tree01',
   ]);
   const stockpile = buildStockpileBinding(refs, loaded);
   const stump = buildStumpBinding(resolveStumpRef(ir), loaded);
@@ -87,7 +87,7 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
 
   it('steps a mined deposit node down by level (empty→full); no level / over-range → the full frame', () => {
     // A clay mine record with 5 fill states, authored highest-first (state 5 full → state 1 dregs) - the
-    // real ls_ground mine shape. buildResourceBinding orders them empty→full, resolveResourceDraw indexes
+    // real `objects/mines_and_stones` mine shape. buildResourceBinding orders them empty→full, resolveResourceDraw indexes
     // by the node's shrink-by-level fill.
     const mine: ContentIr = {
       landscapeGfx: [
@@ -102,7 +102,7 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
             { state: 2, bobIds: [61] },
             { state: 1, bobIds: [60] },
           ],
-          'ls_ground',
+          'objects/ground',
           'clay mine 01',
         ),
       ],
@@ -110,7 +110,7 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
     };
     const mineBinding = buildResourceBinding(
       resolveGatheringRefs([{ typeId: GOODS.mud, id: 'mud' }], mine),
-      new Set(['ls_ground.clay01']),
+      new Set(['objects/ground/body.clay01']),
     );
     const draw = (level?: number) =>
       resolveResourceDraw(mineBinding, {
@@ -122,11 +122,11 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
         goodType: GOODS.mud,
         ...(level !== undefined ? { level } : {}),
       });
-    expect(draw(5)).toEqual({ bob: 64, layer: 'ls_ground.clay01' }); // full deposit
-    expect(draw(3)).toEqual({ bob: 62, layer: 'ls_ground.clay01' }); // half-mined
-    expect(draw(1)).toEqual({ bob: 60, layer: 'ls_ground.clay01' }); // the dregs
-    expect(draw()).toEqual({ bob: 64, layer: 'ls_ground.clay01' }); // no level (a full/plain node) → full
-    expect(draw(99)).toEqual({ bob: 64, layer: 'ls_ground.clay01' }); // over-range clamps to full
+    expect(draw(5)).toEqual({ bob: 64, layer: 'objects/ground/body.clay01' }); // full deposit
+    expect(draw(3)).toEqual({ bob: 62, layer: 'objects/ground/body.clay01' }); // half-mined
+    expect(draw(1)).toEqual({ bob: 60, layer: 'objects/ground/body.clay01' }); // the dregs
+    expect(draw()).toEqual({ bob: 64, layer: 'objects/ground/body.clay01' }); // no level (a full/plain node) → full
+    expect(draw(99)).toEqual({ bob: 64, layer: 'objects/ground/body.clay01' }); // over-range clamps to full
   });
 
   it('marks a level whose bob its own atlas lacks INVISIBLE (the freshly-sown wheat sentinel)', () => {
@@ -145,16 +145,16 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
             { state: 2, bobIds: [87] },
             { state: 1, bobIds: [4000] },
           ],
-          'ls_meadows',
+          'objects/meadows',
           'wheat mine 01',
         ),
       ],
       gatheringPipeline: [{ goodType: 9, goodId: 'wheat', harvest: { landscapeType: 27, gfxIndices: [20] } }],
     };
-    const atlasFrames = new Map([['ls_meadows.wheat01', new Set([7, 79, 15, 87])]]); // no 4000
+    const atlasFrames = new Map([['objects/meadows/body.wheat01', new Set([7, 79, 15, 87])]]); // no 4000
     const binding = buildResourceBinding(
       resolveGatheringRefs([{ typeId: 9, id: 'wheat' }], wheat),
-      new Set(['ls_meadows.wheat01']),
+      new Set(['objects/meadows/body.wheat01']),
       atlasFrames,
     );
     const draw = (level: number, gfxIndex?: number) =>
@@ -170,20 +170,20 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
       });
     expect(draw(1)).toBeNull(); // the sown-but-bare stage draws NOTHING (never the green placeholder)
     expect(draw(1, 20)).toBeNull(); // a map-authored field binds the exact record's same invisible stage
-    expect(draw(2)).toEqual({ bob: 87, layer: 'ls_meadows.wheat01' }); // sprouts from stage 2
-    expect(draw(2, 20)).toEqual({ bob: 87, layer: 'ls_meadows.wheat01' });
-    expect(draw(5)).toEqual({ bob: 7, layer: 'ls_meadows.wheat01' }); // the ripe stand
+    expect(draw(2)).toEqual({ bob: 87, layer: 'objects/meadows/body.wheat01' }); // sprouts from stage 2
+    expect(draw(2, 20)).toEqual({ bob: 87, layer: 'objects/meadows/body.wheat01' });
+    expect(draw(5)).toEqual({ bob: 7, layer: 'objects/meadows/body.wheat01' }); // the ripe stand
 
     // A record whose levels are ALL missing keeps its refs - a genuinely broken binding must surface
     // as the placeholder, not silently vanish.
     const broken = buildResourceBinding(
       resolveGatheringRefs([{ typeId: 9, id: 'wheat' }], wheat),
-      new Set(['ls_meadows.wheat01']),
-      new Map([['ls_meadows.wheat01', new Set<number>()]]),
+      new Set(['objects/meadows/body.wheat01']),
+      new Map([['objects/meadows/body.wheat01', new Set<number>()]]),
     );
     expect(
       resolveResourceDraw(broken, { kind: 'resource', ref: 1, x: 0, y: 0, depth: 0, goodType: 9, level: 1 }),
-    ).toEqual({ bob: 4000, layer: 'ls_meadows.wheat01' });
+    ).toEqual({ bob: 4000, layer: 'objects/meadows/body.wheat01' });
   });
 
   it("binds a looping record's levels as their whole frame loops, and a static record's as stills", () => {
@@ -198,7 +198,7 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
           { state: 2, bobIds: [87, 88, 89] },
           { state: 3, bobIds: [7, 8, 9] },
         ],
-        'ls_meadows',
+        'objects/meadows',
         'wheat mine 01',
       ),
       loopAnimation: true,
@@ -212,42 +212,42 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
             { goodType: 9, goodId: 'wheat', harvest: { landscapeType: 27, gfxIndices: [20] } },
           ],
         }),
-        new Set(['ls_meadows.wheat01']),
-        new Map([['ls_meadows.wheat01', new Set([87, 88, 89, 7, 8, 9])]]),
+        new Set(['objects/meadows/body.wheat01']),
+        new Map([['objects/meadows/body.wheat01', new Set([87, 88, 89, 7, 8, 9])]]),
       );
     expect(binding(false).byGood[9]).toEqual([
       null,
-      { layer: 'ls_meadows.wheat01', frames: [87, 88, 89] },
-      { layer: 'ls_meadows.wheat01', frames: [7, 8, 9] },
+      { layer: 'objects/meadows/body.wheat01', frames: [87, 88, 89] },
+      { layer: 'objects/meadows/body.wheat01', frames: [7, 8, 9] },
     ]);
     expect(binding(true).byGood[9]).toEqual([
       null,
-      { layer: 'ls_meadows.wheat01', bob: 87 },
-      { layer: 'ls_meadows.wheat01', bob: 7 },
+      { layer: 'objects/meadows/body.wheat01', bob: 87 },
+      { layer: 'objects/meadows/body.wheat01', bob: 7 },
     ]);
   });
 
   it('resolves each pile to its own goods atlas, growing with fill; an empty pile → the flag', () => {
     expect(resolveStockpileDraw(stockpile, pile(GOODS.wood, 1), 0)).toEqual({
-      layer: 'ls_goods.goods_wood',
+      layer: 'objects/goods/body.goods_wood',
       bob: 0,
     });
     expect(resolveStockpileDraw(stockpile, pile(GOODS.wood, 5), 0)).toEqual({
-      layer: 'ls_goods.goods_wood',
+      layer: 'objects/goods/body.goods_wood',
       bob: 4,
     });
     expect(resolveStockpileDraw(stockpile, pile(GOODS.stone, 1), 0)).toEqual({
-      layer: 'ls_goods.goods_stone',
+      layer: 'objects/goods/body.goods_stone',
       bob: 15,
     });
-    // An empty pile (a flag) resolves to the ls_temp "work extern" flag, independent of any good.
+    // An empty pile (a flag) resolves to the `objects/signs` "work extern" flag, independent of any good.
     const flag = resolveStockpileDraw(stockpile, { kind: 'stockpile', ref: 1, x: 0, y: 0, depth: 0 }, 0);
-    expect(flag).toEqual({ layer: 'ls_temp.human_player01', bob: 76 });
+    expect(flag).toEqual({ layer: 'objects/signs/body.human_player01', bob: 76 });
   });
 
   it('resolves a stump to the dead-tree debris frame (the same resolver a resource node uses)', () => {
     expect(stump).toBeDefined();
-    // A stump reuses resolveResourceDraw; its single default draws the ls_trees_dead debris bob.
+    // A stump reuses resolveResourceDraw; its single default draws the `objects/dead_trees` debris bob.
     const drawn = resolveResourceDraw(stump as NonNullable<typeof stump>, {
       kind: 'stump',
       ref: 1,
@@ -256,7 +256,7 @@ describe('gathering scene - per-good + stump binding resolution (each draws its 
       depth: 0,
       goodType: GOODS.wood,
     });
-    expect(drawn).toEqual({ layer: 'ls_trees_dead.tree01', bob: 338 });
+    expect(drawn).toEqual({ layer: 'objects/trees_dead/body.tree01', bob: 338 });
   });
 });
 
@@ -272,7 +272,7 @@ describe('flat resource bindings', () => {
         { goodType: 12, goodId: 'mud', harvest: { landscapeType: 12, gfxIndices: [1, 2] } },
       ],
     });
-    const binding = buildResourceBinding(refs, new Set(['ls_ground.clay01']));
+    const binding = buildResourceBinding(refs, new Set(['objects/ground/body.clay01']));
     expect(binding.flatByGood?.[GOOD_MUD]).toBe(true);
     expect(binding.flatByGfxIndex?.[1]).toBe(true);
     expect(binding.flatByGfxIndex?.[2]).toBeUndefined();

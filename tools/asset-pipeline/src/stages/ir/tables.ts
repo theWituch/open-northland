@@ -4,7 +4,6 @@ import {
   extractAnimals,
   extractArmor,
   extractAtomicAnimations,
-  extractBobSequences,
   extractBuildingBobs,
   extractBuildingChimneyPoints,
   extractBuildingDoors,
@@ -67,7 +66,6 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
   const armor = [];
   const animals = [];
   const vehicles = [];
-  const bobSequences = [];
   const gfxAtomics = [];
   const gfxWalkAtomics = [];
   const gfxInHousePrograms = [];
@@ -113,7 +111,6 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     armor.push(...extractArmor(sections, src));
     animals.push(...extractAnimals(sections, src));
     vehicles.push(...extractVehicles(sections, src));
-    bobSequences.push(...extractBobSequences(sections, src));
     gfxAtomics.push(...extractGfxAnimAtomics(sections, src));
     gfxWalkAtomics.push(...extractGfxWalkAtomics(sections, src));
     gfxInHousePrograms.push(...extractGfxInHousePrograms(sections, src));
@@ -143,7 +140,6 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     armor,
     animals,
     vehicles: vehicles.map(withShipHitpoints),
-    bobSequences,
     gfxAtomics,
     gfxWalkAtomics,
     gfxInHousePrograms,

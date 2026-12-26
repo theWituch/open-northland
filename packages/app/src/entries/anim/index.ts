@@ -40,7 +40,7 @@ import { mountGalleryOverlay } from './overlay.js';
 
 /**
  * The `?anim` entry: the character animation gallery, where a human validates that each extracted
- * `[bobseq]` decodes, cycles, and reads correctly in all 8 directions. A pure viewer with no sim.
+ * clip decodes, cycles, and reads correctly in all 8 directions. A pure viewer with no sim.
  * Real decoded graphics are required; a checkout without `content/` shows a "run the pipeline" message.
  */
 

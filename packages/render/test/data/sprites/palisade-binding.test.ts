@@ -14,20 +14,23 @@ const frames = (layer: string) => [
 
 describe('resolvePalisadeDraw - per-owner wall binding', () => {
   const binding: PalisadeBinding = {
-    byGfxIndex: { [POST]: frames('ls_wall.goods_wood'), [GATE]: frames('ls_wall.goods_wood') },
-    byPlayer: [undefined, { [POST]: frames('ls_wall.player_01') }, undefined],
-    default: { layer: 'ls_wall.goods_wood', bob: 0 },
+    byGfxIndex: {
+      [POST]: frames('objects/wall/body.goods_wood'),
+      [GATE]: frames('objects/wall/body.goods_wood'),
+    },
+    byPlayer: [undefined, { [POST]: frames('objects/wall/body.player_01') }, undefined],
+    default: { layer: 'objects/wall/body.goods_wood', bob: 0 },
   };
 
   it("draws an owned wall from its owner's bake", () => {
     expect(resolvePalisadeDraw(binding, { gfxIndex: POST }, OWNED)).toEqual({
       bob: 0,
-      layer: 'ls_wall.player_01',
+      layer: 'objects/wall/body.player_01',
     });
   });
 
   it('falls back to the record palette for an unowned wall, an unbaked colour or a missing record', () => {
-    const plain = { bob: 0, layer: 'ls_wall.goods_wood' };
+    const plain = { bob: 0, layer: 'objects/wall/body.goods_wood' };
     expect(resolvePalisadeDraw(binding, { gfxIndex: POST })).toEqual(plain);
     expect(resolvePalisadeDraw(binding, { gfxIndex: POST }, UNBAKED)).toEqual(plain);
     expect(resolvePalisadeDraw(binding, { gfxIndex: GATE }, OWNED)).toEqual(plain);

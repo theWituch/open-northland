@@ -11,11 +11,11 @@ export const JobGraphics = z.strictObject({
   tribe: TypeId,
   /** `logicjob` - the `jobtypes.ini` type this look draws. */
   job: TypeId,
-  /** `gfxbobmanagerbody` slot 0 - the body bob set, normalized to lower-case with forward slashes. */
+  /** The body layer of the record's `figure`. */
   body: z.string(),
   /** The body's shadow bob set, when the record names one. */
   shadowBody: z.string().optional(),
-  /** `gfxbobmanagerhead` slots in file order: the head looks a settler picks among. Empty for a
+  /** The record's `heads` in order: the head looks a settler picks among. Empty for a
    *  body-only look whose head is baked into the body bob. */
   heads: z.array(z.string()).default([]),
   /** `gfxpalettebasebody` editname, lower-cased. */

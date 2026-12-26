@@ -11,7 +11,7 @@ const row = (level: number, bobId: number) => ({
   tribeId: WONDER_TRIBE,
   typeId: COLOSSUS,
   level,
-  bmd: 'bobs/ls_wonders3.bmd',
+  bmd: 'sprites/objects/wonders/body.bmd',
   paletteName: 'oxcart',
   bobId,
   editName: 'wonder',
@@ -36,7 +36,7 @@ describe('buildingPicture', () => {
       buildingBobs: [row(0, 3), row(1, 2), row(3, 0)],
     } as unknown as ContentIr;
     expect(buildingPicture(ir, COLOSSUS, VIKING)).toEqual([
-      { stem: 'ls_wonders3.oxcart', bob: 0, x: 0, y: 0 },
+      { stem: 'objects/wonders/body.oxcart', bob: 0, x: 0, y: 0 },
     ]);
   });
 
@@ -69,15 +69,20 @@ describe('buildingPicture', () => {
       landscapeGfx: [
         {
           editName: 'light',
-          bmd: 'bobs/ls_wonders3.bmd',
+          bmd: 'sprites/objects/wonders/body.bmd',
           paletteName: 'light',
           frames: [{ state: 1, bobIds: [LIGHT_BOB] }],
         },
-        { editName: 'other', bmd: 'bobs/x.bmd', paletteName: 'y', frames: [{ state: 1, bobIds: [1] }] },
+        {
+          editName: 'other',
+          bmd: 'sprites/objects/x/body.bmd',
+          paletteName: 'y',
+          frames: [{ state: 1, bobIds: [1] }],
+        },
       ],
     } as unknown as ContentIr;
     expect(buildingPicture(ir, COLOSSUS, VIKING)?.[1]).toEqual({
-      stem: 'ls_wonders3.light',
+      stem: 'objects/wonders/body.light',
       bob: LIGHT_BOB,
       x: 4,
       y: 5,

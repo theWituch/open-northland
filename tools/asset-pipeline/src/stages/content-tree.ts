@@ -242,13 +242,12 @@ export async function emitIndexedAndPreviewAtlas(
 }
 
 /**
- * The flat {@link BOBS_DIR} stem a source `.bmd`'s derived atlas is served at: the lower-cased name of
- * its bob set ({@link bobSetName}) plus `.<suffix>`. The app addresses every atlas by that name, so a bob
- * in a subdirectory or a mixed-case layer must still land at exactly it. `suffix` (a palette slug,
+ * The {@link BOBS_DIR} stem a figure layer's derived atlas is served at: the name of its bob set
+ * ({@link bobSetName}) plus `.<suffix>`, by which the app addresses it. `suffix` (a palette slug,
  * or `indexed`/`shadow`) keeps recolours of one shared body bob apart.
  */
 export function bobAtlasStem(bmdRel: string, suffix: string): string {
-  return `${bobSetName(bmdRel).toLowerCase()}.${suffix}`;
+  return `${bobSetName(bmdRel)}.${suffix}`;
 }
 
 /** Writes a packed atlas for the source `.bmd` at `bmdRel` under its {@link bobAtlasStem}. */
@@ -260,27 +259,4 @@ export async function writeSourceBobAtlas(
   layout?: 'displacement',
 ): Promise<BobAtlasFiles> {
   return atlases.writeAtlas(bobAtlasStem(bmdRel, suffix), atlas, layout);
-}
-
-/**
- * Rejects distinct `.bmd` sources whose atlases would claim one {@link bobAtlasStem}. The served
- * namespace is flat, so `bobs/nowe/mur.bmd` and `bobs/mur.bmd` would silently clobber each other; the
- * owned corpus has no such pair. Pass one suffix family at a time, since across families the names
- * cannot meet. Every colliding pair is reported at once because a rerun costs a full conversion.
- */
-export function assertDistinctBobBasenames(bmdRefs: Iterable<string>): void {
-  const byBasename = new Map<string, string>();
-  const collisions: string[] = [];
-  for (const ref of bmdRefs) {
-    const base = bobSetName(ref).toLowerCase();
-    const first = byBasename.get(base);
-    if (first === undefined) byBasename.set(base, ref);
-    else if (first !== ref) collisions.push(`"${first}" and "${ref}" -> ${bobAtlasStem(ref, '<suffix>')}`);
-  }
-  if (collisions.length > 0) {
-    throw new Error(
-      'bob basename collision - the served atlas namespace is flat, so each of these pairs would ' +
-        `claim one name: ${collisions.join('; ')}. Rename one .bmd of each pair and re-run`,
-    );
-  }
 }

@@ -48,11 +48,17 @@ const CLIP_VALUES: ReadonlyMap<
 /** A `GfxOverlay` line of any other type names no clip. */
 const ANIMATED_OVERLAY_TYPE = '4';
 
+/** The key naming the body and shadow of a record. */
+const SETS_KEY = 'GfxBobLibs';
+
 /** The key naming the bob sets of a record, by its section in lower case, where only a body is drawn. */
 const BODY_KEYS: ReadonlyMap<string, string> = new Map([
   ['gfxchimneys', 'GfxBobLib'],
   ['particel', 'bobmanager'],
 ]);
+
+/** The keys under which the extractors read a record's bob sets. */
+const LIBRARY_KEYS: ReadonlySet<string> = new Set([SETS_KEY, ...BODY_KEYS.values()]);
 
 /** The lines of one record from its `figure` line on, with the figure's bob sets and frame numbers in them. */
 function numbered(figure: DrawnFigure, props: readonly RuleProp[], bodyKey: string | undefined): RuleProp[] {
@@ -78,7 +84,7 @@ function numbered(figure: DrawnFigure, props: readonly RuleProp[], bodyKey: stri
     if (p.key === 'figure') {
       const layers = shadow && bodyKey === undefined ? ['body', 'shadow'] : ['body'];
       const values = layers.map((layer) => figureLayerRef(figure.folder, layer));
-      return [{ key: bodyKey ?? 'GfxBobLibs', values }];
+      return [{ key: bodyKey ?? SETS_KEY, values }];
     }
     const place = CLIP_VALUES.get(p.key);
     if (place === undefined || (p.key === 'GfxOverlay' && p.values[1] !== ANIMATED_OVERLAY_TYPE)) return [p];
@@ -106,7 +112,11 @@ export function withFrameNumbers(sections: readonly RuleSection[], figures: Draw
     }
     const props = records.flatMap((record) => {
       const folder = record.find((p) => p.key === 'figure')?.values[0];
-      if (folder === undefined) return record;
+      if (folder === undefined) {
+        const library = record.find((p) => LIBRARY_KEYS.has(p.key));
+        if (library === undefined) return record;
+        throw new Error(`rules: ${library.key} "${library.values[0] ?? ''}" names a file; name a figure`);
+      }
       const figure = figures.get(folder);
       if (figure === undefined) throw new Error(`rules: no sprites of ${folder}`);
       return numbered(figure, record, BODY_KEYS.get(section.name.toLowerCase()));

@@ -40,7 +40,7 @@ export function parseDirection(raw: string | null): GalleryDirection {
   return Number.isInteger(n) && n >= 0 && n < GALLERY_DIRS ? n : 'full';
 }
 
-/** Cosmetic only: the raw `[bobseq]` name still uniquely identifies the sequence. */
+/** Cosmetic only: the raw clip name still uniquely identifies the sequence. */
 export function prettyClipLabel(name: string): string {
   return name
     .replace(/^human_(man|woman|child_boy|child_girl|child_baby)_/i, '')

@@ -8,7 +8,7 @@ describe('family particle binding', () => {
         {
           index: 4,
           name: 'stork',
-          bmd: 'data/flight.bmd',
+          bmd: 'sprites/objects/flight/body.bmd',
           paletteName: 'bird',
           frames: [{ valency: 0, bobIds: [8, 3, 9] }],
           loop: false,
@@ -17,7 +17,7 @@ describe('family particle binding', () => {
         {
           index: 19,
           name: 'lovehearts',
-          bmd: 'data/plume.bmd',
+          bmd: 'sprites/objects/plume/body.bmd',
           paletteName: 'red',
           frames: [{ valency: 0, bobIds: [5, 2] }],
           loop: true,
@@ -26,13 +26,18 @@ describe('family particle binding', () => {
       ],
     });
     expect(refs.stork).toEqual({
-      layer: 'flight.bird',
+      layer: 'objects/flight/body.bird',
       valencies: [[8, 3, 9]],
       loop: false,
       directional: false,
     });
-    expect(refs.hearts).toEqual({ layer: 'plume.red', valencies: [[5, 2]], loop: true, directional: false });
-    expect(loadedFamilyEffects(refs, new Set(['plume.red']))).toEqual({
+    expect(refs.hearts).toEqual({
+      layer: 'objects/plume/body.red',
+      valencies: [[5, 2]],
+      loop: true,
+      directional: false,
+    });
+    expect(loadedFamilyEffects(refs, new Set(['objects/plume/body.red']))).toEqual({
       hearts: refs.hearts,
       stork: undefined,
     });

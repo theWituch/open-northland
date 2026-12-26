@@ -3,7 +3,7 @@ import type { SpriteFrameRef } from './settler-bindings.js';
 /**
  * One tribe's look for one vehicle type: the served family atlas its clips index and the clips per
  * state, all in that atlas's own bob-id space (the IR's `vehicleGraphics` row already resolved the
- * `[bobseq]` offsets). Every slot but `idle` is optional and falls back down the chain
+ * clip offsets). Every slot but `idle` is optional and falls back down the chain
  * `loaded → unloaded → idle`, which is what the shipped data's holes need: a cart with a wait but no
  * drive stands still while it moves, a ship whose loaded hull has no frames sails with the empty one.
  * The atlas is one bake for every owner unless the look is {@link VehicleLook.indexed}.

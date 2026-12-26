@@ -1,6 +1,6 @@
 /**
- * A settler is two layered bob sets drawn at the same bob id, a body (`CR_Hum_Body_*`) and a head
- * (`CR_Hum_Head_*`) on top, as the original's `jobgraphics` (`gfxbobmanagerbody` + `gfxbobmanagerhead`)
+ * A settler is two layered bob sets drawn at the same bob id, a body (`body`) and a head
+ * (`head_*`) on top, as the pack's `jobgraphics` (`figure` + `heads`)
  * composes a human. The reducers here are pure; byte loading and sheet assembly live in `../sprite-sheet/`.
  */
 export { carryAnimsByGood, characterBinding } from './bindings-character.js';

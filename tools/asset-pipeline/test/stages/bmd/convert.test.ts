@@ -1,5 +1,6 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { figureLayerRef, GOODS_BMD } from '@open-northland/data';
 import { type AtlasAlphaMode, type BobAtlas, packBobAtlas } from '@open-northland/formats/atlas/index';
 import {
   type Bmd,
@@ -20,6 +21,10 @@ import { BOBS_DIR, BobAtlasCatalog } from '../../../src/stages/content-tree.js';
 import { indexSourceAssets } from '../../../src/stages/source-files.js';
 import { makeTempDir } from '../../support/game-tree.js';
 import { decodeAtlasImage, readServedManifest, readServedSheet } from '../../support/served-atlas.js';
+
+const BEAR_CLIP = 'sprites/animals/bear/walk';
+const BEAR_BODY = figureLayerRef('animals/bear', 'body');
+const BEAR_SHADOW = figureLayerRef('animals/bear', 'shadow');
 
 /** No stem the DOM shows: every bob set with several colourings shares an indexed sheet. */
 const NO_DOM_PICTURES: ReadonlySet<string> = new Set();
@@ -130,19 +135,17 @@ describe('convertBmdTree', () => {
     await rm(out, { recursive: true, force: true });
   });
 
-  /** Lays down a palette `.pcx` and a body `.bmd` under <out> at MIXED-case paths (like the real lib). */
+  /** Lays down a palette `.pcx` at a MIXED-case path (like the real ones) and a figure of one clip. */
   const layDownAssets = async (): Promise<void> => {
     await mkdir(join(out, 'Data', 'Pal'), { recursive: true });
-    await mkdir(join(out, 'Data', 'Bobs'), { recursive: true });
+    await mkdir(join(out, BEAR_CLIP), { recursive: true });
     await writeFile(join(out, 'Data', 'Pal', 'Bear01.pcx'), samplePcx().bytes);
-    await writeFile(join(out, 'Data', 'Bobs', 'Body.bmd'), sampleBmdBytes());
+    await writeFile(join(out, BEAR_CLIP, 'body.bmd'), sampleBmdBytes());
   };
 
   /** A binding + palette index referencing the laid-down assets by their LOWER-cased (normalized) paths. */
   const sampleBinding = (): { bindings: BmdPaletteBinding[]; palettes: PaletteAlias[] } => ({
-    bindings: [
-      { bmd: 'data/bobs/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 2 },
-    ],
+    bindings: [{ bmd: BEAR_BODY, shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 2 }],
     palettes: [{ name: 'bear01', gfxFile: 'data/pal/bear01.pcx' }],
   });
 
@@ -159,21 +162,20 @@ describe('convertBmdTree', () => {
     );
 
     expect(done).toHaveLength(1);
-    // The atlas is served flat under bobs/ at the source's lower-cased basename, so the mixed-case
-    // `Data/Bobs/Body.bmd` the refs resolved to never reaches the name; the palette editname rides in
-    // it as the per-creature differentiator.
-    expect(done[0]?.stem).toBe('body.bear01');
+    // The atlas is served under the layer's path; the palette editname rides in it as the per-creature
+    // differentiator.
+    expect(done[0]?.stem).toBe('animals/bear/body.bear01');
     expect(done[0]?.paletteName).toBe('bear01');
     // The manifest names the sheet it wrote, which decodes, and round-trips its frame table.
-    const manifest = await readServedManifest(atlases, 'body.bear01');
+    const manifest = await readServedManifest(atlases, 'animals/bear/body.bear01');
     expect(done[0]?.image).toBe(`${BOBS_DIR}/${manifest.image}`);
     expect(manifest.image).toMatch(/^[0-9a-f]{16}\.webp$/);
     // A bob set with one colouring keeps its RGB sheet.
     expect(manifest.palette).toBeUndefined();
-    const decoded = await readServedSheet(atlases, 'body.bear01');
+    const decoded = await readServedSheet(atlases, 'animals/bear/body.bear01');
     expect(decoded.width).toBeGreaterThan(0);
     expect(manifest.frames).toHaveLength(1);
-    expect(manifest.frames[0]?.bobId).toBe(10);
+    expect(manifest.frames[0]?.bobId).toBe(0);
     expect(manifest.width).toBe(decoded.width);
     expect(manifest.height).toBe(decoded.height);
   });
@@ -187,8 +189,8 @@ describe('convertBmdTree', () => {
     // byte-identical and the assertions below could not tell whose palette each atlas was coloured with.
     await writeFile(join(out, 'Data', 'Pal', 'Wolf01.pcx'), samplePcx(solidPalette(255, 0, 0)).bytes);
     const bindings: BmdPaletteBinding[] = [
-      { bmd: 'data/bobs/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 2 },
-      { bmd: 'data/bobs/body.bmd', shadowBmd: undefined, paletteName: 'wolf01', tribeId: 1, jobId: 3 },
+      { bmd: BEAR_BODY, shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 2 },
+      { bmd: BEAR_BODY, shadowBmd: undefined, paletteName: 'wolf01', tribeId: 1, jobId: 3 },
     ];
     const palettes: PaletteAlias[] = [
       { name: 'bear01', gfxFile: 'data/pal/bear01.pcx' },
@@ -207,13 +209,15 @@ describe('convertBmdTree', () => {
     // One shared indexed sheet, each stem's manifest naming it with its own palette.
     expect(new Set(done.map((c) => c.image)).size).toBe(1);
     const [bearManifest, wolfManifest] = await Promise.all(
-      ['body.bear01', 'body.wolf01'].map((stem) => readServedManifest(atlases, stem)),
+      ['animals/bear/body.bear01', 'animals/bear/body.wolf01'].map((stem) =>
+        readServedManifest(atlases, stem),
+      ),
     );
     expect(bearManifest?.palette).toBeDefined();
     expect(bearManifest?.imageEncoding).toBe('index-coverage-png');
     expect(bearManifest?.image).toMatch(/^[0-9a-f]{16}\.png$/);
     expect(wolfManifest?.palette).not.toBe(bearManifest?.palette);
-    expect(done.map((c) => c.stem).sort()).toEqual(['body.bear01', 'body.wolf01']);
+    expect(done.map((c) => c.stem).sort()).toEqual(['animals/bear/body.bear01', 'animals/bear/body.wolf01']);
     // Each atlas was coloured through its own binding's palette, not one shared pick: same geometry,
     // so any pixel difference is the palette, and the wolf's every colour is its solid-red carrier.
     const sheetPixel = async (stem: string): Promise<number[]> => {
@@ -222,8 +226,8 @@ describe('convertBmdTree', () => {
       const o = (y * img.width + x) * 4;
       return [...img.rgba.subarray(o, o + 4)];
     };
-    const bear = await sheetPixel('body.bear01');
-    const wolf = await sheetPixel('body.wolf01');
+    const bear = await sheetPixel('animals/bear/body.bear01');
+    const wolf = await sheetPixel('animals/bear/body.wolf01');
     expect(wolf.slice(0, 3)).toEqual([255, 0, 0]);
     expect(bear).not.toEqual(wolf);
   });
@@ -231,10 +235,11 @@ describe('convertBmdTree', () => {
   it('keeps an RGB sheet per palette for each stem the DOM shows, however many colourings its set has', async () => {
     // The goods' pile icons are CSS crops of their sheets, which show pixels as they are.
     await layDownAssets();
-    await writeFile(join(out, 'Data', 'Bobs', 'LS_Goods.bmd'), sampleBmdBytes());
+    await mkdir(join(out, 'sprites/objects/goods/wood'), { recursive: true });
+    await writeFile(join(out, 'sprites/objects/goods/wood/body.bmd'), sampleBmdBytes());
     await writeFile(join(out, 'Data', 'Pal', 'Wolf01.pcx'), samplePcx(solidPalette(255, 0, 0)).bytes);
     const bindings: BmdPaletteBinding[] = ['bear01', 'wolf01'].map((paletteName) => ({
-      bmd: 'data/bobs/ls_goods.bmd',
+      bmd: GOODS_BMD,
       shadowBmd: undefined,
       paletteName,
       tribeId: 1,
@@ -249,71 +254,13 @@ describe('convertBmdTree', () => {
       { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
       atlases,
       await indexSourceAssets({ data: out }),
-      new Set(['ls_goods.bear01', 'ls_goods.wolf01']),
+      new Set(['objects/goods/body.bear01', 'objects/goods/body.wolf01']),
       [],
     );
 
     expect(new Set(done.map((c) => c.image)).size).toBe(2);
-    for (const stem of ['ls_goods.bear01', 'ls_goods.wolf01'])
+    for (const stem of ['objects/goods/body.bear01', 'objects/goods/body.wolf01'])
       expect((await readServedManifest(atlases, stem)).palette).toBeUndefined();
-  });
-
-  it('aborts when two convertible .bmd would claim one served atlas name', async () => {
-    await layDownAssets();
-    await mkdir(join(out, 'Data', 'Bobs', 'nowe'), { recursive: true });
-    await writeFile(join(out, 'Data', 'Bobs', 'nowe', 'Body.bmd'), sampleBmdBytes());
-    const { palettes } = sampleBinding();
-    const bindings: BmdPaletteBinding[] = [
-      { bmd: 'data/bobs/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 2 },
-      { bmd: 'data/bobs/nowe/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 3 },
-    ];
-
-    await expect(
-      convertBmdTree(
-        { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
-        atlases,
-        await indexSourceAssets({ data: out }),
-        NO_DOM_PICTURES,
-        [],
-      ),
-    ).rejects.toThrow(/basename collision.*nowe\/body\.bmd/s);
-  });
-
-  it('does not abort on a same-named .bmd that no layer resolves, or on a shadow of that name', async () => {
-    // Both are false collisions: an unresolvable ref writes nothing (it warns-and-skips below), and a
-    // shadow atlas carries the fixed `shadow` suffix, so it can never meet a body's palette slug.
-    await layDownAssets();
-    const { palettes } = sampleBinding();
-    const bindings: BmdPaletteBinding[] = [
-      {
-        bmd: 'data/bobs/body.bmd',
-        shadowBmd: 'data/bobs/nowe/body.bmd',
-        paletteName: 'bear01',
-        tribeId: 1,
-        jobId: 2,
-      },
-      { bmd: 'data/bobs/gone/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 3 },
-    ];
-    const tree = await indexSourceAssets({ data: out });
-
-    const { result: done, report } = await collectReport(() =>
-      convertBmdTree(
-        { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
-        atlases,
-        tree,
-        NO_DOM_PICTURES,
-        [],
-      ),
-    );
-
-    expect(done.map((c) => c.stem)).toEqual(['body.bear01']);
-    expect(report.missing).toEqual([
-      {
-        stage: 'bmd',
-        subject: 'data/bobs/gone/body.bmd',
-        reason: 'bmd data/bobs/gone/body.bmd not found in any source layer',
-      },
-    ]);
   });
 
   it('skips a binding whose .bmd is missing under out, and reports it', async () => {
@@ -337,33 +284,9 @@ describe('convertBmdTree', () => {
     expect(report.missing).toEqual([
       {
         stage: 'bmd',
-        subject: 'data/bobs/body.bmd',
-        reason: 'bmd data/bobs/body.bmd not found in any source layer',
+        subject: BEAR_BODY,
+        reason: `bmd ${BEAR_BODY} not found in any source layer`,
       },
-    ]);
-  });
-
-  it('skips a binding whose .bmd is malformed and reports it (one bad bob set does not abort)', async () => {
-    await mkdir(join(out, 'Data', 'Pal'), { recursive: true });
-    await mkdir(join(out, 'Data', 'Bobs'), { recursive: true });
-    await writeFile(join(out, 'Data', 'Pal', 'Bear01.pcx'), samplePcx().bytes);
-    await writeFile(join(out, 'Data', 'Bobs', 'Body.bmd'), new Uint8Array(8)); // not a CBobManager
-    const { bindings, palettes } = sampleBinding();
-    const tree = await indexSourceAssets({ data: out });
-
-    const { result: done, report } = await collectReport(() =>
-      convertBmdTree(
-        { bindings, palettes, buildTimeBmds: new Set(), coverageBobs: new Map() },
-        atlases,
-        tree,
-        NO_DOM_PICTURES,
-        [],
-      ),
-    );
-
-    expect(done).toEqual([]);
-    expect(report.missing).toEqual([
-      { stage: 'bmd', subject: 'data/bobs/body.bmd', reason: expect.any(String) },
     ]);
   });
 });
@@ -396,8 +319,8 @@ describe('convertShadowBmdTree', () => {
     });
 
   const shadowBinding = (paletteName = 'bear01'): BmdPaletteBinding => ({
-    bmd: 'data/bobs/body.bmd',
-    shadowBmd: 'data/bobs/body_s.bmd',
+    bmd: BEAR_BODY,
+    shadowBmd: BEAR_SHADOW,
     paletteName,
     tribeId: 1,
     jobId: 2,
@@ -410,41 +333,44 @@ describe('convertShadowBmdTree', () => {
       await indexSourceAssets({ data: out }),
     );
 
-  it('writes the `<shadow-basename>.shadow` stem - the name the app joins on', async () => {
-    await mkdir(join(out, 'Data', 'Bobs'), { recursive: true });
-    await writeFile(join(out, 'Data', 'Bobs', 'Body_s.bmd'), shadowBmdBytes());
+  it('writes the `<figure>/shadow.shadow` stem - the name the app joins on', async () => {
+    await mkdir(join(out, BEAR_CLIP), { recursive: true });
+    await writeFile(join(out, BEAR_CLIP, 'body.bmd'), sampleBmdBytes());
+    await writeFile(join(out, BEAR_CLIP, 'shadow.bmd'), shadowBmdBytes());
 
     const done = await convert([shadowBinding()]);
 
     // The literal `.shadow.` filenames are the contract `servedShadowStem` (packages/content) resolves
     // against - a drift here silently degrades to shadow-less rendering.
-    const manifest = await readServedManifest(atlases, 'body_s.shadow');
+    const manifest = await readServedManifest(atlases, 'animals/bear/shadow.shadow');
     expect(done).toEqual([`${BOBS_DIR}/${manifest.image}`]);
-    const decoded = await readServedSheet(atlases, 'body_s.shadow');
+    const decoded = await readServedSheet(atlases, 'animals/bear/shadow.shadow');
     expect(decoded.width).toBeGreaterThan(0);
     expect(manifest.frames).toHaveLength(1);
-    expect(manifest.frames[0]?.bobId).toBe(10);
+    expect(manifest.frames[0]?.bobId).toBe(0);
   });
 
-  it('reports a missing shadow .bmd; bindings without one are not shadow work at all', async () => {
-    const { result: done, report } = await collectReport(() =>
-      convert([
-        shadowBinding(),
-        { bmd: 'data/bobs/body.bmd', shadowBmd: undefined, paletteName: 'bear01', tribeId: 1, jobId: 3 },
-      ]),
-    );
+  it('writes nothing for a figure that casts no shadow', async () => {
+    const { result: done, report } = await collectReport(() => convert([shadowBinding()]));
 
     expect(done).toEqual([]);
-    // Only the named-but-missing shadow is reported.
-    expect(report.missing).toEqual([
-      { stage: 'shadow bmd', subject: 'data/bobs/body_s.bmd', reason: 'not found in any source layer' },
-    ]);
+    expect(report.missing).toEqual([]);
   });
 });
 
 describe('convertBmdTree build-time bake', () => {
   let out: string;
   let atlases: BobAtlasCatalog;
+  const HOUSE = figureLayerRef('buildings/north/house', 'body');
+  const HALL = figureLayerRef('buildings/north/hall', 'body');
+  const FERN = figureLayerRef('objects/fern', 'body');
+
+  /** Lays down a figure of one clip with the frames of `bytes`. */
+  const putClip = async (figure: string, bytes: Uint8Array): Promise<void> => {
+    const clip = join(out, 'sprites', figure, 'finished');
+    await mkdir(clip, { recursive: true });
+    await writeFile(join(clip, 'body.bmd'), bytes);
+  };
 
   beforeEach(async () => {
     out = (await makeTempDir('bmd')).path;
@@ -469,29 +395,28 @@ describe('convertBmdTree build-time bake', () => {
       lineControl: Uint32Array.from([packLineControl(0, 0)]),
     };
     await mkdir(join(out, 'Data', 'Pal'), { recursive: true });
-    await mkdir(join(out, 'Data', 'Bobs'), { recursive: true });
     await writeFile(join(out, 'Data', 'Pal', 'House01.pcx'), samplePcx().bytes);
     await writeFile(join(out, 'Data', 'Pal', 'Ruins01.pcx'), samplePcx().bytes);
-    await writeFile(join(out, 'Data', 'Bobs', 'House.bmd'), encodeBmd(doubleBmd));
-    await writeFile(join(out, 'Data', 'Bobs', 'Fern.bmd'), encodeBmd(doubleBmd));
+    await putClip('buildings/north/house', encodeBmd(doubleBmd));
+    await putClip('objects/fern', encodeBmd(doubleBmd));
     const bindings: BmdPaletteBinding[] = [
       // A [GfxHouse]-claimed bmd under TWO palettes (the landscape-twin case) + an unclaimed decal.
       {
-        bmd: 'data/bobs/house.bmd',
+        bmd: HOUSE,
         shadowBmd: undefined,
         paletteName: 'house01',
         tribeId: undefined,
         jobId: undefined,
       },
       {
-        bmd: 'data/bobs/house.bmd',
+        bmd: HOUSE,
         shadowBmd: undefined,
         paletteName: 'ruins01',
         tribeId: undefined,
         jobId: undefined,
       },
       {
-        bmd: 'data/bobs/fern.bmd',
+        bmd: FERN,
         shadowBmd: undefined,
         paletteName: 'house01',
         tribeId: undefined,
@@ -504,7 +429,7 @@ describe('convertBmdTree build-time bake', () => {
     ];
 
     await convertBmdTree(
-      { bindings, palettes, buildTimeBmds: new Set(['data/bobs/house.bmd']), coverageBobs: new Map() },
+      { bindings, palettes, buildTimeBmds: new Set([HOUSE]), coverageBobs: new Map() },
       atlases,
       await indexSourceAssets({ data: out }),
       NO_DOM_PICTURES,
@@ -515,27 +440,26 @@ describe('convertBmdTree build-time bake', () => {
       const img = await readServedSheet(atlases, stem);
       return img.rgba[(1 * img.width + 1) * 4 + 3] ?? -1; // the 1x1 frame sits at the gutter origin
     };
-    expect(await alphaOf('house.house01')).toBe(255); // claimed → opaque colour plane
-    expect(await alphaOf('house.ruins01')).toBe(255); // ...for every recolour of that bmd
-    expect(await alphaOf('fern.house01')).toBe(0x40); // unclaimed → per-pixel alpha survives
+    expect(await alphaOf('buildings/north/house/body.house01')).toBe(255); // claimed → opaque colour plane
+    expect(await alphaOf('buildings/north/house/body.ruins01')).toBe(255); // ...for every recolour of that bmd
+    expect(await alphaOf('objects/fern/body.house01')).toBe(0x40); // unclaimed → per-pixel alpha survives
 
     // The claimed bmd's second byte lands in the time sheet the manifest names.
-    const manifest = await readServedManifest(atlases, 'house.house01');
+    const manifest = await readServedManifest(atlases, 'buildings/north/house/body.house01');
     expect(manifest.buildImage).toBeDefined();
     const timeSheet = await decodeAtlasImage(await readFile(join(out, BOBS_DIR, manifest.buildImage ?? '')));
     expect(timeSheet.rgba[(1 * timeSheet.width + 1) * 4] ?? -1).toBe(0x40); // the threshold, in R
-    expect((await readServedManifest(atlases, 'fern.house01')).buildImage).toBeUndefined();
+    expect((await readServedManifest(atlases, 'objects/fern/body.house01')).buildImage).toBeUndefined();
     // The two recolours share one palette here, so both sheets are byte-identical: one file each.
-    const ruins = await readServedManifest(atlases, 'house.ruins01');
+    const ruins = await readServedManifest(atlases, 'buildings/north/house/body.ruins01');
     expect([ruins.image, ruins.buildImage]).toEqual([manifest.image, manifest.buildImage]);
   });
 
   it('serves a claimed .bmd indexed in one colouring too, beside its colours for a stem the DOM shows', async () => {
     await mkdir(join(out, 'Data', 'Pal'), { recursive: true });
-    await mkdir(join(out, 'Data', 'Bobs'), { recursive: true });
     await writeFile(join(out, 'Data', 'Pal', 'House01.pcx'), samplePcx().bytes);
-    await writeFile(join(out, 'Data', 'Bobs', 'House.bmd'), sampleBmdBytes());
-    await writeFile(join(out, 'Data', 'Bobs', 'Hall.bmd'), sampleBmdBytes());
+    await putClip('buildings/north/house', sampleBmdBytes());
+    await putClip('buildings/north/hall', sampleBmdBytes());
     const binding = (bmd: string): BmdPaletteBinding => ({
       bmd,
       shadowBmd: undefined,
@@ -543,7 +467,7 @@ describe('convertBmdTree build-time bake', () => {
       tribeId: undefined,
       jobId: undefined,
     });
-    const claimed = ['data/bobs/house.bmd', 'data/bobs/hall.bmd'];
+    const claimed = [HOUSE, HALL];
     await convertBmdTree(
       {
         bindings: claimed.map(binding),
@@ -553,16 +477,16 @@ describe('convertBmdTree build-time bake', () => {
       },
       atlases,
       await indexSourceAssets({ data: out }),
-      new Set(['hall.house01']),
+      new Set(['buildings/north/hall/body.house01']),
       [],
     );
 
-    const house = await readServedManifest(atlases, 'house.house01');
-    const hall = await readServedManifest(atlases, 'hall.house01');
+    const house = await readServedManifest(atlases, 'buildings/north/house/body.house01');
+    const hall = await readServedManifest(atlases, 'buildings/north/hall/body.house01');
     expect([house.imageEncoding, house.picture]).toEqual(['index-coverage-png', undefined]);
     expect(hall.imageEncoding).toBe('index-coverage-png');
     // The picture shows what the indexed sheet draws through the stem's palette.
     const picture = await decodeAtlasImage(await readFile(join(out, BOBS_DIR, hall.picture ?? '')));
-    expect(picture).toEqual(await readServedSheet(atlases, 'hall.house01'));
+    expect(picture).toEqual(await readServedSheet(atlases, 'buildings/north/hall/body.house01'));
   });
 });

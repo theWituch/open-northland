@@ -19,7 +19,7 @@ const row = (tribeId: number, typeId: number, paletteName: string, bobId: number
     tribeId,
     typeId,
     level: 0,
-    bmd: `data/x/ls_houses_${tribeId}.bmd`,
+    bmd: `sprites/buildings/${tribeId}/home/body.bmd`,
     paletteName,
     bobId,
     editName,

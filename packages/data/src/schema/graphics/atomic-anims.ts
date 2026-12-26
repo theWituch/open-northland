@@ -3,10 +3,10 @@ import { AtomicId, Provenance, TypeId } from '../record.js';
 
 /**
  * One `[gfxanimatomic]` record from `mapmoveableanimations/animations.ini`, joining
- * `(logictribe, logicjob, logicatomicaction)` to the `gfxbobseqbody` `[bobseq]` it plays and the
+ * `(logictribe, logicjob, logicatomicaction)` to the `clip` it plays and the
  * per-direction frame lists that lay that animation out across the 8 facings.
  *
- * The explicit lists encode what a `[bobseq]`'s bare `start`/`length` cannot: authored holds and
+ * The explicit lists encode what a clip's bare `start`/`length` cannot: authored holds and
  * repeats, frames shared between mirrored facings, and pools not divisible by 8 (`Sword_Attack` 102,
  * `spear_attack` 108), where a `start + facing*stride` slice is meaningless.
  */
@@ -18,10 +18,10 @@ export const GfxAnimAtomic = z.strictObject({
   job: TypeId,
   /** `logicatomicaction` - the atomic slot (81 = attack), the same id the sim's `setatomic` join keys. */
   action: AtomicId,
-  /** The `gfxbobseqbody` `[bobseq]` name whose frame pool {@link dirFrames} indexes into. Absent on a
+  /** The `clip` whose frame pool {@link dirFrames} indexes into. Absent on a
    *  record that names no sequence. */
   bodySeq: z.string().optional(),
-  /** The `gfxbobseqhead` `[bobseq]` name, when the record overlays a separate head bob. */
+  /** The `headclip`, when the record overlays a separate head bob. */
   headSeq: z.string().optional(),
   /**
    * One `gfxanimframelistdir <dir> <idx…>` list per facing, placed at its `<dir>` slot so `dirFrames[d]`

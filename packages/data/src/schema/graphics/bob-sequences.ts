@@ -2,12 +2,11 @@ import { z } from 'zod';
 import { Provenance } from '../record.js';
 
 /**
- * One named animation run from `animations.ini`'s `[bobseq]` (`seq "<name>" <start> <length>`) - a
- * directional bob cycle whose facings lie back-to-back inside one bob set, so the per-direction stride
- * is `length / dirs` (8 facings for these sprites).
+ * One clip of a bob set: a directional bob cycle whose facings lie back-to-back, so the per-direction
+ * stride is `length / dirs` (8 facings for these sprites).
  */
 export const BobSequence = z.strictObject({
-  /** The exact `seq "<name>"` key, e.g. `man/common/walk`. */
+  /** The clip's name with its figure's kind before it, e.g. `man/common/walk`. */
   name: z.string(),
   /** The run's first bob id (frame 0 of direction 0). */
   start: z.number().int().nonnegative(),
@@ -17,16 +16,15 @@ export const BobSequence = z.strictObject({
 export type BobSequence = z.infer<typeof BobSequence>;
 
 /**
- * The named frame runs of one bob set (`imagelib`): the clips of a figure, or a `[bobseq]` table of
- * `animations.ini`. A sequence joins to a decoded atlas by the bob set's name (`sprites/animals/bear/body.bmd` →
+ * The clips of a figure, in the bob set its body makes (`imagelib`). A clip joins to a decoded atlas by the bob set's name (`sprites/animals/bear/body.bmd` →
  * the `animals/bear/body.<palette>` atlas), the same id space the bob ids address.
  */
 export const BobSequenceSet = z.strictObject({
-  /** The bob set this table indexes, normalized to lower-case with forward slashes. */
+  /** The figure's body layer. */
   imagelib: z.string(),
-  /** The matching `shadowlib` bob set, normalized, when the record names one. */
+  /** The figure's shadow layer, when it casts one. */
   shadowlib: z.string().optional(),
-  /** Named sequences in file order. */
+  /** The clips in name order. */
   sequences: z.array(BobSequence).default([]),
   source: Provenance.optional(),
 });

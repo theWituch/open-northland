@@ -50,7 +50,7 @@ export function everyClip(figure: Pick<Figure, 'clips'>): SpriteClip[] {
   return [...clips, { label: 'every clip in turn', strips: [clips.flatMap(({ strips }) => strips.flat())] }];
 }
 
-/** `[bobseq]` rows as clips cut into their facings, a head drawn beside the body where there is one. */
+/** Clip rows cut into their facings, a head drawn beside the body where there is one. */
 export function sequenceClips(rows: readonly BobSeqRow[], head: LayerPictures | null): SpriteClip[] {
   return buildGalleryClips(rows, head === null ? undefined : atlasOf(head)).map((clip) => ({
     label: clip.label,

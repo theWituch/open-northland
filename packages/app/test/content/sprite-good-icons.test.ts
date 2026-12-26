@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bobAtlasDocument } from '../../../content/test/support/bob-atlases.js';
 
 /**
- * A good with no `ls_goods` pile draws its own sprite in the DOM HUD: a vehicle good the vehicle
+ * A good with no `objects/goods` pile draws its own sprite in the DOM HUD: a vehicle good the vehicle
  * standing, a species good the animal standing, cut from the served atlas the map draws it from. The
  * modules memoize their fetches, so each test re-imports them under a fresh registry.
  */
@@ -122,13 +122,13 @@ const served: Record<string, unknown> = {
     [COW_STEM]: atlas(COW_STEM, [COW_WAIT_START + 1, COW_STANDING_BOB]),
     [HARE_STEM]: atlas(HARE_STEM, [HARE_WAIT_START + 1, HARE_STANDING_BOB]),
     [FISH_STEM]: atlas(FISH_STEM, [FISH_SIDE_BOB - 1, FISH_SIDE_BOB]),
-    'ls_goods.goods_gold': atlas('ls_goods.goods_gold', [GOLD_BAR_BOB]),
-    'ls_goods.goods_food': atlas('ls_goods.goods_food', [FOOD_PILE_BOB]),
+    'objects/goods/body.goods_gold': atlas('objects/goods/body.goods_gold', [GOLD_BAR_BOB]),
+    'objects/goods/body.goods_food': atlas('objects/goods/body.goods_food', [FOOD_PILE_BOB]),
   }),
   // A pile for the fish, which the swarm fish outranks.
   '/goods/manifest.json': {
-    indexedStem: 'ls_goods.indexed',
-    previewStem: 'ls_goods.goods_wood',
+    indexedStem: 'objects/goods/body.indexed',
+    previewStem: 'objects/goods/body.goods_wood',
     paletteLutStem: 'goods-palettes-lut',
     palettes: ['goods_food', 'goods_gold'],
     icons: {

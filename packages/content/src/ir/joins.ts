@@ -149,7 +149,7 @@ export function shadowStemsByAtlasStem(ir: ContentIr | null): Map<string, string
   return map;
 }
 
-/** The `[bobseq]` rows of one imagelib in the served IR, indexed by verbatim sequence name. */
+/** The clips of one bob set in the served IR, indexed by verbatim sequence name. */
 export function sequencesFor(ir: ContentIr | null, imagelib: string): Map<string, BobSeqRow> {
   const byName = new Map<string, BobSeqRow>();
   const set = (ir?.bobSequences ?? []).find((s) => s.imagelib === imagelib);
@@ -359,7 +359,7 @@ export interface TribeJobSeqs {
   readonly attacks: readonly TribeClip[];
   /** Action → the remaining `[gfxanimatomic]` records (no wait, attack or indoor sub-clip). */
   readonly atomics: ReadonlyMap<number, readonly TribeClip[]>;
-  /** Body bobseq → the `gfxbobseqhead` the first record naming it overlays, where that is another clip. */
+  /** Body bobseq → the `headclip` the first record naming it overlays, where that is another clip. */
   readonly heads: ReadonlyMap<string, string>;
 }
 

@@ -49,7 +49,7 @@ describe('pairedStateFrames - body/shadow frames stay index-aligned across 0×0 
 });
 
 /** The loader of placement lists over stub atlases: what it keeps of a type from one list to the next. */
-const TREES_STEM = 'ls_trees.tree01';
+const TREES_STEM = 'objects/trees/body.tree01';
 const frameAt = (x: number): AtlasFrame => ({ x, y: 0, width: 4, height: 4, offsetX: 0, offsetY: 0 });
 const FRAMES = new Map<number, AtlasFrame>([1, 2].map((bob) => [bob, frameAt(bob)]));
 /** Each load of the trees' atlas, by the shadow stem asked with it. */
@@ -77,13 +77,13 @@ const row = (index: number, editName: string, bob: number, extra: Partial<Landsc
   index,
   editName,
   logicType: 4,
-  bmd: 'data/engine2d/bin/bobs/ls_trees.bmd',
+  bmd: 'sprites/objects/trees/body.bmd',
   paletteName: 'tree01',
   frames: [{ state: 1, bobIds: [bob] }],
   ...extra,
 });
 const IR: ContentIr = {
-  landscapeGfx: [row(1, 'fir', 1), row(2, 'oak', 2, { shadowBmd: 'data/engine2d/bin/bobs/ls_trees_s.bmd' })],
+  landscapeGfx: [row(1, 'fir', 1), row(2, 'oak', 2, { shadowBmd: 'sprites/objects/trees/shadow.bmd' })],
 };
 
 describe('mapObjectLoader over stub atlases', () => {

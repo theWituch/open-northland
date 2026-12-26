@@ -4,7 +4,7 @@ import { type GatheringNodeRef, nodeRefFrom } from './refs.js';
 
 /**
  * The debris `[GfxLandscape]` record left where a tree is felled - `"tree debris medium"` in
- * `ls_trees_dead.bmd` (logicType 1 = pure decor). Deliberately the debris, not the standing `tree_dead`
+ * `objects/dead_trees` (logicType 1 = pure decor). Deliberately the debris, not the standing `tree_dead`
  * (logicType 4, an undisturbed dead tree) nor `tree_dead falling` (logicType 5, the mid-fall frame).
  */
 export const STUMP_EDIT_NAME = 'tree debris medium';

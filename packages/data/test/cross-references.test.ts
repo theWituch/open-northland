@@ -43,7 +43,7 @@ const BUILDING_LOOK_ROWS = {
       tribeId: 1,
       typeId: 1,
       level: 0,
-      bmd: 'hut.bmd',
+      bmd: 'sprites/objects/hut/body.bmd',
       paletteName: 'house01',
       editName: 'viking hut',
       bobId: 0,
@@ -628,7 +628,7 @@ describe('human palette references', () => {
   const look = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
     tribe: 1,
     job: 1,
-    body: 'cr_hum_body_00.bmd',
+    body: 'sprites/people/viking/man/body.bmd',
     bodyPalette: 'test_human_00',
     randomPalettes: ['player_00'],
     ...overrides,

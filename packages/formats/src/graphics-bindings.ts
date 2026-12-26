@@ -95,37 +95,18 @@ function dedupeBindings(records: readonly BmdPaletteBinding[]): BmdPaletteBindin
 }
 
 /**
- * Flattens `[jobbasegraphics]` records into the flat {@link BmdPaletteBinding} shape. A human draws from
- * a body bob (coloured by `gfxpalettebasebody`) plus numbered head bobs (`gfxpalettebasehead`), so each
- * indexed slot becomes one binding paired with its palette. A body without `gfxpalettebasebody` uses the
+ * Flattens `[jobbasegraphics]` records into the flat {@link BmdPaletteBinding} shape: the body coloured by
+ * `gfxpalettebasebody` and each head by `gfxpalettebasehead`. A body without `gfxpalettebasebody` uses the
  * same `test_human_00` floor as the runtime look join, which keeps body-only hero records such as Grizzu
- * decodable.
- * A head whose palette `editname` is absent is dropped.
+ * decodable. A head whose palette `editname` is absent is dropped.
  */
 export function jobBaseGraphicsToBindings(records: readonly JobBaseGraphicsBinding[]): BmdPaletteBinding[] {
-  const bindings: BmdPaletteBinding[] = [];
-  for (const rec of records) {
-    for (const slot of rec.body) {
-      bindings.push({
-        bmd: slot.bmd,
-        shadowBmd: slot.shadowBmd,
-        paletteName: rec.bodyPalette ?? 'test_human_00',
-        tribeId: rec.tribeId,
-        jobId: rec.jobId,
-      });
-    }
-    for (const slot of rec.head) {
-      if (rec.headPalette === undefined) continue;
-      bindings.push({
-        bmd: slot.bmd,
-        shadowBmd: slot.shadowBmd,
-        paletteName: rec.headPalette,
-        tribeId: rec.tribeId,
-        jobId: rec.jobId,
-      });
-    }
-  }
-  return bindings;
+  return records.flatMap(({ tribeId, jobId, body, heads, bodyPalette, headPalette }) => [
+    ...(body === undefined ? [] : [{ ...body, paletteName: bodyPalette ?? 'test_human_00', tribeId, jobId }]),
+    ...(headPalette === undefined
+      ? []
+      : heads.map((bmd) => ({ bmd, shadowBmd: undefined, paletteName: headPalette, tribeId, jobId }))),
+  ]);
 }
 
 /** How one table's records reach the flat {@link BmdPaletteBinding} shape. */
@@ -225,7 +206,7 @@ function withoutBobs(
  * home bindings the game itself chooses.
  *
  * The goods graphics table (`goods/goodgraphics.cif`) is deliberately absent: its `[goodgraphics]`
- * records carry only a `graphicshumanrandompalette` runtime-tint name and no `gfxbobmanagerbody`, so
+ * records carry only a `graphicshumanrandompalette` runtime-tint name and no figure, so
  * there is no bob set to atlas.
  */
 export function graphicsBindings(tables: GraphicsTables): GraphicsBindingSet {

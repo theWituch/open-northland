@@ -1,4 +1,3 @@
-import { parseIniSections } from '@open-northland/formats/ini';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { bobFrames } from '../../../../packages/formats/test/fixtures/bmd.js';
 import { readDrawnTable } from '../../src/stages/drawn-clips.js';
@@ -101,10 +100,9 @@ describe('tables that name the clips of a figure', () => {
     ]);
   });
 
-  it('leaves a record that names its libraries alone', async () => {
-    const lines = ['[GfxHouse]', 'EditName "cart"', 'GfxBobLibs "old_carts.bmd"', 'GfxBobId 0 7'];
-    expect(await read(...lines)).toEqual(
-      parseIniSections(lines.join('\n'))[0]?.props.map(({ key, values }) => [key, ...values].join(' ')),
+  it('refuses a record that names a file instead of a figure', async () => {
+    await expect(read('[GfxHouse]', 'EditName "cart"', 'GfxBobLibs "carts.bmd"')).rejects.toThrow(
+      /GfxBobLibs "carts.bmd" names a file/,
     );
   });
 

@@ -9,8 +9,8 @@ import { describe, expect, it, vi } from 'vitest';
  * `GfxTransition 13` target.
  */
 
-const BODY_STEM = 'ls_trees.tree01';
-const PILE_STEM = 'test_piles.goods_wood';
+const BODY_STEM = 'objects/trees/body.tree01';
+const PILE_STEM = 'objects/test_piles/body.goods_wood';
 const WOOD = 5;
 const WOOD_ID = 'wood';
 /** Logic types as `landscapetypes.ini` numbers them; the code under test reads none of them. */
@@ -67,7 +67,7 @@ function record(
     index,
     editName,
     logicType,
-    bmd: 'data/engine2d/bin/bobs/ls_trees.bmd',
+    bmd: 'sprites/objects/trees/body.bmd',
     paletteName: 'tree01',
     frames: frames.map((bobIds, i) => ({ state: frames.length - i, bobIds })),
     ...extra,
@@ -88,7 +88,7 @@ const IR: ContentIr = {
       'tree trunk medium',
       TRUNK,
       [...TRUNK_BOBS].reverse().map((bob) => [bob]),
-      { bmd: 'data/engine2d/bin/bobs/test_piles.bmd', paletteName: 'goods_wood', isStatic: true },
+      { bmd: 'sprites/objects/test_piles/body.bmd', paletteName: 'goods_wood', isStatic: true },
     ),
     record(SKELETON, 'skeleton_01', SKELETON_FALLING, [[4, 5]], { stageEndTarget: SKELETON_BONES }),
     record(SKELETON_BONES, 'cadaver human bones01', BONES, [[6]], { stageEndTarget: GRASS }),

@@ -70,10 +70,10 @@ async function loadLayerOrNull(key: string, shadowStem?: string): Promise<Sprite
   }
 }
 
-/** The resting `cadaver human bones` records of `ls_skeletons.bmd`, each a single still frame. */
+/** The resting `cadaver human bones` records of `objects/skeletons`, each a single still frame. */
 const HUMAN_BONES_EDIT_NAMES = ['cadaver human bones01', 'cadaver human bones02', 'cadaver human bones03'];
 
-/** The `debris wood` records of `ls_ground.bmd`, each a single still frame: the splinters a wrecked cart
+/** The `debris wood` records of `objects/mines_and_stones`, each a single still frame: the splinters a wrecked cart
  *  or catapult leaves on its ruin nodes. Approximation: the ruin landscape type the original scatters is
  *  not identified (docs/formats/VEHICLES.md), so these are picked by look. */
 const WRECK_DEBRIS_EDIT_NAMES = ['debris wood 01', 'debris wood 02', 'debris wood 03', 'debris wood 04'];

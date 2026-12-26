@@ -18,18 +18,16 @@ import { resolveLooks } from '../../src/sprite-sheet/character-looks.js';
 const VIKING = 1;
 const FRANK = 2;
 
-const BOBS = 'sprites';
-
 function row(tribe: number, job: number, body: string, over: Partial<JobGraphicsRow> = {}): JobGraphicsRow {
-  return { tribe, job, body: `${BOBS}/${body}.bmd`, heads: [], randomPalettes: [], ...over };
+  return { tribe, job, body: `sprites/${body}.bmd`, heads: [], randomPalettes: [], ...over };
 }
 
 const ir: ContentIr = {
   jobGraphics: [
     row(VIKING, JOB_CIVILIST, 'people/viking/man/body', {
       heads: [
-        `${BOBS}/people/viking/man/head_ponytail_beard.bmd`,
-        `${BOBS}/people/viking/man/head_ponytail.bmd`,
+        `sprites/people/viking/man/head_ponytail_beard.bmd`,
+        `sprites/people/viking/man/head_ponytail.bmd`,
       ],
       bodyPalette: 'test_human_00',
       headPalette: 'test_human_00',
@@ -38,8 +36,8 @@ const ir: ContentIr = {
     // The druid record: the civilian body under the capped heads.
     row(VIKING, JOB_DRUID, 'people/viking/man/body', {
       heads: [
-        `${BOBS}/people/viking/man/head_druid_ponytail_beard.bmd`,
-        `${BOBS}/people/viking/man/head_druid_ponytail.bmd`,
+        `sprites/people/viking/man/head_druid_ponytail_beard.bmd`,
+        `sprites/people/viking/man/head_druid_ponytail.bmd`,
       ],
       bodyPalette: 'test_human_00',
       headPalette: 'test_human_00',
@@ -47,9 +45,9 @@ const ir: ContentIr = {
     row(FRANK, JOB_CIVILIST, 'people/frank/man/body', {
       // The source repeats a head slot per variant; the join keeps one entry per distinct look.
       heads: [
-        `${BOBS}/people/frank/man/head_long_hair.bmd`,
-        `${BOBS}/people/frank/man/head_bald.bmd`,
-        `${BOBS}/people/frank/man/head_long_hair.bmd`,
+        `sprites/people/frank/man/head_long_hair.bmd`,
+        `sprites/people/frank/man/head_bald.bmd`,
+        `sprites/people/frank/man/head_long_hair.bmd`,
       ],
     }),
     row(FRANK, JOB_SOLDIER_UNARMED, 'people/frank/soldier_unarmed/body'),
@@ -111,13 +109,13 @@ describe('tribeLooks', () => {
       jobGraphics: [
         // The frank spearman: a default-skinned body under heads authored on another palette.
         row(FRANK, JOB_SOLDIER_SPEAR_WOODEN, 'people/frank/soldier_spear/body', {
-          heads: [`${BOBS}/people/frank/soldier_spear/head_open_helmet.bmd`],
+          heads: [`sprites/people/frank/soldier_spear/head_open_helmet.bmd`],
           bodyPalette: 'test_human_00',
           headPalette: 'human_special',
         }),
         // An animal body under human heads, which only its baked skins can draw.
         row(FRANK, JOB_SOLDIER_UNARMED, 'animals/bear/body', {
-          heads: [`${BOBS}/people/byzantine/soldier_spear/head_round_helmet.bmd`],
+          heads: [`sprites/people/byzantine/soldier_spear/head_round_helmet.bmd`],
           bodyPalette: 'bear01',
           headPalette: 'test_human_00',
         }),

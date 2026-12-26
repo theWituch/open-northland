@@ -3,7 +3,7 @@ import { Provenance, TypeId } from '../record.js';
 
 /**
  * One `[gfxwalkatomic]` record from `mapmoveableanimations/animations.ini` - the loaded-gait binding,
- * joining `(logictribe, logicjob, logicgoodtype)` to the `[bobseq]` a mover plays while hauling that
+ * joining `(logictribe, logicjob, logicgoodtype)` to the clip a mover plays while hauling that
  * good. The key is the whole triple, not the good alone: the same good binds a different body per job.
  *
  * `gfxturnframelist` (the in-place turn transitions) is not extracted; nothing plays turns yet.
@@ -16,9 +16,9 @@ export const GfxWalkAtomic = z.strictObject({
   job: TypeId,
   /** `logicgoodtype` - the `goodtypes.ini` `type` id of the hauled good; `0` is the unloaded walk. */
   goodType: TypeId,
-  /** The `gfxbobseqbody` `[bobseq]` name the loaded body plays. */
+  /** The `clip` the loaded body plays. */
   bodySeq: z.string(),
-  /** The `gfxbobseqhead` `[bobseq]` name, when the record overlays a separate head bob. */
+  /** The `headclip`, when the record overlays a separate head bob. */
   headSeq: z.string().optional(),
   /**
    * One `gfxwalkframelist <dir> <idx…>` list per facing, placed at its `<dir>` slot. Entries are local

@@ -6,7 +6,7 @@ import { retainOffscreen, retireUndrawn } from '../retained-pool.js';
 import { CONSTRUCTION_SIGN_DX, IDENTITY_COLOUR, type SignGfx, sheetFor } from './sign-gfx.js';
 
 /**
- * One player-coloured `ls_temp` stand per building site, planted {@link CONSTRUCTION_SIGN_DX} clear of the
+ * One player-coloured `objects/signs` stand per building site, planted {@link CONSTRUCTION_SIGN_DX} clear of the
  * site's sign post so it never sits over its door badges. The app's `computeConstructionSigns` decides
  * what counts as a site and where its post is; this layer only projects.
  */

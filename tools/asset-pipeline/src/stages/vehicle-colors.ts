@@ -51,14 +51,14 @@ export async function convertVehiclePaletteFamilies(
   }
   const indexed: string[] = [];
   for (const bmdRef of bodies) {
-    const source = tree.get(bmdRef);
-    if (source === undefined) {
+    const compose = tree.bobSets.get(bmdRef);
+    if (compose === undefined) {
       reportMissing('vehicle colours', `indexed ${bmdRef}`, 'not found in any source layer');
       continue;
     }
     try {
-      const atlas = packIndexedBobAtlas(await source.readBmd());
-      const { image } = await writeSourceBobAtlas(atlases, source.rel, INDEXED_ATLAS_SUFFIX, atlas);
+      const atlas = packIndexedBobAtlas(compose());
+      const { image } = await writeSourceBobAtlas(atlases, bmdRef, INDEXED_ATLAS_SUFFIX, atlas);
       indexed.push(image);
     } catch (err) {
       reportMissing('vehicle colours', `indexed ${bmdRef}`, errorMessage(err));
@@ -92,9 +92,9 @@ async function readFamilyPalette(
   tree: SourceAssetIndex,
 ): Promise<Uint8Array> {
   const file = aliases.get(name);
-  const source = file === undefined ? undefined : tree.get(file);
-  if (source === undefined) throw new Error(`palette ${name} not found in any source layer`);
-  const palette = decodePcx(await source.read()).palette;
+  const read = file === undefined ? undefined : tree.pictures.get(file);
+  if (read === undefined) throw new Error(`palette ${name} not found in any source layer`);
+  const palette = decodePcx(await read()).palette;
   if (palette === undefined) throw new Error(`palette ${name} has no 256-colour trailer`);
   return palette;
 }

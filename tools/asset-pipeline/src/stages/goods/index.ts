@@ -99,9 +99,9 @@ export async function convertGoodsStage(
 
   let frames = 0;
   try {
-    const source = assets.get(GOODS_BMD);
-    if (source === undefined) throw new Error('not found in any source layer');
-    const bmd = await source.readBmd();
+    const compose = assets.bobSets.get(GOODS_BMD);
+    if (compose === undefined) throw new Error('not found in any source layer');
+    const bmd = compose();
     const emitted = await emitIndexedAndPreviewAtlas(
       bobAtlases,
       GOODS_ATLAS_STEM,

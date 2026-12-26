@@ -302,7 +302,7 @@ function animalFilm(ir: ContentIr, clip: AnimalClip): KnowledgeFilm | null {
 }
 
 /** The film of `clip`; null when the content draws it no frames, which reserves no room. Frame lists come
- *  from the records the map plays (`gfxAtomics`, `gfxWalkAtomics`), never the raw `[bobseq]` strip: a
+ *  from the records the map plays (`gfxAtomics`, `gfxWalkAtomics`), never the raw clip strip: a
  *  strip packs the facings and takes back to back. */
 export function knowledgeFilm(
   ir: ContentIr,

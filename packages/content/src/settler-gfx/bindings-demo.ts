@@ -64,16 +64,16 @@ export function buildHumanBindings(
     building: layered.building ?? HOUSE_BOB,
     // Each gathered good draws its own standing node (the `landscapeToHarvest` join), over the yew fallback.
     resource: layered.resource ?? TREE_BOB,
-    // Dropped ground piles draw their good's own `ls_goods` heap, growing with the pile's contents; a bare
+    // Dropped ground piles draw their good's own `objects/goods` heap, growing with the pile's contents; a bare
     // pile draws the delivery flag.
     ...(layered.stockpile !== undefined ? { stockpile: layered.stockpile } : {}),
-    // A felled tree's stump draws the dead-tree debris frame (`ls_trees_dead`).
+    // A felled tree's stump draws the dead-tree debris frame (`objects/dead_trees`).
     ...(layered.stump !== undefined ? { stump: layered.stump } : {}),
     // A freshly-felled trunk draws its good's `landscapeToPickup` log, distinct from the delivered heap.
     ...(layered.trunk !== undefined ? { trunk: layered.trunk } : {}),
     // A wild berry bush draws its frame by `DrawItem.level` (3 = ripe, 1 = bare).
     ...(layered.berrybush !== undefined ? { berrybush: layered.berrybush } : {}),
-    // A closed chest draws its own `ls_chest` record frame, wooden or magical.
+    // A closed chest draws its own `objects/chests` record frame, wooden or magical.
     ...(layered.chest !== undefined ? { chest: layered.chest } : {}),
     // A swarm draws one representative fish; the original draws one independently moving bob per unit.
     ...(layered.fish !== undefined ? { fish: layered.fish } : {}),

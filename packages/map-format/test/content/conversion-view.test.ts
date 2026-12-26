@@ -35,7 +35,15 @@ describe('map conversion view', () => {
       gfxPatternPointTypes: [meadow],
       trianglePatternTypes: [land],
       buildingBobs: [
-        { editName: 'viking home', level: 1, typeId: 3, tribeId: 1, bmd: 'home.bmd', bobId: 4, source },
+        {
+          editName: 'viking home',
+          level: 1,
+          typeId: 3,
+          tribeId: 1,
+          bmd: 'sprites/objects/home/body.bmd',
+          bobId: 4,
+          source,
+        },
         { level: 0, typeId: 9, tribeId: 1 },
       ],
       buildings: [{ typeId: 3, id: 'home_level_01', kind: 'home', homeSize: 2 }, { typeId: 4 }],

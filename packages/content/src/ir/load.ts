@@ -210,7 +210,7 @@ export async function loadIr(): Promise<ContentIr | null> {
 }
 
 /**
- * Every `[bobseq]` of one body bob set, in file order - the frame ranges only, not the atlas image.
+ * Every clip of one body bob set, in file order - the frame ranges only, not the atlas image.
  * Returns `[]` when the IR is absent.
  */
 export async function loadBodyClips(imagelib: string = BODY_IMAGELIB): Promise<BobSeqRow[]> {

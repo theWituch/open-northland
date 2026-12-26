@@ -3,7 +3,7 @@ import type { AtlasSheetRef } from '../../src/atlas-sheet/index.js';
 import { bobAtlasDocument } from '../support/bob-atlases.js';
 
 /**
- * Palette twins (`ls_trees.tree01`, `ls_trees.tree02`, ...) name one indexed sheet and one geometry and
+ * Palette twins (`objects/trees/body.tree01`, `objects/trees/body.tree02`, ...) name one indexed sheet and one geometry and
  * differ only by palette, so they draw from one recoloured page, each through its own palette. The
  * renderer's texture caches key a view by the atlas frame object, so twins must not share frames: a
  * shared frame hands every twin the palette of whichever stem drew it first.
@@ -54,15 +54,18 @@ beforeAll(async () => {
 describe('palette twins', () => {
   it('draw both twins from one page, each through frames of its own that name its palette', async () => {
     const document = bobAtlasDocument({
-      'ls_trees.tree01': twin(PALETTE_A),
-      'ls_trees.tree02': twin(PALETTE_B),
+      'objects/trees/body.tree01': twin(PALETTE_A),
+      'objects/trees/body.tree02': twin(PALETTE_B),
     });
     expect(document.geometries).toHaveLength(1); // the pipeline's shape: twins share one geometry
     vi.stubGlobal('fetch', (() => Promise.resolve(new Response(JSON.stringify(document)))) as typeof fetch);
     const { loadLayer } = await import('../../src/ir/load.js');
     const { recolourOf, TextureCache } = await import('@open-northland/render');
 
-    const [a, b] = await Promise.all([loadLayer('ls_trees.tree01'), loadLayer('ls_trees.tree02')]);
+    const [a, b] = await Promise.all([
+      loadLayer('objects/trees/body.tree01'),
+      loadLayer('objects/trees/body.tree02'),
+    ]);
     const frameA = a.atlas.frames.get(FRAME.bobId);
     const frameB = b.atlas.frames.get(FRAME.bobId);
     if (frameA === undefined || frameB === undefined) throw new Error('twin frame not indexed');

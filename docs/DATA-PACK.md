@@ -324,29 +324,29 @@ base/sprites/interface/window/order_icon/attack/body.bmd
 
 The rule files name a figure and its clips, never a file or a frame number:
 
-| File and record | Key | Replaces |
-| --- | --- | --- |
-| `jobgraphics.ini` `[jobbasegraphics]` | `figure "people/frank/man"` | `gfxbobmanagerbody` with its shadow |
-| | `heads "long_hair" "bald"`, the heads a person may get, one drawn per person; a name listed twice comes up twice as often | the `gfxbobmanagerhead` lines |
-| `jobgraphics.ini` `[jobgraphics]` of the animals and of the vehicles | `figure "animals/bear"`, `figure "vehicles/cart"` | `gfxbobmanagerbody` with its shadow |
-| `animations.ini` `[gfxanimatomic]`, `[gfxwalkatomic]` | `clip "man/farmer/reap"` | `gfxbobseqbody` |
-| | `headclip "man/common/walk"`, for a head read from another clip than the body's | `gfxbobseqhead` |
-
-| `[GfxHouse]`, `[GfxLandscape]` | `figure "buildings/viking/home"`; `noshadow` where the record casts none though the figure has shadows | `GfxBobLibs` |
-| `[GfxHouse]` | `GfxBobId 0 "level_1/finished"` | the frame number |
-| | `GfxBobConstructionLayer 0 0 "level_1/stage_1" "level_1/build_shadow" 20 100` | both frame numbers |
-| | `Gfxdoorbobid 0 1 "level_1/door"` | the frame number |
-| | `GfxOverlay 0 4 1 0 0 1 "sails/moving"` | the frame numbers |
-| `[GfxLandscape]` | `GfxFrames 3 "yew_01/state_3" 0 0 1 1` | the frame numbers |
-| `[GfxChimneys]`, one section per figure | `figure "buildings/viking/home"`, `GfxChimneyPoint "level_2/finished" -5 -119 0` | `GfxBobLib` and the frame number |
+| File and record | Key |
+| --- | --- |
+| `jobgraphics.ini` `[jobbasegraphics]` | `figure "people/frank/man"` |
+|  |  `heads "long_hair" "bald"`, the heads a person may get, one drawn per person; a name listed twice comes up twice as often |
+| `jobgraphics.ini` `[jobgraphics]` of the animals and of the vehicles | `figure "animals/bear"`, `figure "vehicles/cart"` |
+| `animations.ini` `[gfxanimatomic]`, `[gfxwalkatomic]` | `clip "man/farmer/reap"` |
+|  |  `headclip "man/common/walk"`, for a head read from another clip than the body's |
+| `[GfxHouse]`, `[GfxLandscape]` | `figure "buildings/viking/home"`; `noshadow` where the record casts none though the figure has shadows |
+| `[GfxHouse]` | `GfxBobId 0 "level_1/finished"` |
+|  |  `GfxBobConstructionLayer 0 0 "level_1/stage_1" "level_1/build_shadow" 20 100` |
+|  |  `Gfxdoorbobid 0 1 "level_1/door"` |
+|  |  `GfxOverlay 0 4 1 0 0 1 "sails/moving"` |
+| `[GfxLandscape]` | `GfxFrames 3 "yew_01/state_3" 0 0 1 1` |
+| `[GfxChimneys]`, one section per figure | `figure "buildings/viking/home"`, `GfxChimneyPoint "level_2/finished" -5 -119 0` |
 
 The clips of houses, landscape objects and chimneys stand without the figure's kind before them. The numbers after a clip
 of `GfxOverlay` and `GfxFrames` pick its frames, counted from 0; without them all play in order. An empty
-name `""` draws nothing. A record may still name a library file by `GfxBobLibs` and frame numbers. An unknown figure, clip or frame fails the build.
+name `""` draws nothing. An unknown figure, clip or frame, or a record that names a
+file by `GfxBobLibs`, fails the build.
 
 A clip's name in the records of people, animals and vehicles leads with the kind of its figure, the figure's name up to the first `_`: `soldier_spear` and
 `soldier_longbow` both play `soldier/…`, so one record serves every soldier. A record that names another kind's clip
-draws nothing. Frame lists count from the clip's first frame. A figure needs no `[bobseq]` table: its folders are the table. The build joins the
+draws nothing. Frame lists count from the clip's first frame. The build joins the
 clips of each layer into one bob set, in name order, and serves its atlases under the figure's path
 (`people/frank/man/body.indexed`).
 
@@ -473,9 +473,3 @@ from `https://opennorthland.org/data/<sha256>.zip`. Every published pack stays a
 `https://opennorthland.org/data.zip` is the current one. A pack is published before the engine pins it.
 The pack schema version and runtime IR version are independent. Change the former for an input
 layout change and the latter when generated runtime schemas change.
-
-## Derived character libraries
-
-A character library named `<stem>_variant<number>` uses `<stem>`'s armor, weapon and head team-color
-layout. Its frames and animation ranges remain independent. Numbered variants allow appearances
-to share palette semantics without overwriting another character's sprite library.

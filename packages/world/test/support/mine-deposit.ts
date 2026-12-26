@@ -1,7 +1,7 @@
 import { GOOD_GOLD, GOOD_STONE } from '@open-northland/content/catalog/ids/index';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 
-/** Mined goods against the `LogicMaximumValency` and `[landscapetype]` their real `ls_ground` records
+/** Mined goods against the `LogicMaximumValency` and `[landscapetype]` their real `objects/mines_and_stones` records
  *  author: stone's 4-unit rock, and gold's 5-unit mine, a ladder that disagreed while a deposit was
  *  sized from the catalog instead. */
 export const MINES = [
@@ -10,7 +10,7 @@ export const MINES = [
 ];
 
 /** One `[GfxLandscape]` mine record of `states` units: `GfxFrames` lists highest-first (the file order),
- *  one distinct bob per state, matching the real `ls_ground` deposit records. */
+ *  one distinct bob per state, matching the real `objects/mines_and_stones` deposit records. */
 export function mineRecord(states: number) {
   return Array.from({ length: states }, (_, i) => ({ state: states - i, bobIds: [(states - i) * 10] }));
 }

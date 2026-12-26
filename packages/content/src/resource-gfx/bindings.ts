@@ -80,7 +80,7 @@ export function buildTrunkBinding(refs: GatheringRefs, loaded: ReadonlySet<strin
 
 /**
  * Reduce the resolved pile and flag refs: each good whose pile atlas loaded binds its per-fill heap frames,
- * and the flag binds the loaded `ls_temp` sign's wave loop. Anything unloaded falls back to the placeholder
+ * and the flag binds the loaded `objects/signs` sign's wave loop. Anything unloaded falls back to the placeholder
  * heap, a bare ref the renderer draws as the sandy marker.
  */
 export function buildStockpileBinding(refs: GatheringRefs, loaded: ReadonlySet<string>): StockpileBinding {

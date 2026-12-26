@@ -16,7 +16,7 @@ export const EXTENDED_GOOD_TYPE_OFFSET = 100;
 export interface CatalogGood {
   /** Sandbox-scoped `goodType`: {@link EXTENDED_GOOD_TYPE_OFFSET} plus the ir.json typeId. */
   readonly typeId: number;
-  /** Stable machine id, verbatim from `ir.json`, and the `ls_goods` icon-manifest key. */
+  /** Stable machine id, verbatim from `ir.json`, and the `objects/goods` icon-manifest key. */
   readonly id: string;
   readonly name: string;
   /** False for the animal, vehicle and special tokens, which are herded, driven or sentinel rather than

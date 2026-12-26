@@ -26,7 +26,7 @@ export interface EditorTribe {
 
 /** The human figure a record draws; some monster jobs draw an animal. */
 function humanFigure(row: JobGraphicsRow): string | undefined {
-  const figure = figureLayerOf(row.body)?.figure;
+  const figure = figureLayerOf(row.body).figure;
   return figure !== undefined && isHumanBobSet(figure) ? figure : undefined;
 }
 
@@ -63,7 +63,7 @@ export function tribeEditorLooks(ir: ContentIr | null, tribe: number): EditorLoo
     const figure = humanFigure(row);
     if (figure === undefined) continue;
     const { palette } = lookFrom(row);
-    const heads = [...new Set(row.heads.flatMap((head) => figureLayerOf(head)?.layer ?? []))];
+    const heads = [...new Set(row.heads.map((head) => figureLayerOf(head).layer))];
     const key = [figure, heads.join(','), palette.body, palette.head, palette.random.join(',')].join('|');
     const held = byKey.get(key);
     if (held === undefined) byKey.set(key, { look: { figure, heads, palette }, first: row.job, others: [] });

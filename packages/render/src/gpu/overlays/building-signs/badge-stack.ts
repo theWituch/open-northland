@@ -15,7 +15,7 @@ import {
 } from './sign-gfx.js';
 
 /**
- * The drawn half of the door-badge marker: one building's sign chain, as the decoded `ls_temp` signs or
+ * The drawn half of the door-badge marker: one building's sign chain, as the decoded `objects/signs` signs or
  * as the placeholder marks a checkout without `content/` gets. Both grow upward from the chain's own
  * anchor (the planted base row sits at y 0).
  */

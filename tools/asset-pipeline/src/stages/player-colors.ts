@@ -61,7 +61,7 @@ export function ownerPaletteBmds(ir: {
   );
   const bmds = new Set([GUIDEPOST_BMD]);
   for (const record of ir.landscapeGfx) {
-    if (owned.has(record.logicType) && record.bmd !== undefined) bmds.add(normalizeAssetPath(record.bmd));
+    if (owned.has(record.logicType) && record.bmd !== undefined) bmds.add(record.bmd);
   }
   return [...bmds];
 }
@@ -71,9 +71,9 @@ export function ownerPaletteBmds(ir: {
  * file is in no layer or carries no palette trailer.
  */
 async function readCreaturePalette(tree: SourceAssetIndex, file: string): Promise<Uint8Array> {
-  const source = tree.get(normalizeAssetPath(`${CREATURES_DIR}/${file}`));
-  if (source === undefined) throw new Error(`player-colors: ${file} not found in any source layer`);
-  const pal = decodePcx(await source.read()).palette;
+  const read = tree.pictures.get(normalizeAssetPath(`${CREATURES_DIR}/${file}`));
+  if (read === undefined) throw new Error(`player-colors: ${file} not found in any source layer`);
+  const pal = decodePcx(await read()).palette;
   if (pal === undefined) throw new Error(`player-colors: ${file} has no 256-colour palette trailer`);
   return pal;
 }
@@ -94,19 +94,19 @@ export async function convertPlayerPaletteAtlases(
   );
   let emitted = 0;
   for (const bmdRef of bmds) {
-    const source = tree.get(normalizeAssetPath(bmdRef));
-    if (source === undefined) {
+    const compose = tree.bobSets.get(bmdRef);
+    if (compose === undefined) {
       reportMissing('player colours', `player atlases of ${bmdRef}`, 'not found in any source layer');
       continue;
     }
     try {
-      const indexed = packIndexedBobAtlas(await source.readBmd());
+      const indexed = packIndexedBobAtlas(compose());
       for (const [at, color] of PLAYER_COLORS.entries()) {
         const palette = palettes[at];
         if (palette === undefined) continue;
         // The `player_NN` suffix is a string contract with the app's `playerPaletteAtlasStem`.
         const suffix = `player_${String(color.id).padStart(2, '0')}`;
-        await writeSourceBobAtlas(atlases, source.rel, suffix, { indexed, palette });
+        await writeSourceBobAtlas(atlases, bmdRef, suffix, { indexed, palette });
         emitted++;
       }
     } catch (err) {
@@ -125,14 +125,14 @@ export async function convertSignPlayerAtlases(
   atlases: BobAtlasCatalog,
   tree: SourceAssetIndex,
 ): Promise<number> {
-  const source = tree.get(SIGNS_BMD);
-  if (source === undefined) throw new Error('sign atlases: the signs not found in any source layer');
-  const indexed = packIndexedBobAtlas(await source.readBmd());
+  const compose = tree.bobSets.get(SIGNS_BMD);
+  if (compose === undefined) throw new Error('sign atlases: the signs not found in any source layer');
+  const indexed = packIndexedBobAtlas(compose());
   const reference = await readCreaturePalette(tree, SYNTHETIC_REFERENCE_PCX);
   const synthetic = PLAYER_COLORS.filter((color) => color.source.kind === 'synthetic');
   for (const color of synthetic) {
     const suffix = `human_player${String(color.id + 1).padStart(2, '0')}`;
-    await writeSourceBobAtlas(atlases, source.rel, suffix, {
+    await writeSourceBobAtlas(atlases, SIGNS_BMD, suffix, {
       indexed,
       palette: await playerSourcePalette(tree, reference, color),
     });
@@ -165,18 +165,18 @@ export async function convertIndexedCharacterAtlases(
 ): Promise<string[]> {
   const characterBmds = new Set<string>();
   for (const b of bindings) {
-    if (isCharacterBmd(b.bmd) && /\.bmd$/i.test(b.bmd)) characterBmds.add(b.bmd);
+    if (isCharacterBmd(b.bmd)) characterBmds.add(b.bmd);
   }
   const done: string[] = [];
   for (const bmdRef of characterBmds) {
-    const source = tree.get(bmdRef);
-    if (source === undefined) {
+    const compose = tree.bobSets.get(bmdRef);
+    if (compose === undefined) {
       reportMissing('player colours', `indexed ${bmdRef}`, 'not found in any source layer');
       continue;
     }
     let bmd: Bmd;
     try {
-      bmd = await source.readBmd();
+      bmd = compose();
     } catch (err) {
       reportMissing('player colours', `indexed ${bmdRef}`, errorMessage(err));
       continue;
@@ -185,7 +185,7 @@ export async function convertIndexedCharacterAtlases(
     const editFrame = carriedLoadBandEdit(bmdRef, bmd, sequenceSets);
     try {
       const atlas = packIndexedBobAtlas(bmd, editFrame === undefined ? {} : { editFrame });
-      const { image } = await writeSourceBobAtlas(atlases, source.rel, INDEXED_ATLAS_SUFFIX, atlas);
+      const { image } = await writeSourceBobAtlas(atlases, bmdRef, INDEXED_ATLAS_SUFFIX, atlas);
       done.push(image);
     } catch (err) {
       reportMissing('player colours', `indexed ${bmdRef}`, errorMessage(err));
