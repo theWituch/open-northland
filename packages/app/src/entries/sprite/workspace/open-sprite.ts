@@ -1,103 +1,84 @@
-import type { LibraryDocument } from '../document/library-document.js';
+import type { Figure } from '@open-northland/formats/figures';
+import type { LayerPictures } from '../document/layer-pictures.js';
 import type { SecondByte } from '../document/picture.js';
-import { type SpriteClip, wholeLibraryClip } from '../rules/clips.js';
+import { everyClip, type SpriteClip } from '../rules/clips.js';
 import type { PackRules } from '../rules/pack-rules.js';
-import { libraryKey, type SpriteUse } from '../rules/uses.js';
-import type { LayerRole, LayerSources } from '../view/layers.js';
-import type { LibraryShelf } from './library-shelf.js';
+import type { SpriteUse } from '../rules/uses.js';
+import type { LayerSources } from '../view/layers.js';
+import type { LayerShelf } from './layer-shelf.js';
 
-/** A library on the canvas, through one of its uses or frame by frame. */
+/** A figure on the canvas, through one of its uses or clip by clip. */
 export interface OpenSprite {
-  /** The library the person opened: a use may show others around it. */
-  readonly library: LibraryDocument;
+  readonly figure: Figure<string>;
   readonly uses: readonly SpriteUse[];
-  /** Null shows the library's frames by id. */
+  /** Null shows the figure's own clips. */
   readonly use: SpriteUse | null;
   readonly clips: readonly SpriteClip[];
   readonly sources: LayerSources;
-  /** The library drawn as the head, by its key. */
+  /** The layers it may wear as a head. */
+  readonly heads: readonly string[];
+  /** The one it wears. */
   readonly head: string | null;
-  /** The layer the opened library draws, which painting starts in. */
-  readonly layer: LayerRole;
-  /** Companion libraries the rules name and the pack does not give. */
+  /** Layers the rules name and the figure does not have, or whose files do not open. */
   readonly missing: readonly string[];
 }
 
-/** What a rule cannot say of a library's second byte, as the person set it. */
+/** What a rule cannot say of a figure's second byte, as the person set it, by the layer's path. */
 export type MeaningChoices = ReadonlyMap<string, SecondByte>;
 
-/** Which use to show: one by its key, the frames by id (`null`), or the usual one. */
+/** Which use to show: one by its key, the figure's own clips (`null`), or the usual use. */
 export type UseChoice = { readonly key: string | null } | 'usual';
 
 export async function openSprite(
-  shelf: LibraryShelf,
+  shelf: LayerShelf,
   rules: PackRules,
-  uses: ReadonlyMap<string, readonly SpriteUse[]>,
-  path: string,
+  figure: Figure<string>,
+  uses: readonly SpriteUse[],
   choice: UseChoice,
-  head: string | null,
+  wantedHead: string | null,
   meanings: MeaningChoices,
 ): Promise<OpenSprite> {
-  const library = await shelf.library(path);
-  const key = libraryKey(library.path);
-  const own = uses.get(key) ?? [];
-  const use = (choice === 'usual' ? own[0] : own.find((one) => one.key === choice.key)) ?? null;
-  const role = roleIn(use ?? own[0] ?? null, key);
+  const use = (choice === 'usual' ? uses[0] : uses.find((one) => one.key === choice.key)) ?? null;
   const missing: string[] = [];
-  const companion = async (wanted: string | undefined): Promise<LibraryDocument | null> => {
-    if (wanted === undefined) return null;
+  const companion = async (layer: string | undefined): Promise<LayerPictures | null> => {
+    if (layer === undefined) return null;
     try {
-      return await shelf.library(wanted);
+      return await shelf.layer(figure, layer);
     } catch (err) {
-      missing.push(`${wanted}: ${err instanceof Error ? err.message : String(err)}`);
+      missing.push(err instanceof Error ? err.message : String(err));
       return null;
     }
   };
-  const meaningOf = (from: LibraryDocument, bob: number): SecondByte =>
-    meanings.get(libraryKey(from.path)) ?? ruledMeaning(rules, libraryKey(from.path), bob);
-  if (use === null) {
-    const sources = { body: library, bodyRole: role, head: null, shadow: null, meaningOf };
-    return {
-      library,
-      uses: own,
-      use,
-      clips: [wholeLibraryClip(library)],
-      sources,
-      head: null,
-      layer: 'body',
-      missing,
-    };
-  }
-  const headKey = use.heads.includes(key)
-    ? key
-    : (use.heads.find((one) => one === head) ?? use.heads[0] ?? null);
-  const [body, headLibrary, shadow] = await Promise.all([
-    shelf.library(use.body),
-    companion(headKey ?? undefined),
-    companion(use.shadow),
+  const heads = use?.heads ?? figure.layers.filter((layer) => layer.startsWith('head_'));
+  const headLayer = heads.find((one) => one === wantedHead) ?? heads[0];
+  const castsShadow = figure.layers.includes('shadow') && use?.shadow !== false;
+  const [body, head, shadow] = await Promise.all([
+    shelf.layer(figure, 'body'),
+    companion(headLayer),
+    companion(castsShadow ? 'shadow' : undefined),
   ]);
-  const clips = use.clips({ body, head: headLibrary });
+  const clips = use?.clips?.({ body, head }) ?? [];
   return {
-    library,
-    uses: own,
+    figure,
+    uses,
     use,
-    // Some records name no frame of the library they bind.
-    clips: clips.length > 0 ? clips : [wholeLibraryClip(body)],
-    sources: { body, bodyRole: 'body', head: headLibrary, shadow, meaningOf },
-    head: headLibrary === null ? null : headKey,
-    layer: role,
+    // Some records name no frame of the figure they draw.
+    clips: clips.length > 0 ? clips : everyClip(figure),
+    sources: {
+      body,
+      head,
+      shadow,
+      meaningOf: ({ path }, bob) => meanings.get(path) ?? ruledMeaning(rules, path, bob),
+    },
+    heads,
+    head: head?.layer ?? null,
     missing,
   };
 }
 
-function roleIn(use: SpriteUse | null, key: string): LayerRole {
-  if (use === null || use.body === key) return 'body';
-  return use.heads.includes(key) ? 'head' : 'shadow';
-}
-
 /** Houses rise by their second byte, except the frames a landscape record draws; elsewhere it is alpha. */
-function ruledMeaning({ bindings }: PackRules, key: string, bob: number): SecondByte {
-  const rises = bindings.buildTimeBmds.has(key) && bindings.coverageBobs.get(key)?.has(bob) !== true;
+function ruledMeaning({ bindings }: PackRules, path: string, bob: number): SecondByte {
+  const rises = bindings.buildTimeBmds.has(path) && bindings.coverageBobs.get(path)?.has(bob) !== true;
   return rises ? 'time' : 'alpha';
 }
 

@@ -1,9 +1,9 @@
-import type { LibraryDocument } from './library-document.js';
+import type { LayerPictures } from './layer-pictures.js';
 import { type Picture, pictureBytes } from './picture.js';
 
 /** A frame before and after a change. */
 export interface FrameChange {
-  readonly library: LibraryDocument;
+  readonly pictures: LayerPictures;
   readonly bob: number;
   readonly before: Picture;
   readonly after: Picture;

@@ -1,9 +1,9 @@
 import type { PackFolder } from '../pack/pack-folder.js';
 import { type PackRules, readPalette } from '../rules/pack-rules.js';
 import type { SpriteUse } from '../rules/uses.js';
-import { isInterfaceLibrary } from './library-groups.js';
+import { isInterfaceFigure } from './figure-groups.js';
 
-/** The palettes a pack's libraries can show in, loaded as they are chosen. */
+/** The palettes a pack's figures can show in, loaded as they are chosen. */
 export class PaletteShelf {
   /** Every palette by the name it is chosen by; one no rule names goes by its file's. */
   private readonly files: ReadonlyMap<string, string>;
@@ -45,11 +45,11 @@ export class PaletteShelf {
   }
 
   /**
-   * The palettes to offer first for a library: those of the use shown, then of its other uses. `guessed`
+   * The palettes to offer first for a figure: those of the use shown, then of its other uses. `guessed`
    * says that no rule names one and the first is only a start.
    */
   choices(
-    library: string,
+    figure: string,
     use: SpriteUse | null,
     uses: readonly SpriteUse[],
   ): { readonly first: readonly string[]; readonly guessed: boolean } {
@@ -57,7 +57,7 @@ export class PaletteShelf {
     if (ruled.length > 0) return { first: [...new Set(ruled)], guessed: false };
     // The order icons, most of the interface's pictures, draw in this one.
     const icons = this.loose.map(looseName).filter((name) => name === 'iconsleft');
-    const start = isInterfaceLibrary(library) ? icons : [];
+    const start = isInterfaceFigure(figure) ? icons : [];
     return { first: start.length > 0 ? start : this.names.slice(0, 1), guessed: true };
   }
 }

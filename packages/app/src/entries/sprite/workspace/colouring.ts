@@ -29,7 +29,7 @@ export class Colouring {
   chosen: string | null = null;
   private look: EditorLook | null = null;
   private setup: PaletteSetup | null = null;
-  /** The player colour outlasts a change of library. */
+  /** The player colour outlasts a change of figure. */
   private player = 0;
   private team = false;
   private showSetup: ((setup: PaletteSetup) => void) | null = null;
@@ -44,11 +44,11 @@ export class Colouring {
   ) {}
 
   /** Show `sprite` in `palette`, or in its usual one when that is null or unknown. */
-  open({ library, use, uses }: OpenSprite, palette: string | null): void {
+  open({ figure, use, uses }: OpenSprite, palette: string | null): void {
     const look = use?.look ?? (use === null ? uses.find((one) => one.look !== undefined)?.look : undefined);
     this.look = this.humans === undefined ? null : (look ?? null);
     const settler = this.look !== null;
-    const { first, guessed } = this.shelf.choices(library.path, use, uses);
+    const { first, guessed } = this.shelf.choices(figure.folder, use, uses);
     const usual = settler ? SETTLER : (first[0] ?? '');
     const known = palette !== null && (this.shelf.has(palette) || (palette === SETTLER && settler));
     const rest = this.shelf.names.filter((name) => !first.includes(name));

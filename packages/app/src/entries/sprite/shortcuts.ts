@@ -110,7 +110,7 @@ export function heldOf(press: KeyPress): HeldView | null {
 }
 
 export const SHORTCUT_HELP = [
-  'Ctrl+S: save every changed library · /: filter the list',
+  'Ctrl+S: save every changed clip · /: filter the list',
   'Space tap: colour / index view · hold: play',
   'Enter: loop playback · Shift+, / Shift+.: slower / faster',
   '←/→ or , / .: frame · Home/End: first/last · G: all frames',

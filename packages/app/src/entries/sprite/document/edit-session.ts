@@ -1,13 +1,13 @@
 import { BOB_TYPE_DOUBLE8BIT, BOB_TYPE_EMPTY } from '@open-northland/formats/bmd/index';
 import { PictureDraft } from './draft.js';
 import { EditHistory, type FrameChange, type HistoryEntry } from './history.js';
-import type { LibraryDocument } from './library-document.js';
+import type { LayerPictures } from './layer-pictures.js';
 import { movedPicture, type Picture, type SecondByte, samePicture } from './picture.js';
 import { applyTool, type Brush, type Channel, lineTexels, recolourBand, type ToolId } from './tools.js';
 
-/** One frame of an open library and how its second byte reads. */
+/** One frame of an open layer and how its second byte reads. */
 export interface FrameRef {
-  readonly library: LibraryDocument;
+  readonly pictures: LayerPictures;
   readonly bob: number;
   readonly meaning: SecondByte;
 }
@@ -23,7 +23,7 @@ export interface StrokeTool {
 
 /** What an undo or redo did. */
 export interface Restored {
-  readonly frames: readonly Pick<FrameRef, 'library' | 'bob'>[];
+  readonly frames: readonly Pick<FrameRef, 'pictures' | 'bob'>[];
   /** Frames left as they are: since the step, the file brought another picture there. */
   readonly passed: number;
 }
@@ -40,7 +40,7 @@ interface Stroke {
 }
 
 /**
- * The edits of one editor page: strokes, whole-frame changes, undo and redo over every open library.
+ * The edits of one editor page: strokes, whole-frame changes, undo and redo over every open layer.
  * Positions count from the anchor.
  */
 export class EditSession {
@@ -51,15 +51,15 @@ export class EditSession {
     return this.stroke !== null;
   }
 
-  /** The frame to show for `bob`: the one being painted, or the library's. */
-  picture(library: LibraryDocument, bob: number): Picture | null {
+  /** The frame to show for `bob`: the one being painted, or the layer's. */
+  picture(pictures: LayerPictures, bob: number): Picture | null {
     const { stroke } = this;
-    return stroke !== null && stroke.frame.library === library && stroke.frame.bob === bob
+    return stroke !== null && stroke.frame.pictures === pictures && stroke.frame.bob === bob
       ? stroke.draft.finish()
-      : library.picture(bob);
+      : pictures.picture(bob);
   }
 
-  /** Start a stroke at `(x, y)`; false when the slot is empty or the library only shows. */
+  /** Start a stroke at `(x, y)`; false when the slot is empty or its file only shows. */
   beginStroke(frame: FrameRef, x: number, y: number, tool: StrokeTool): boolean {
     this.endStroke();
     const before = this.editable(frame);
@@ -102,27 +102,28 @@ export class EditSession {
   }
 
   /** Put the frames back as the folder has them, as one undo step. */
-  revert(frames: readonly Pick<FrameRef, 'library' | 'bob'>[]): void {
+  revert(frames: readonly Pick<FrameRef, 'pictures' | 'bob'>[]): void {
     this.endStroke();
     this.commit(
       frames.flatMap((frame) => {
-        const before = frame.library.picture(frame.bob);
-        const after = frame.library.savedPicture(frame.bob);
+        const before = frame.pictures.picture(frame.bob);
+        const after = frame.pictures.savedPicture(frame.bob);
         return before === null || after === null ? [] : [change(frame, before, after)];
       }),
     );
   }
 
   /** Make a frame without pixels in an empty slot, to be painted. */
-  fillSlot({ library, bob }: FrameRef): void {
+  fillSlot({ pictures, bob }: FrameRef): void {
     this.endStroke();
-    const before = library.picture(bob);
-    if (before === null || before.type !== BOB_TYPE_EMPTY || library.readOnly) return;
+    const before = pictures.picture(bob);
+    const file = pictures.fileOf(bob);
+    if (before === null || before.type !== BOB_TYPE_EMPTY || file === null || file.readOnly) return;
     const none = new Uint8Array(0);
-    const type = library.usualType;
+    const type = file.usualType;
     const box = { x: 0, y: 0, width: 0, height: 0 };
     const second = type === BOB_TYPE_DOUBLE8BIT ? { second: none } : {};
-    this.commit([change({ library, bob }, before, { type, ...box, pixels: none, drawn: none, ...second })]);
+    this.commit([change({ pictures, bob }, before, { type, ...box, pixels: none, drawn: none, ...second })]);
   }
 
   undo(): Restored {
@@ -135,8 +136,8 @@ export class EditSession {
     return this.restore(this.history.redo(), 'before', 'after');
   }
 
-  private editable({ library, bob }: FrameRef): Picture | null {
-    const picture = library.readOnly ? null : library.picture(bob);
+  private editable({ pictures, bob }: FrameRef): Picture | null {
+    const picture = pictures.fileOf(bob)?.readOnly ? null : pictures.picture(bob);
     return picture === null || picture.type === BOB_TYPE_EMPTY ? null : picture;
   }
 
@@ -161,7 +162,7 @@ export class EditSession {
     const seen = new Set<string>();
     this.commit(
       frames.flatMap((frame) => {
-        const key = `${frame.library.path}#${frame.bob}`;
+        const key = `${frame.pictures.path}#${frame.bob}`;
         const before = seen.has(key) ? null : this.editable(frame);
         seen.add(key);
         return before === null ? [] : [change(frame, before, next(before, frame))];
@@ -172,7 +173,7 @@ export class EditSession {
   private commit(changes: readonly FrameChange[]): void {
     const real = changes.filter(({ before, after }) => before !== after);
     if (real.length === 0) return;
-    for (const { library, bob, after } of real) library.put(bob, after);
+    for (const { pictures, bob, after } of real) pictures.put(bob, after);
     this.history.push(real);
   }
 
@@ -180,18 +181,18 @@ export class EditSession {
   private restore(entry: HistoryEntry | null, from: 'before' | 'after', to: 'before' | 'after'): Restored {
     const steps = entry ?? [];
     const frames = steps.filter((step) => {
-      const now = step.library.picture(step.bob);
+      const now = step.pictures.picture(step.bob);
       return now !== null && samePicture(now, step[from]);
     });
-    for (const step of frames) step.library.put(step.bob, step[to]);
+    for (const step of frames) step.pictures.put(step.bob, step[to]);
     return { frames, passed: steps.length - frames.length };
   }
 }
 
 function change(
-  { library, bob }: Pick<FrameRef, 'library' | 'bob'>,
+  { pictures, bob }: Pick<FrameRef, 'pictures' | 'bob'>,
   before: Picture,
   after: Picture,
 ): FrameChange {
-  return { library, bob, before, after };
+  return { pictures, bob, before, after };
 }

@@ -1,11 +1,11 @@
 import { BOB_TYPE_1BIT } from '@open-northland/formats/bmd/index';
 import type { Picture } from '../../../../../src/entries/sprite/document/picture.js';
-import { type Cell, picture } from '../library.js';
+import { type Cell, picture } from '../clip.js';
 import { DEMO_BAND } from './colours.js';
 import { FramePainter } from './frame-painter.js';
 
 /**
- * The demo mannequin, drawn by code: a body and two heads in the layout the game's human bobs use. Walk bobs 0..31 are 8 facings of 4 frames, facing
+ * The demo mannequin, drawn by code: a body and two heads in the layout of the game's human figures. Walk bobs 0..31 are 8 facings of 4 frames, facing
  * order the `CR_Hum_Body` blocks' (`0 SW, 1 W, 2 NW, 3 NE, 4 E, 5 SE, 6 S, 7 N`); wave bobs 32..37 are
  * one facing of 6 frames. A head bob shares its body bob's id.
  */
@@ -15,11 +15,10 @@ const WALK_FRAMES = 4;
 const WAVE_FRAMES = 6;
 const WAVE_START = WALK_DIRS * WALK_FRAMES;
 
-/** The `[bobseq]` rows of the body: name, first bob, length. */
-export const DEMO_SEQUENCES = [
-  ['demo_walk', 0, WAVE_START],
-  ['demo_wave', WAVE_START, WAVE_FRAMES],
-] as const;
+/** One layer of the figure by its clips. */
+export function demoClips(pictures: readonly Picture[]): Record<'walk' | 'wave', readonly Picture[]> {
+  return { walk: pictures.slice(0, WAVE_START), wave: pictures.slice(WAVE_START) };
+}
 
 export type DemoHead = 'short' | 'bearded';
 export const DEMO_HEADS: readonly DemoHead[] = ['short', 'bearded'];

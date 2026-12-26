@@ -2,18 +2,17 @@ import type { ContentIr, JobGraphicsRow } from '@open-northland/content/ir/rows'
 import { describe, expect, it } from 'vitest';
 import { editorTribes, tribeEditorLooks } from '../../../../src/entries/sprite/rules/looks.js';
 
-const BOBS = 'data/engine2d/bin/bobs/';
 const row = (
   tribe: number,
   job: number,
-  body: string,
+  figure: string,
   heads: string[],
   random: string[],
 ): JobGraphicsRow => ({
   tribe,
   job,
-  body: `${BOBS}${body}.bmd`,
-  heads: heads.map((h) => `${BOBS}${h}.bmd`),
+  body: `sprites/${figure}/body.bmd`,
+  heads: heads.map((head) => `sprites/${figure}/${head}.bmd`),
   bodyPalette: 'test_human_00',
   headPalette: 'test_human_00',
   randomPalettes: random,
@@ -32,12 +31,12 @@ const ir = {
     { typeId: 30, id: 'druid' },
   ],
   jobGraphics: [
-    row(2, 30, 'cr_hum_body_30', ['cr_hum_head_30'], ['vik_man_base']),
-    row(2, 6, 'cr_hum_body_30', ['cr_hum_head_30'], ['vik_man_base']),
-    row(2, 27, 'cr_hum_body_30', ['cr_hum_head_30'], ['vik_man_scout']),
-    row(2, 5, 'cr_hum_body_10', ['cr_hum_head_15'], ['vik_woman_base']),
-    row(1, 6, 'cr_hum_body_00', ['cr_hum_head_00'], ['vik_man_base']),
-    row(9, 6, 'cr_ani_body_wolf', [], []),
+    row(2, 30, 'people/frank/man', ['head_bald'], ['vik_man_base']),
+    row(2, 6, 'people/frank/man', ['head_bald'], ['vik_man_base']),
+    row(2, 27, 'people/frank/man', ['head_bald'], ['vik_man_scout']),
+    row(2, 5, 'people/frank/woman', ['head_plait'], ['vik_woman_base']),
+    row(1, 6, 'people/viking/man', ['head_bald'], ['vik_man_base']),
+    row(9, 6, 'animals/wolf', [], []),
   ],
 } as unknown as ContentIr;
 
@@ -49,12 +48,12 @@ describe('tribe looks', () => {
     ]);
   });
 
-  it('merges a tribe’s jobs that draw the same body, heads and palettes into one look keyed by the first', () => {
+  it('merges a tribe’s jobs that draw the same figure, heads and palettes into one look keyed by the first', () => {
     const looks = tribeEditorLooks(ir, 2);
-    expect(looks.map((l) => [l.job, l.jobs, l.bodyBmd])).toEqual([
-      [5, [5], 'cr_hum_body_10'],
-      [6, [6, 30], 'cr_hum_body_30'],
-      [27, [27], 'cr_hum_body_30'],
+    expect(looks.map((l) => [l.job, l.jobs, l.figure])).toEqual([
+      [5, [5], 'people/frank/woman'],
+      [6, [6, 30], 'people/frank/man'],
+      [27, [27], 'people/frank/man'],
     ]);
     expect(looks.map((l) => l.female)).toEqual([true, false, false]);
   });

@@ -22,6 +22,14 @@ export function figureLayerRef(figure: string, layer: string): string {
   return `${CLIP_SPRITES_DIR}/${figure}/${layer}.bmd`;
 }
 
+/** The figure and layer {@link figureLayerRef} made `ref` of; undefined for the reference of a library file. */
+export function figureLayerOf(ref: string): { readonly figure: string; readonly layer: string } | undefined {
+  if (!isFigureLayer(ref)) return undefined;
+  const name = bobSetName(ref);
+  const cut = name.lastIndexOf('/');
+  return { figure: name.slice(0, cut), layer: name.slice(cut + 1) };
+}
+
 /** The good piles, one grey bob set recoloured per good. */
 export const GOODS_BMD = figureLayerRef('objects/goods', 'body');
 

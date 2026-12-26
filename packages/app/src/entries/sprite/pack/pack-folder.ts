@@ -1,10 +1,11 @@
+import { CLIP_SPRITES_DIR } from '@open-northland/data';
+import { BMD_COUNT_BYTES, bobCountOf } from '@open-northland/formats/bmd/index';
+import { type Figure, figuresOf } from '@open-northland/formats/figures';
 import type { DirectoryHandle, FileHandle } from './handles.js';
 
 /** The folder of a data pack that holds the game's tree; `docs/DATA-PACK.md` describes the layout. */
 export const BASE = 'base';
-/** Where packs keep sprite libraries, below {@link BASE}. Maps hold none and are most of the files. */
-const LIBRARY_ROOTS = ['Data/engine2d/bin', 'Data/gui', 'extras'];
-const LIBRARY_EXTENSION = '.bmd';
+const SPRITE_EXTENSION = '.bmd';
 /** Palettes the interface loads by file, which no rule names. */
 const LOOSE_PALETTES_ROOT = 'Data/gui/palettes';
 const PALETTE_EXTENSION = '.pcx';
@@ -54,9 +55,22 @@ export class PackFolder {
     };
   }
 
-  /** Every sprite library's path, in the case the folder has. */
-  libraries(): Promise<string[]> {
-    return this.files(LIBRARY_ROOTS, LIBRARY_EXTENSION);
+  /**
+   * Every figure, each layer of a clip as the path of its file. Reads the start of one file of a clip for its
+   * length: opening a layer finds one that differs. Throws on a sprite outside a clip's folder.
+   */
+  async figures(): Promise<Figure<string>[]> {
+    const lengths = new Map<string, Promise<number>>();
+    const lengthOf = (path: string): Promise<number> => {
+      const clip = path.slice(0, path.lastIndexOf('/'));
+      const length = lengths.get(clip) ?? this.frameCount(path);
+      lengths.set(clip, length);
+      return length;
+    };
+    const paths = await this.files([CLIP_SPRITES_DIR], SPRITE_EXTENSION);
+    return figuresOf(
+      await Promise.all(paths.map(async (path) => ({ path, length: await lengthOf(path), content: path }))),
+    );
   }
 
   /** The palette files no rule names. */
@@ -98,6 +112,17 @@ export class PackFolder {
       throw new Error(`${path} does not read back as written; restore it before you go on`);
     }
     return { kind: 'written' };
+  }
+
+  private async frameCount(path: string): Promise<number> {
+    const entry = await this.entry(path);
+    if (entry?.kind !== 'file') throw new Error(`${path} is not in the folder any more`);
+    const head = (await entry.getFile()).slice(0, BMD_COUNT_BYTES);
+    try {
+      return bobCountOf(new Uint8Array(await head.arrayBuffer()));
+    } catch (err) {
+      throw new Error(`${path}: ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   private async files(roots: readonly string[], extension: string): Promise<string[]> {

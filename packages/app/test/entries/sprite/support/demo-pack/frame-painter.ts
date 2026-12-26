@@ -1,7 +1,7 @@
 import { BOB_TYPE_DOUBLE8BIT } from '@open-northland/formats/bmd/index';
 import type { Picture } from '../../../../../src/entries/sprite/document/picture.js';
 import { paletteIndex, SHADES } from '../../../../../src/entries/sprite/index-palette.js';
-import { type Cell, picture } from '../library.js';
+import { type Cell, picture } from '../clip.js';
 import { DEMO_BAND } from './colours.js';
 
 const OPAQUE = 255;

@@ -1,7 +1,8 @@
 import { BUTTON_STYLE, el, PANEL_STYLE } from '@open-northland/client-shell/overlay';
+import { CLIP_SPRITES_DIR } from '@open-northland/data';
 import type { EditorCamera } from './camera.js';
 import { onFolderDrop, takesDroppedFolders } from './pack/dropped-folder.js';
-import { PackFolder, type PackSource } from './pack/pack-folder.js';
+import { BASE, PackFolder, type PackSource } from './pack/pack-folder.js';
 import { rememberedFolder, rememberFolder } from './pack/remembered-folder.js';
 import { loadPackRules, PACK_INI_FILES } from './rules/pack-rules.js';
 import { spriteUses } from './rules/uses.js';
@@ -10,7 +11,7 @@ import { parseTarget } from './workspace/target-url.js';
 import { type Pack, Workspace } from './workspace/workspace.js';
 
 /**
- * The `?sprite` entry: a developer editor of the sprite libraries in an unpacked data pack. It reads and
+ * The `?sprite` entry: a developer editor of the figures in an unpacked data pack. It reads and
  * writes a folder the person drops on the page; nothing the game serves is read or changed.
  */
 export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLSearchParams): Promise<void> {
@@ -28,10 +29,10 @@ export async function renderSpriteEditor(canvas: HTMLCanvasElement, params: URLS
     window.location.reload();
   };
   onFolderDrop(PACK_INI_FILES, reopen, refuse);
-  const { uses, libraries } = pack;
-  // Without a target the first settler opens, the kind edited most.
+  const { uses, figures } = pack;
+  // Without a target the first settler opens, the figures edited most.
   const usual = [...uses].find(([, own]) => own[0]?.kind === 'people')?.[0];
-  const first = target?.library ?? libraries.find((path) => path.toLowerCase() === usual) ?? libraries[0];
+  const first = target?.figure ?? usual ?? figures[0]?.folder;
   if (first !== undefined) await workspace.open(first, target ?? {});
 }
 
@@ -58,7 +59,7 @@ function askForPack(): Promise<Pack> {
     el(
       'div',
       '',
-      'Drag an unpacked data pack from the file manager onto this page: the folder holding "base" and manifest.json. The editor paints its sprite libraries (.bmd). Saving rewrites the libraries you changed in that folder.',
+      'Drag an unpacked data pack from the file manager onto this page: the folder holding "base" and manifest.json. The editor paints the frames of its figures. Saving rewrites the clip files (.bmd) you changed in that folder.',
     ),
     actions,
     status,
@@ -124,11 +125,11 @@ function askForPack(): Promise<Pack> {
 async function readPack(source: PackSource): Promise<Pack | { readonly problem: string }> {
   const folder = await PackFolder.open(source);
   if ('problem' in folder) return folder;
-  const [rules, libraries, loosePalettes] = await Promise.all([
-    loadPackRules((path) => folder.read(path)),
-    folder.libraries(),
-    folder.loosePalettes(),
-  ]);
-  if (libraries.length === 0) return { problem: `"${folder.name}" holds no sprite library (.bmd).` };
-  return { folder, rules, uses: spriteUses(rules), libraries, loosePalettes };
+  const [figures, loosePalettes] = await Promise.all([folder.figures(), folder.loosePalettes()]);
+  if (figures.length === 0)
+    return {
+      problem: `"${folder.name}" holds no sprites in "${BASE}/${CLIP_SPRITES_DIR}": it is a pack of an older version.`,
+    };
+  const rules = await loadPackRules((path) => folder.read(path), figures);
+  return { folder, rules, uses: spriteUses(rules), figures, loosePalettes };
 }

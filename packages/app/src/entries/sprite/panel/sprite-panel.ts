@@ -1,4 +1,5 @@
 import { el } from '@open-northland/client-shell/overlay';
+import type { ClipPlace } from '../document/layer-pictures.js';
 import { type FramePlace, type OpenSprite, stripAt } from '../workspace/open-sprite.js';
 import { button, fillSelect, labelledRow, selectRow } from './controls.js';
 
@@ -7,27 +8,27 @@ import { button, fillSelect, labelledRow, selectRow } from './controls.js';
  * source basis "Settler facing").
  */
 const BLOCK_FACINGS: readonly string[] = ['SW', 'W', 'NW', 'NE', 'E', 'SE', 'S', 'N'];
-const BY_ID = '';
+const OWN_CLIPS = '';
 
 export interface SpritePanelHandlers {
-  /** Null asks for the library's frames by id. */
+  /** Null asks for the figure's own clips. */
   readonly onUse: (key: string | null) => void;
-  readonly onHead: (library: string) => void;
+  readonly onHead: (layer: string) => void;
   readonly onPlace: (place: FramePlace) => void;
   readonly onStep: (step: number) => void;
-  /** Show a bob by its id, empty slots included. */
-  readonly onBob: (bob: number) => void;
+  /** Show a frame of the clip file the shown one lies in. */
+  readonly onFrame: (frame: number) => void;
 }
 
-/** How the library shows, and which frame. The returned function shows another sprite or place. */
+/** How the figure shows, and which frame. The returned function shows another sprite or place. */
 export function mountSpritePanel(
   parent: HTMLElement,
   handlers: SpritePanelHandlers,
-): (sprite: OpenSprite, place: FramePlace, bob: number | undefined) => void {
+): (sprite: OpenSprite, place: FramePlace, at: ClipPlace | null) => void {
   let current: FramePlace = { clip: 0, dir: 0, frame: 0 };
   const title = el('div', 'overflow-wrap:anywhere;margin-bottom:4px');
-  title.dataset.part = 'library-name';
-  const use = selectRow('used as', [], '', (key) => handlers.onUse(key === BY_ID ? null : key), {
+  title.dataset.part = 'figure-name';
+  const use = selectRow('used as', [], '', (key) => handlers.onUse(key === OWN_CLIPS ? null : key), {
     wheel: false,
   });
   const head = selectRow('head', [], '', handlers.onHead, { wheel: false });
@@ -38,44 +39,46 @@ export function mountSpritePanel(
     handlers.onPlace({ ...current, dir: Number(value) }),
   );
   const frameLabel = el('span', 'flex:1;text-align:center');
-  const bobInput = el(
+  const numberInput = el(
     'input',
     'width:64px;background:#2a2219;color:#e8dcc8;border:1px solid #6b5840;border-radius:4px;padding:2px 4px;font:12px ui-monospace,monospace',
   );
-  bobInput.type = 'number';
-  bobInput.title = 'the bob id: type one to go to it';
-  bobInput.setAttribute('aria-label', 'bob id');
-  bobInput.addEventListener('change', () => {
-    if (bobInput.value !== '') handlers.onBob(Number(bobInput.value));
-    bobInput.blur();
+  numberInput.type = 'number';
+  numberInput.title = "the frame's number in its clip file: type one to go to it";
+  numberInput.setAttribute('aria-label', 'frame number');
+  numberInput.addEventListener('change', () => {
+    if (numberInput.value !== '') handlers.onFrame(Number(numberInput.value));
+    numberInput.blur();
   });
   const frames = labelledRow(
     'frame',
     button('◀', () => handlers.onStep(-1), 'previous frame (←)'),
     frameLabel,
     button('▶', () => handlers.onStep(1), 'next frame (→)'),
-    bobInput,
+    numberInput,
   );
-  parent.append(title, use.row, head.row, clip.row, facing.row, frames);
+  const file = el('div', 'opacity:0.75;overflow-wrap:anywhere;margin-top:2px');
+  file.dataset.part = 'frame-place';
+  parent.append(title, use.row, head.row, clip.row, facing.row, frames, file);
 
   let shown: OpenSprite | null = null;
-  return (sprite, place, bob) => {
+  return (sprite, place, at) => {
     current = place;
     if (sprite !== shown) {
       shown = sprite;
-      title.textContent = sprite.library.path;
+      title.textContent = sprite.figure.folder;
       fillSelect(
         use.select,
         [
           ...sprite.uses.map(({ key, label }) => ({ value: key, label })),
-          { value: BY_ID, label: 'every frame by id' },
+          { value: OWN_CLIPS, label: 'every clip as it is stored' },
         ],
-        sprite.use?.key ?? BY_ID,
+        sprite.use?.key ?? OWN_CLIPS,
       );
-      const heads = sprite.use?.heads ?? [];
+      const { heads } = sprite;
       fillSelect(
         head.select,
-        [...new Set(heads)].map((path) => ({ value: path, label: path.slice(path.lastIndexOf('/') + 1) })),
+        heads.map((layer) => ({ value: layer, label: layer.replace(/^head_/, '') })),
         sprite.head ?? '',
       );
       head.row.style.display = heads.length === 0 ? 'none' : 'flex';
@@ -100,6 +103,7 @@ export function mountSpritePanel(
     facing.row.style.display = strips.length > 1 ? 'flex' : 'none';
     const count = stripAt(sprite.clips, place).length;
     frameLabel.textContent = count === 0 ? 'none' : `${place.frame + 1} / ${count}`;
-    if (document.activeElement !== bobInput) bobInput.value = bob === undefined ? '' : String(bob);
+    if (document.activeElement !== numberInput) numberInput.value = String(at?.frame ?? '');
+    file.textContent = at === null ? '' : `${at.clip} @ ${at.frame}`;
   };
 }

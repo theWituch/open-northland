@@ -5,7 +5,7 @@ import {
   type StrokeTool,
 } from '../../../../src/entries/sprite/document/edit-session.js';
 import type { SecondByte } from '../../../../src/entries/sprite/document/picture.js';
-import { cellAt, DOUBLE, EMPTY, library, PLAIN, SHADOW } from '../support/library.js';
+import { bmdBytes, cellAt, DOUBLE, EMPTY, PLAIN, SHADOW, stillLayer } from '../support/clip.js';
 
 const BRUSH = { band: 7, shade: 3, second: 200 };
 const PAINTED = 0x73;
@@ -18,15 +18,17 @@ const with_ = (overrides: Partial<StrokeTool> = {}): StrokeTool => ({
 });
 
 function setup(meaning: SecondByte = 'alpha') {
-  const doc = library([PLAIN, EMPTY, DOUBLE, SHADOW]);
+  const doc = stillLayer([PLAIN, EMPTY, DOUBLE, SHADOW]);
+  const file = doc.fileOf(0);
+  if (file === null) throw new Error('no file');
   const session = new EditSession();
-  const frame = (bob: number): FrameRef => ({ library: doc, bob, meaning });
+  const frame = (bob: number): FrameRef => ({ pictures: doc, bob, meaning });
   const dab = (bob: number, x: number, y: number, tool = with_()): boolean => {
     const began = session.beginStroke(frame(bob), x, y, tool);
     session.endStroke();
     return began;
   };
-  return { doc, session, frame, dab };
+  return { doc, file, session, frame, dab };
 }
 
 describe('EditSession', () => {
@@ -35,14 +37,14 @@ describe('EditSession', () => {
     session.beginStroke(frame(0), -1, -2, with_());
     session.strokeTo(0, -1);
     expect(session.picture(doc, 0)?.pixels[0]).toBe(PAINTED);
-    expect(doc.dirty).toBe(false);
+    expect(doc.changedBobs).toEqual([]);
     session.endStroke();
     expect([cellAt(doc, 0, -1, -2), cellAt(doc, 0, 0, -1)]).toEqual([
       [PAINTED, 0],
       [PAINTED, 0],
     ]);
     session.undo();
-    expect(doc.dirty).toBe(false);
+    expect(doc.changedBobs).toEqual([]);
     session.redo();
     expect(cellAt(doc, 0, 0, -1)).toEqual([PAINTED, 0]);
   });
@@ -74,24 +76,22 @@ describe('EditSession', () => {
   });
 
   it('leaves a frame the file changed since the step alone, and undoes the rest', () => {
-    const { doc, session, frame } = setup();
+    const { doc, file, session, frame } = setup();
     session.move([frame(0), frame(2)], 1, 0);
-    doc.saved(doc.encode());
-    const theirs = library([PLAIN, EMPTY, PLAIN, SHADOW]);
-    theirs.put(0, doc.picture(0) ?? PLAIN);
-    expect(doc.rebase(theirs.encode())).toEqual([]);
+    file.saved(file.encode());
+    expect(file.rebase(bmdBytes([doc.picture(0) ?? PLAIN, EMPTY, PLAIN, SHADOW]))).toEqual([]);
 
     expect(session.undo()).toMatchObject({ frames: [{ bob: 0 }], passed: 1 });
     expect(doc.boxOf(0)).toMatchObject({ x: -1 });
     expect(doc.changedBobs).toEqual([0]);
     expect(session.redo()).toMatchObject({ frames: [{ bob: 0 }], passed: 1 });
-    expect(doc.dirty).toBe(false);
+    expect(doc.changedBobs).toEqual([]);
   });
 
   it('lets a stray click far away paint nothing', () => {
     const { doc, session, dab } = setup();
     dab(0, 300, 0);
-    expect(doc.dirty).toBe(false);
+    expect(doc.changedBobs).toEqual([]);
     expect(session.history.canUndo).toBe(false);
   });
 
@@ -146,7 +146,7 @@ describe('EditSession', () => {
   it('draws and erases a shadow but has no colour to change in it', () => {
     const { doc, dab } = setup();
     dab(3, 0, 0, with_({ tool: 'recolour' }));
-    expect(doc.dirty).toBe(false);
+    expect(doc.changedBobs).toEqual([]);
     dab(3, 2, 0);
     dab(3, 0, 0, with_({ tool: 'eraser' }));
     expect([0, 1, 2].map((x) => cellAt(doc, 3, x, 0))).toEqual([null, [255, 0], [255, 0]]);
@@ -171,17 +171,17 @@ describe('EditSession', () => {
       { x: 2, y: 1 },
     ]);
     session.revert([frame(0), frame(3)]);
-    expect(doc.dirty).toBe(false);
+    expect(doc.changedBobs).toEqual([]);
     session.undo();
     expect(doc.changedBobs).toEqual([0, 3]);
     session.undo();
-    expect(doc.dirty).toBe(false);
+    expect(doc.changedBobs).toEqual([]);
   });
 
-  it('undoes past a save, which changes the library again', () => {
-    const { doc, session, dab } = setup();
+  it('undoes past a save, which changes the clip again', () => {
+    const { doc, file, session, dab } = setup();
     dab(0, 0, 0);
-    doc.saved(doc.encode());
+    file.saved(file.encode());
     session.undo();
     expect(doc.changedBobs).toEqual([0]);
     expect(cellAt(doc, 0, 0, 0)).toBeNull();

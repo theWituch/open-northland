@@ -1,105 +1,109 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { movedPicture } from '../../../../src/entries/sprite/document/picture.js';
-import { PackFolder } from '../../../../src/entries/sprite/pack/pack-folder.js';
-import { loadPackRules, type PackRules } from '../../../../src/entries/sprite/rules/pack-rules.js';
-import { type SpriteUse, spriteUses } from '../../../../src/entries/sprite/rules/uses.js';
-import { LibraryShelf } from '../../../../src/entries/sprite/workspace/library-shelf.js';
+import { LayerShelf } from '../../../../src/entries/sprite/workspace/layer-shelf.js';
 import {
   openSprite,
   placeIn,
   stripAt,
   type UseChoice,
 } from '../../../../src/entries/sprite/workspace/open-sprite.js';
-import { DEMO_LIBRARY, demoPack } from '../support/demo-pack/index.js';
-import { memoryFolder } from '../support/folder.js';
-import { bmdBytes, PLAIN } from '../support/library.js';
+import { bmdBytes, PLAIN } from '../support/clip.js';
+import { demoDisk, openFolder, readDemo } from '../support/demo-folder.js';
+import { DEMO_FIGURE, demoFile } from '../support/demo-pack/index.js';
 
-let rules: PackRules;
-let uses: ReadonlyMap<string, readonly SpriteUse[]>;
-const disk = new Map([...demoPack()].map(([path, bytes]) => [`base/${path}`, bytes]));
-
-async function shelfOver(files: Map<string, Uint8Array>): Promise<LibraryShelf> {
-  const folder = await PackFolder.open({ folder: memoryFolder('data', files), iniFiles: new Map() });
-  if ('problem' in folder) throw new Error(folder.problem);
-  return new LibraryShelf(folder, await folder.libraries());
-}
-
+let demo: Awaited<ReturnType<typeof readDemo>>;
 beforeAll(async () => {
-  rules = await loadPackRules(async (path) => {
-    const held = [...disk].find(([at]) => at.toLowerCase() === `base/${path}`.toLowerCase());
-    return held?.[1] ?? null;
-  });
-  uses = spriteUses(rules);
+  demo = await readDemo();
 });
 
-const open = async (path: string, use: UseChoice = 'usual', head: string | null = null) =>
-  openSprite(await shelfOver(new Map(disk)), rules, uses, path, use, head, new Map());
+async function open(
+  folder: string,
+  use: UseChoice = 'usual',
+  head: string | null = null,
+  files = demoDisk(),
+) {
+  const pack = await openFolder(files);
+  const figure = (await pack.figures()).find((one) => one.folder === folder);
+  if (figure === undefined) throw new Error(`no figure ${folder}`);
+  const own = demo.uses.get(folder) ?? [];
+  return openSprite(new LayerShelf(pack), demo.rules, figure, own, use, head, new Map());
+}
 
 describe('openSprite', () => {
-  it('shows a head on its body and starts painting the head', async () => {
-    const sprite = await open(DEMO_LIBRARY.beardedHead);
-    expect(sprite.sources.body.path).toBe(DEMO_LIBRARY.body);
-    expect(sprite.sources.head?.path).toBe(DEMO_LIBRARY.beardedHead);
-    expect(sprite.layer).toBe('head');
+  it('shows a figure with its shadow and the head asked for', async () => {
+    const { sources, head } = await open(DEMO_FIGURE.worker, 'usual', 'head_bearded');
+    expect([sources.body.layer, sources.shadow?.layer, sources.head?.layer]).toEqual([
+      'body',
+      'shadow',
+      'head_bearded',
+    ]);
+    expect(head).toBe('head_bearded');
+    expect((await open(DEMO_FIGURE.worker)).head).toBe('head_short');
   });
 
-  it('shows a shadow library under what casts it', async () => {
-    const sprite = await open(DEMO_LIBRARY.houseShadows);
-    expect(sprite.sources.body.path).toBe(DEMO_LIBRARY.houses);
-    expect(sprite.layer).toBe('shadow');
-  });
-
-  it('shows every filled frame by id when asked, or when nothing uses the library', async () => {
-    const houses = await open(DEMO_LIBRARY.houses, { key: null });
-    expect(houses.clips[0]?.strips[0]?.map(({ bob }) => bob)).toEqual([0, 1, 2, 3, 4]);
-    expect((await open(DEMO_LIBRARY.buttons)).use).toBeNull();
+  it('shows the clips as they are stored when asked, or when nothing uses the figure', async () => {
+    const { clips, heads } = await open(DEMO_FIGURE.house, { key: null });
+    expect(clips.map(({ label, strips }) => [label, strips.flat().length])).toEqual([
+      ['finished', 1],
+      ['smoke', 4],
+      ['stage_1', 1],
+      ['every clip in turn', 6],
+    ]);
+    expect(heads).toEqual([]);
+    const buttons = await open(DEMO_FIGURE.buttons);
+    expect([buttons.use, buttons.clips.map(({ label }) => label)]).toEqual([null, ['plates']]);
   });
 
   it('reads the second byte of a house as its build time and of a tree as alpha', async () => {
-    const { sources: house } = await open(DEMO_LIBRARY.houses);
-    const { sources: tree } = await open(DEMO_LIBRARY.trees);
+    const { sources: house } = await open(DEMO_FIGURE.house);
+    const { sources: tree } = await open(DEMO_FIGURE.trees);
     expect(house.meaningOf(house.body, 0)).toBe('time');
     expect(tree.meaningOf(tree.body, 0)).toBe('alpha');
   });
 
-  it('opens without a companion library the pack lacks, and says so', async () => {
-    const files = new Map(disk);
-    files.delete(`base/${DEMO_LIBRARY.bodyShadow}`);
-    const sprite = await openSprite(
-      await shelfOver(files),
-      rules,
-      uses,
-      DEMO_LIBRARY.body,
-      'usual',
-      null,
-      new Map(),
-    );
-    expect(sprite.sources.shadow).toBeNull();
-    expect(sprite.missing).toEqual([expect.stringContaining('cr_hum_body_demo_s.bmd')]);
+  it('opens without a head the figure lacks, and says so', async () => {
+    const files = demoDisk();
+    for (const clip of ['walk', 'wave']) files.delete(`base/${demoFile('worker', clip, 'head_short')}`);
+    const { sources, missing } = await open(DEMO_FIGURE.worker, 'usual', null, files);
+    expect(sources.head).toBeNull();
+    expect(missing).toEqual([expect.stringContaining('head_short')]);
+  });
+
+  it('refuses a layer longer than the others of its clip', async () => {
+    const files = demoDisk();
+    files.set(`base/${demoFile('trees', 'stump', 'shadow')}`, bmdBytes([PLAIN, PLAIN]));
+    const { sources, missing } = await open(DEMO_FIGURE.trees, { key: null }, null, files);
+    expect(sources.shadow).toBeNull();
+    expect(missing).toEqual([expect.stringMatching(/stump\/shadow\.bmd has 2 frames/)]);
   });
 });
 
 it('keeps a place within the clips and finds a frame by its bob', async () => {
-  const { clips } = await open(DEMO_LIBRARY.body);
+  const { clips } = await open(DEMO_FIGURE.worker);
   const place = placeIn(clips, { clip: 0, dir: 6, frame: 0 }, 26);
   expect(place).toEqual({ clip: 0, dir: 6, frame: 2 });
   expect(stripAt(clips, place)[2]?.bob).toBe(26);
   expect(placeIn(clips, { clip: 9, dir: 9, frame: 9 })).toEqual({ clip: 1, dir: 0, frame: 5 });
 });
 
-describe('LibraryShelf.refresh', () => {
+describe('LayerShelf.refresh', () => {
   it('takes up a rewritten file and leaves one that clashes with a change', async () => {
-    const files = new Map([['base/Data/gui/a.bmd', bmdBytes([PLAIN, PLAIN])]]);
-    const shelf = await shelfOver(files);
-    const library = await shelf.library('data/GUI/a.bmd');
-    library.put(0, movedPicture(PLAIN, 1, 0));
+    const path = 'base/sprites/objects/things/still/body.bmd';
+    const files = new Map([[path, bmdBytes([PLAIN, PLAIN])]]);
+    const folder = await openFolder(files);
+    const [figure] = await folder.figures();
+    if (figure === undefined) throw new Error('no figure');
+    const shelf = new LayerShelf(folder);
+    const layer = await shelf.layer(figure, 'body');
+    layer.put(0, movedPicture(PLAIN, 1, 0));
 
-    files.set('base/Data/gui/a.bmd', bmdBytes([PLAIN, movedPicture(PLAIN, 5, 5)]));
-    expect((await shelf.refresh([library], () => undefined)).taken).toEqual([library]);
-    expect([library.picture(0)?.x, library.picture(1)?.x]).toEqual([0, 4]);
+    files.set(path, bmdBytes([PLAIN, movedPicture(PLAIN, 5, 5)]));
+    expect((await shelf.refresh(layer.files, () => undefined)).taken).toEqual(layer.files);
+    expect([layer.picture(0)?.x, layer.picture(1)?.x]).toEqual([0, 4]);
 
-    files.set('base/Data/gui/a.bmd', bmdBytes([movedPicture(PLAIN, 3, 3), PLAIN]));
-    expect((await shelf.refresh([library], () => undefined)).clashing).toEqual([library]);
-    expect(library.picture(0)?.x).toBe(0);
+    files.set(path, bmdBytes([movedPicture(PLAIN, 3, 3), PLAIN]));
+    expect((await shelf.refresh(layer.files, () => undefined)).clashing).toEqual(layer.files);
+    expect(layer.picture(0)?.x).toBe(0);
+    expect(shelf.dirty).toEqual(layer.files);
   });
 });

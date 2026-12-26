@@ -1,5 +1,5 @@
 import { el } from '@open-northland/client-shell/overlay';
-import { filterGroups, type LibraryEntry, type LibraryGroup } from '../workspace/library-groups.js';
+import { type FigureEntry, type FigureGroup, filterGroups } from '../workspace/figure-groups.js';
 
 const INPUT_STYLE = [
   'width:100%',
@@ -27,28 +27,29 @@ const ROW_STYLE = [
   'overflow:hidden',
   'text-overflow:ellipsis',
 ].join(';');
+const NO_RULE = 'no rule names it';
 const GROUP_STYLE = 'margin:8px 0 2px;font-weight:700;cursor:pointer';
 
-export interface LibraryListPanel {
-  /** Mark the open library, showing its group. */
-  select(path: string): void;
-  /** Mark the libraries with unsaved changes. */
+export interface FigureListPanel {
+  /** Mark the open figure, showing its group. */
+  select(folder: string): void;
+  /** Mark the figures with unsaved changes. */
   mark(dirty: ReadonlySet<string>): void;
   focusFilter(): void;
 }
 
-/** Every library of the pack under what it draws, cut by a filter over names and uses. */
-export function mountLibraryList(
+/** Every figure of the pack under its folder, cut by a filter over names and uses. */
+export function mountFigureList(
   parent: HTMLElement,
-  groups: readonly LibraryGroup[],
-  onOpen: (path: string) => void,
-): LibraryListPanel {
+  groups: readonly FigureGroup[],
+  onOpen: (folder: string) => void,
+): FigureListPanel {
   const filter = el('input', INPUT_STYLE);
   filter.type = 'search';
-  filter.placeholder = 'filter by file or use ( / )';
-  filter.setAttribute('aria-label', 'filter the libraries');
+  filter.placeholder = 'filter by name or use ( / )';
+  filter.setAttribute('aria-label', 'filter the figures');
   const list = el('div', 'flex:1;min-height:0;overflow-y:auto;margin-top:6px');
-  list.dataset.part = 'libraries';
+  list.dataset.part = 'figures';
   parent.append(filter, list);
 
   let open = '';
@@ -79,33 +80,29 @@ export function mountLibraryList(
         });
         return box;
       }),
-      ...(shown.length === 0 ? [el('div', 'opacity:0.7;padding:6px', 'No library matches.')] : []),
+      ...(shown.length === 0 ? [el('div', 'opacity:0.7;padding:6px', 'No figure matches.')] : []),
     );
   };
 
-  const row = ({ path, name, folder, labels }: LibraryEntry): HTMLElement => {
+  const row = ({ folder, name, labels }: FigureEntry): HTMLElement => {
     const button = el('button', ROW_STYLE);
     button.type = 'button';
-    button.title = [path, ...labels].join('\n');
-    button.dataset.library = path;
+    button.title = [folder, ...(labels.length > 0 ? labels : [NO_RULE])].join('\n');
+    button.dataset.figure = folder;
     button.append(el('span', '', name));
-    if (folder !== undefined) button.append(el('span', 'opacity:0.75', `  ${folder}`));
-    const [first] = labels;
-    if (first !== undefined) {
-      const more = labels.length > 1 ? ` +${labels.length - 1}` : '';
-      button.append(el('span', 'opacity:0.55', `  ${first}${more}`));
-    }
-    button.addEventListener('click', () => onOpen(path));
-    rows.set(path, button);
+    const more = labels.length > 1 ? ` +${labels.length - 1}` : '';
+    button.append(el('span', 'opacity:0.55', `  ${labels[0] ?? NO_RULE}${more}`));
+    button.addEventListener('click', () => onOpen(folder));
+    rows.set(folder, button);
     return button;
   };
 
   const restyle = (): void => {
-    for (const [path, button] of rows) {
-      const on = path === open;
+    for (const [folder, button] of rows) {
+      const on = folder === open;
       button.style.background = on ? '#6b5840' : 'none';
       button.setAttribute('aria-current', String(on));
-      button.style.color = dirty.has(path) ? '#ffd24a' : 'inherit';
+      button.style.color = dirty.has(folder) ? '#ffd24a' : 'inherit';
     }
   };
 
@@ -118,12 +115,12 @@ export function mountLibraryList(
   });
   show();
   return {
-    select: (path) => {
-      open = path;
-      const group = groups.find(({ entries }) => entries.some((entry) => entry.path === path));
+    select: (folder) => {
+      open = folder;
+      const group = groups.find(({ entries }) => entries.some((entry) => entry.folder === folder));
       if (group !== undefined && folded.delete(group.title)) show();
       restyle();
-      rows.get(path)?.scrollIntoView({ block: 'nearest' });
+      rows.get(folder)?.scrollIntoView({ block: 'nearest' });
     },
     mark: (next) => {
       dirty = next;

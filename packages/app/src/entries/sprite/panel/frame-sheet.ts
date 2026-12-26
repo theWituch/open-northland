@@ -27,7 +27,7 @@ export interface FrameSheet {
 
 /**
  * The frames beside the shown one, as a strip under the canvas or a grid over it. One canvas draws the
- * cells in view, so a library of thousands costs no more than a small one.
+ * cells in view, so a strip of thousands costs no more than a small one.
  */
 export function mountFrameSheet(
   parent: HTMLElement,

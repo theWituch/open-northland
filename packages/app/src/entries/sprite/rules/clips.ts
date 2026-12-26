@@ -1,12 +1,13 @@
 import type { BobSeqRow } from '@open-northland/content/ir/rows';
+import { clipRanges, type Figure } from '@open-northland/formats/figures';
 import type { GalleryClip, SpriteAtlas } from '@open-northland/render';
 import { buildGalleryClips } from '../../anim/cells.js';
-import type { LibraryDocument } from '../document/library-document.js';
+import type { LayerPictures } from '../document/layer-pictures.js';
 
 /** One picture of a house under construction, drawn while its progress lies in the window. */
 export interface BuildStage {
   readonly bob: number;
-  /** The stage's shadow, a bob of the house's own library. */
+  /** The stage's shadow, a bob of the house's own figure. */
   readonly shadowBob?: number;
   readonly fromPct: number;
   readonly toPct: number;
@@ -26,27 +27,31 @@ export interface SpriteClip {
   readonly strips: readonly (readonly ClipFrame[])[];
 }
 
-/** The bobs of `lists` as a clip, or none when no list names a frame `library` has. */
+/** The bobs of `lists` as a clip, or none when no list names a frame of the figure `body` belongs to. */
 export function clipOf(
   label: string,
   lists: readonly (readonly number[])[],
-  library: LibraryDocument,
+  body: LayerPictures,
 ): SpriteClip[] {
-  const strips = lists.map((bobs) => bobs.filter((bob) => library.has(bob)).map((bob) => ({ bob })));
+  const strips = lists.map((bobs) =>
+    bobs.filter((bob) => body.placeOf(bob) !== null).map((bob) => ({ bob })),
+  );
   return strips.some((strip) => strip.length > 0) ? [{ label, strips }] : [];
 }
 
-/** Every filled slot of a library by id, and the slot `also`: how a library shows without a rule. */
-export function wholeLibraryClip(library: LibraryDocument, also?: number): SpriteClip {
-  const strip: ClipFrame[] = [];
-  for (let bob = library.firstBob; bob < library.firstBob + library.bobCount; bob++) {
-    if (library.filled(bob) || bob === also) strip.push({ bob });
-  }
-  return { label: 'by id', strips: [strip] };
+/** The figure's own clips frame by frame, empty slots included, then all of them in one strip. */
+export function everyClip(figure: Pick<Figure, 'clips'>): SpriteClip[] {
+  // A head shares its body's bob id.
+  const clips = [...clipRanges(figure)].map(([label, { start, length }]) => ({
+    label,
+    strips: [Array.from({ length }, (_, at): ClipFrame => ({ bob: start + at, head: start + at }))],
+  }));
+  if (clips.length < 2) return clips;
+  return [...clips, { label: 'every clip in turn', strips: [clips.flatMap(({ strips }) => strips.flat())] }];
 }
 
 /** `[bobseq]` rows as clips cut into their facings, a head drawn beside the body where there is one. */
-export function sequenceClips(rows: readonly BobSeqRow[], head: LibraryDocument | null): SpriteClip[] {
+export function sequenceClips(rows: readonly BobSeqRow[], head: LayerPictures | null): SpriteClip[] {
   return buildGalleryClips(rows, head === null ? undefined : atlasOf(head)).map((clip) => ({
     label: clip.label,
     strips: stripsOf(clip, head !== null),
@@ -65,14 +70,14 @@ function stripsOf(clip: GalleryClip, headed: boolean): ClipFrame[][] {
   );
 }
 
-/** The library's frame boxes in the shape the game's own clip joins read. */
-export function atlasOf(library: LibraryDocument): SpriteAtlas {
+/** The layer's frame boxes in the shape the game's own clip joins read. */
+function atlasOf(layer: LayerPictures): SpriteAtlas {
   const frames = new Map<
     number,
     { x: number; y: number; width: number; height: number; offsetX: number; offsetY: number }
   >();
-  for (let bob = library.firstBob; bob < library.firstBob + library.bobCount; bob++) {
-    const box = library.boxOf(bob);
+  for (let bob = 0; bob < layer.length; bob++) {
+    const box = layer.boxOf(bob);
     if (box === undefined) continue;
     frames.set(bob, { x: 0, y: 0, width: box.width, height: box.height, offsetX: box.x, offsetY: box.y });
   }

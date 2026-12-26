@@ -1,6 +1,6 @@
 import { BOB_TYPE_1BIT } from '@open-northland/formats/bmd/index';
 import { buildTimeThreshold } from '@open-northland/render';
-import type { LibraryDocument } from '../document/library-document.js';
+import type { LayerPictures } from '../document/layer-pictures.js';
 import type { SecondByte } from '../document/picture.js';
 import type { BuildStage, ClipFrame } from '../rules/clips.js';
 import { LATEST_TIME } from './raster.js';
@@ -13,42 +13,41 @@ export interface FrameLayer {
   readonly id: string;
   readonly label: string;
   readonly role: LayerRole;
-  readonly library: LibraryDocument;
+  readonly pictures: LayerPictures;
   readonly bob: number;
   readonly meaning: SecondByte;
   readonly stage?: BuildStage;
 }
 
-/** The open libraries a frame's pictures come from, and what the drawn library is in them. */
+/** The open layers of the figure a frame's pictures come from. */
 export interface LayerSources {
-  readonly body: LibraryDocument;
-  readonly bodyRole: LayerRole;
-  readonly head: LibraryDocument | null;
-  readonly shadow: LibraryDocument | null;
-  meaningOf(library: LibraryDocument, bob: number): SecondByte;
+  readonly body: LayerPictures;
+  readonly head: LayerPictures | null;
+  readonly shadow: LayerPictures | null;
+  meaningOf(pictures: LayerPictures, bob: number): SecondByte;
 }
 
 /** Every picture that belongs to `frame`, the ones no progress shows at once included. */
 export function layersOf(sources: LayerSources, frame: ClipFrame): FrameLayer[] {
-  const { body, bodyRole, head, shadow } = sources;
+  const { body, head, shadow } = sources;
   const layer = (
     id: string,
     label: string,
     role: LayerRole,
-    library: LibraryDocument | null,
+    pictures: LayerPictures | null,
     bob: number | undefined,
     stage?: BuildStage,
   ): FrameLayer[] =>
-    library === null || bob === undefined || !library.has(bob)
+    pictures === null || bob === undefined || !pictures.has(bob)
       ? []
       : [
           {
             id,
             label,
             role,
-            library,
+            pictures,
             bob,
-            meaning: sources.meaningOf(library, bob),
+            meaning: sources.meaningOf(pictures, bob),
             ...(stage === undefined ? {} : { stage }),
           },
         ];
@@ -58,12 +57,12 @@ export function layersOf(sources: LayerSources, frame: ClipFrame): FrameLayer[] 
     ...stages.flatMap((stage, at) =>
       layer(`stage-${at}-shadow`, `stage ${at + 1} shadow`, 'shadow', shadow, stage.shadowBob, stage),
     ),
-    ...layer('body', stages.length > 0 ? 'finished' : bodyRole, bodyRole, body, frame.bob),
+    ...layer('body', stages.length > 0 ? 'finished' : 'body', 'body', body, frame.bob),
     ...stages.flatMap((stage, at) =>
       layer(
         `stage-${at}`,
         `stage ${at + 1}, ${stage.fromPct}–${stage.toPct}%`,
-        bodyRole,
+        'body',
         body,
         stage.bob,
         stage,
@@ -110,6 +109,6 @@ export function appearsAt({ stage }: FrameLayer, time: number): number {
 }
 
 /** Whether the layer draws as a flat shadow whatever palette is chosen. */
-export function drawsShadow({ role, library, bob }: FrameLayer): boolean {
-  return role === 'shadow' || library.picture(bob)?.type === BOB_TYPE_1BIT;
+export function drawsShadow({ role, pictures, bob }: FrameLayer): boolean {
+  return role === 'shadow' || pictures.picture(bob)?.type === BOB_TYPE_1BIT;
 }

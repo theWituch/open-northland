@@ -1,6 +1,7 @@
 import { FEMALE_JOBS } from '@open-northland/content/catalog/jobs';
-import type { ContentIr } from '@open-northland/content/ir/rows';
+import type { ContentIr, JobGraphicsRow } from '@open-northland/content/ir/rows';
 import { lookFrom } from '@open-northland/content/settler-gfx/tribe-looks';
+import { figureLayerOf, isHumanBobSet } from '@open-northland/data';
 import type { CharacterPalette } from '@open-northland/render';
 
 /** One editable human look: a `[jobbasegraphics]` record's body, heads and palettes. */
@@ -10,8 +11,10 @@ export interface EditorLook {
   /** Every job of the tribe whose record draws exactly this look. */
   readonly jobs: readonly number[];
   readonly label: string;
-  readonly bodyBmd: string;
-  readonly headBmds: readonly string[];
+  /** The figure the look is drawn from. */
+  readonly figure: string;
+  /** Its layers the look may wear as a head. */
+  readonly heads: readonly string[];
   readonly palette: CharacterPalette;
   readonly female: boolean;
 }
@@ -21,14 +24,17 @@ export interface EditorTribe {
   readonly label: string;
 }
 
-/** Human bodies; the `.indexed` atlases the editor paints exist for them alone. */
-const HUMAN_BODY_PREFIX = 'cr_hum_body';
+/** The human figure a record draws; some monster jobs draw an animal. */
+function humanFigure(row: JobGraphicsRow): string | undefined {
+  const figure = figureLayerOf(row.body)?.figure;
+  return figure !== undefined && isHumanBobSet(figure) ? figure : undefined;
+}
 
 /** The tribes with at least one human `[jobbasegraphics]` record, by tribe id. */
 export function editorTribes(ir: ContentIr | null): EditorTribe[] {
   const ids = new Set<number>();
   for (const row of ir?.jobGraphics ?? []) {
-    if (lookFrom(row).bodyBmd.startsWith(HUMAN_BODY_PREFIX)) ids.add(row.tribe);
+    if (humanFigure(row) !== undefined) ids.add(row.tribe);
   }
   const names = new Map<number, string>();
   for (const tribe of ir?.tribes ?? []) {
@@ -49,27 +55,25 @@ export function tribeEditorLooks(ir: ContentIr | null, tribe: number): EditorLoo
     if (job.typeId !== undefined && job.id !== undefined) jobNames.set(job.typeId, job.id);
   }
   const rows = (ir?.jobGraphics ?? []).filter((row) => row.tribe === tribe).sort((a, b) => a.job - b.job);
-  const byKey = new Map<string, { look: ReturnType<typeof lookFrom>; jobs: number[] }>();
+  const byKey = new Map<
+    string,
+    { look: Pick<EditorLook, 'figure' | 'heads' | 'palette'>; first: number; others: number[] }
+  >();
   for (const row of rows) {
-    const look = lookFrom(row);
-    if (!look.bodyBmd.startsWith(HUMAN_BODY_PREFIX)) continue;
-    const { body, head, random } = look.palette;
-    const key = [look.bodyBmd, look.headBmds.join(','), body, head, random.join(',')].join('|');
+    const figure = humanFigure(row);
+    if (figure === undefined) continue;
+    const { palette } = lookFrom(row);
+    const heads = [...new Set(row.heads.flatMap((head) => figureLayerOf(head)?.layer ?? []))];
+    const key = [figure, heads.join(','), palette.body, palette.head, palette.random.join(',')].join('|');
     const held = byKey.get(key);
-    if (held === undefined) byKey.set(key, { look, jobs: [row.job] });
-    else if (!held.jobs.includes(row.job)) held.jobs.push(row.job);
+    if (held === undefined) byKey.set(key, { look: { figure, heads, palette }, first: row.job, others: [] });
+    else if (held.first !== row.job && !held.others.includes(row.job)) held.others.push(row.job);
   }
-  return [...byKey.values()].map(({ look, jobs }) => {
-    const job = jobs[0] ?? look.job;
-    const others = jobs.length > 1 ? ` +${jobs.length - 1}` : '';
-    return {
-      job,
-      jobs,
-      label: `${jobNames.get(job) ?? 'job'} ${job}${others} · ${look.bodyBmd}`,
-      bodyBmd: look.bodyBmd,
-      headBmds: look.headBmds,
-      palette: look.palette,
-      female: FEMALE_JOBS.has(job),
-    };
-  });
+  return [...byKey.values()].map(({ look, first, others }) => ({
+    ...look,
+    job: first,
+    jobs: [first, ...others],
+    label: `${jobNames.get(first) ?? 'job'} ${first}${others.length > 0 ? ` +${others.length}` : ''}`,
+    female: FEMALE_JOBS.has(first),
+  }));
 }

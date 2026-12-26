@@ -6,7 +6,8 @@ import {
   encodeBmd,
   replaceBobFrames,
 } from '@open-northland/formats/bmd/index';
-import { LibraryDocument } from '../../../../src/entries/sprite/document/library-document.js';
+import { ClipFile } from '../../../../src/entries/sprite/document/clip-file.js';
+import { LayerPictures } from '../../../../src/entries/sprite/document/layer-pictures.js';
 import { type Picture, replacementOf, texelOf } from '../../../../src/entries/sprite/document/picture.js';
 
 /** A pixel of a test picture: `[index, second byte]`, or null where nothing is drawn. */
@@ -42,12 +43,12 @@ export const SHADOW = picture(BOB_TYPE_1BIT, 0, 0, 2, [
   [255, 0],
 ]);
 
-/** The bytes of a `.bmd` holding `pictures` from bob `firstBob` on. */
-export function bmdBytes(pictures: readonly Picture[], firstBob = 0): Uint8Array {
+/** The bytes of a `.bmd` holding `pictures`. */
+export function bmdBytes(pictures: readonly Picture[]): Uint8Array {
   const area = { x: 0, y: 0, width: 0, height: 0 };
   const empty = {
     version: 0,
-    firstBobId: firstBob,
+    firstBobId: 0,
     bobCount: pictures.length,
     generatedNonEmptyLines: 0,
     generatedEmptyLines: 0,
@@ -59,13 +60,32 @@ export function bmdBytes(pictures: readonly Picture[], firstBob = 0): Uint8Array
   return encodeBmd(replaceBobFrames(empty, new Map(pictures.map((p, slot) => [slot, replacementOf(p)]))));
 }
 
-export function library(pictures: readonly Picture[], firstBob = 0, path = 'Data/test.bmd'): LibraryDocument {
-  return new LibraryDocument(path, bmdBytes(pictures, firstBob));
+/** A layer whose clips hold `clips`, in the order of their names; `null` is a clip without a file of it. */
+export function layerOf(
+  clips: Readonly<Record<string, readonly Picture[] | null>>,
+  layer = 'body',
+  folder = 'objects/things',
+): LayerPictures {
+  const files = Object.entries(clips).map(([name, pictures]) => ({
+    name,
+    length: pictures?.length ?? 1,
+    byLayer: new Map(pictures === null ? [] : [[layer, bmdBytes(pictures)]]),
+  }));
+  const opened = files.flatMap(({ name, byLayer }) => {
+    const bytes = byLayer.get(layer);
+    const path = `sprites/${folder}/${name}/${layer}.bmd`;
+    return bytes === undefined ? [] : [[name, new ClipFile(path, bytes)] as const];
+  });
+  return new LayerPictures({ folder, layers: [layer], clips: files }, layer, new Map(opened));
 }
 
+/** A layer of a figure whose one clip holds `own`. */
+export const stillLayer = (own: readonly Picture[], layer = 'body'): LayerPictures =>
+  layerOf({ still: own }, layer);
+
 /** What `bob` draws at `(x, y)` from the anchor: `[index, second byte]`, or null. */
-export function cellAt(document: LibraryDocument, bob: number, x: number, y: number): Cell {
-  const shown = document.picture(bob);
-  const at = shown === null ? -1 : texelOf(shown, x, y);
-  return shown === null || at < 0 ? null : [shown.pixels[at] ?? 0, shown.second?.[at] ?? 0];
+export function cellAt(shown: Pick<LayerPictures, 'picture'>, bob: number, x: number, y: number): Cell {
+  const own = shown.picture(bob);
+  const at = own === null ? -1 : texelOf(own, x, y);
+  return own === null || at < 0 ? null : [own.pixels[at] ?? 0, own.second?.[at] ?? 0];
 }

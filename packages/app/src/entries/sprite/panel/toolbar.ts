@@ -44,7 +44,7 @@ export interface ToolbarHandlers {
   readonly onSaved: () => void;
   readonly onNewFrame: () => void;
   readonly onRevertFrame: () => void;
-  readonly onRevertLibrary: () => void;
+  readonly onRevertClip: () => void;
 }
 
 /** Tools in bar order with their key. */
@@ -132,17 +132,17 @@ export function mountToolbar(parent: HTMLElement, handlers: ToolbarHandlers): (s
   const saved = button('last saved', handlers.onSaved, 'show the frame as the folder has it (U)');
   const newFrame = button('new frame here', handlers.onNewFrame, 'make a frame in this empty slot');
   const revertFrame = button('revert frame', handlers.onRevertFrame, 'back to the frame last saved');
-  const revertLibrary = button(
-    'revert library',
-    handlers.onRevertLibrary,
-    'back to the library last saved; undo brings the changes back',
+  const revertClip = button(
+    'revert clip',
+    handlers.onRevertClip,
+    'back to the painted layer of the clip last saved; undo brings the changes back',
   );
   const views = el('div', WRAP_ROW);
   views.dataset.part = 'views';
   views.append(onion, shadows, ghosts, saved);
   const actions = el('div', WRAP_ROW);
   actions.dataset.part = 'actions';
-  actions.append(undo, redo, newFrame, revertFrame, revertLibrary);
+  actions.append(undo, redo, newFrame, revertFrame, revertClip);
   const lock = el('div', 'margin:4px 0;color:#ffd24a');
   parent.append(
     lock,

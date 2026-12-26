@@ -16,7 +16,7 @@ export class Thumbnails {
 
   /** The frame `drawn` makes, or null when it has no pixels. */
   of(drawn: readonly DrawnLayer[], colours: SpriteColours): HTMLCanvasElement | null {
-    const key = drawn.map(({ layer }) => `${layer.library.path}#${layer.bob}`).join(' ');
+    const key = drawn.map(({ layer }) => `${layer.pictures.path}#${layer.bob}`).join(' ');
     const held = this.held.get(key);
     // A picture is never written once made, so the same ones draw the same.
     if (held?.colours === colours && drawn.every(({ picture }, at) => picture === held.pictures[at]))

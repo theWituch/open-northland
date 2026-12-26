@@ -39,16 +39,17 @@ export function mountLayerList(
 
   return ({ layers, drawn, hidden, target, progress, builds }) => {
     rows.replaceChildren(
-      ...layers.map(({ id, label, bob, library }) => {
+      ...layers.map(({ id, label, bob, pictures }) => {
         const row = el('div', 'display:flex;gap:4px;margin:2px 0');
         const off = hidden.has(id);
         const eye = button(off ? '–' : '●', () => handlers.onHide(id), off ? 'show' : 'hide');
         eye.setAttribute('aria-label', `${off ? 'show' : 'hide'} ${label}`);
         eye.style.opacity = drawn.has(id) ? '1' : '0.4';
+        const place = pictures.placeOf(bob);
         const pick = button(
-          `${label} · ${library.filled(bob) ? `bob ${bob}` : `empty slot ${bob}`}`,
+          `${label} · ${pictures.filled(bob) ? 'frame' : 'empty frame'} ${place?.frame ?? ''}`,
           () => handlers.onTarget(id),
-          `paint this layer (T goes to the next)\n${library.path}`,
+          `paint this layer (T goes to the next)\n${pictures.fileOf(bob)?.path ?? pictures.path}`,
         );
         pick.style.flex = '1';
         pick.style.textAlign = 'left';

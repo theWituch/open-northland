@@ -7,13 +7,12 @@ import {
   layersOf,
   timeAt,
 } from '../../../../src/entries/sprite/view/layers.js';
-import { DOUBLE, library, SHADOW } from '../support/library.js';
+import { DOUBLE, layerOf, SHADOW, stillLayer } from '../support/clip.js';
 
 const sources: LayerSources = {
-  body: library([DOUBLE, DOUBLE]),
-  bodyRole: 'body',
+  body: stillLayer([DOUBLE, DOUBLE]),
   head: null,
-  shadow: library([SHADOW, SHADOW], 0, 'Data/shadow.bmd'),
+  shadow: stillLayer([SHADOW, SHADOW], 'shadow'),
   meaningOf: () => 'time',
 };
 const HOUSE: ClipFrame = {
@@ -41,6 +40,9 @@ describe('the layers of a house', () => {
   });
 });
 
-it('leaves out a layer whose library has no such slot', () => {
-  expect(layersOf(sources, { bob: 7 })).toEqual([]);
+it('leaves out a layer whose clip has no file', () => {
+  const body = layerOf({ stand: [DOUBLE], walk: [DOUBLE] });
+  const shadow = layerOf({ stand: null, walk: [SHADOW] }, 'shadow');
+  const idsAt = (bob: number) => layersOf({ ...sources, body, shadow }, { bob }).map(({ id }) => id);
+  expect([idsAt(0), idsAt(1), idsAt(2)]).toEqual([['body'], ['shadow', 'body'], []]);
 });

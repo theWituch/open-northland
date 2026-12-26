@@ -1,6 +1,6 @@
-import { bodySequences } from '@open-northland/content/ir/joins';
+import { sequencesFor } from '@open-northland/content/ir/joins';
 import type { BobSeqRow, ContentIr } from '@open-northland/content/ir/rows';
-import { baseOnlyHouseRecords } from '@open-northland/formats/graphics-bindings';
+import { figureLayerOf, figureLayerRef } from '@open-northland/data';
 import {
   extractBuildingBobs,
   extractBuildingDoors,
@@ -8,74 +8,57 @@ import {
   extractConstructionLayers,
   extractLandscapeGfx,
   extractParticles,
-  extractRawFrameAtomics,
-  extractRawFrameGaits,
   extractVehicleGraphicsBindings,
   extractVehicles,
   type SourceRef,
 } from '@open-northland/formats/ini';
-import type { LibraryDocument } from '../document/library-document.js';
-import {
-  atlasOf,
-  type ClipFrame,
-  clipOf,
-  type SpriteClip,
-  sequenceClips,
-  wholeLibraryClip,
-} from './clips.js';
+import type { LayerPictures } from '../document/layer-pictures.js';
+import { type ClipFrame, clipOf, type SpriteClip, sequenceClips } from './clips.js';
 import { type EditorLook, editorTribes, tribeEditorLooks } from './looks.js';
 import type { PackRules } from './pack-rules.js';
 
-/** What the rules draw a library for; also the heading it is listed under. */
+/** What a rule draws a figure as. */
 export type UseKind = 'people' | 'creatures' | 'vehicles' | 'buildings' | 'landscape' | 'effects' | 'other';
 
-/** The open libraries a use's clips are cut from. */
-export interface UseLibraries {
-  readonly body: LibraryDocument;
-  readonly head: LibraryDocument | null;
+/** The open layers a use's clips are cut from. */
+export interface UseLayers {
+  readonly body: LayerPictures;
+  readonly head: LayerPictures | null;
 }
 
-/** One way the rules draw a library. Libraries are named by {@link libraryKey}. */
+/** One way the rules draw a figure. */
 export interface SpriteUse {
-  /** Unique within the library, and stable while the rule keeps its name: the URL holds it. */
+  /** Unique within the figure, and stable while the rule keeps its name: the URL holds it. */
   readonly key: string;
   readonly label: string;
   readonly kind: UseKind;
-  readonly body: string;
+  /** The figure's folder below `sprites/`. */
+  readonly figure: string;
+  /** Its layers drawn as heads, the usual one first. */
   readonly heads: readonly string[];
-  readonly shadow?: string;
+  /** Whether the rule draws the figure's shadow, where it has one. */
+  readonly shadow: boolean;
   /** The palettes the rule names, its usual one first. A settler's are composed from its look instead. */
   readonly palettes: readonly string[];
   readonly look?: EditorLook;
-  clips(libraries: UseLibraries): SpriteClip[];
+  /** Absent for a use that names no clips. */
+  readonly clips?: (layers: UseLayers) => SpriteClip[];
 }
 
-/** A library's path as rules compare it. */
-export const libraryKey = (path: string): string => path.toLowerCase();
-
 const RULES: SourceRef = { file: 'pack', layer: 'mod' };
-/** Looks and sequences name a library by its bare file name. */
-const stemOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1).replace(/\.bmd$/, '');
+/** The figure a rule's body reference stands for. */
+const figureOf = (bmd: string): string => figureLayerOf(bmd)?.figure ?? bmd;
 
-/** Every use the rules make, by the library it draws; heads and shadows count as drawn. */
+/** Every use the rules make, by the figure it draws. */
 export function spriteUses(rules: PackRules): ReadonlyMap<string, readonly SpriteUse[]> {
   const uses = new Map<string, SpriteUse[]>();
   const add = (use: SpriteUse): void => {
-    const shadow = use.shadow === undefined ? [] : [use.shadow];
-    for (const library of new Set([use.body, ...use.heads, ...shadow])) {
-      const held = uses.get(library) ?? [];
-      const same = held.filter(({ key }) => key === use.key || key.startsWith(`${use.key}~`)).length;
-      held.push(same === 0 ? use : { ...use, key: `${use.key}~${same + 1}` });
-      uses.set(library, held);
-    }
+    const held = uses.get(use.figure) ?? [];
+    const same = held.filter(({ key }) => key === use.key || key.startsWith(`${use.key}~`)).length;
+    held.push(same === 0 ? use : { ...use, key: `${use.key}~${same + 1}` });
+    uses.set(use.figure, held);
   };
-  for (const use of peopleUses(rules.ir, rules.ir)) add(use);
-  for (const use of peopleUses({ ...rules.ir, jobGraphics: rules.replacedLooks }, rules.ir)) {
-    // Only what no living look shows is worth another entry.
-    if ([use.body, ...use.heads].some((library) => !uses.has(library))) {
-      add({ ...use, key: `replaced-${use.key}`, label: `${use.label} (replaced)` });
-    }
-  }
+  for (const use of peopleUses(rules.ir)) add(use);
   for (const use of creatureUses(rules)) add(use);
   for (const use of vehicleUses(rules)) add(use);
   for (const use of buildingUses(rules)) add(use);
@@ -85,110 +68,75 @@ export function spriteUses(rules: PackRules): ReadonlyMap<string, readonly Sprit
   return uses;
 }
 
-/** The looks of `looks`, their clips joined over all of `ir`. */
-function peopleUses(looks: ContentIr, ir: ContentIr): SpriteUse[] {
-  const paths = new Map<string, string>();
-  const shadows = new Map<string, string>();
-  for (const row of looks.jobGraphics ?? []) {
-    for (const path of [row.body, ...row.heads]) paths.set(stemOf(path), path);
-    if (row.shadowBody !== undefined) shadows.set(stemOf(row.body), row.shadowBody);
-  }
-  const pathOf = (stem: string): string[] => {
-    const path = paths.get(stem);
-    return path === undefined ? [] : [path];
-  };
-  return editorTribes(looks).flatMap((tribe) =>
-    tribeEditorLooks(looks, tribe.id).flatMap((look): SpriteUse[] => {
-      const [body] = pathOf(look.bodyBmd);
-      if (body === undefined) return [];
-      const shadow = shadows.get(look.bodyBmd);
-      return [
-        {
-          key: `look-${tribe.id}-${look.job}`,
-          label: `${tribe.label} · ${look.label}`,
-          kind: 'people',
-          body,
-          heads: look.headBmds.flatMap(pathOf),
-          ...(shadow === undefined ? {} : { shadow }),
-          palettes: [look.palette.body],
-          look,
-          clips: ({ body: library, head }) =>
-            sequenceClips([...bodySequences(ir, look.bodyBmd, atlasOf(library)).values()], head),
-        },
-      ];
-    }),
+function peopleUses(ir: ContentIr): SpriteUse[] {
+  return editorTribes(ir).flatMap((tribe) =>
+    tribeEditorLooks(ir, tribe.id).map((look) => ({
+      key: `look-${tribe.id}-${look.job}`,
+      label: `${tribe.label} · ${look.label}`,
+      kind: 'people' as const,
+      figure: look.figure,
+      heads: look.heads,
+      shadow: true,
+      palettes: [look.palette.body],
+      look,
+      clips: ({ head }: UseLayers) => sequenceClips(sequencesOf(ir, look.figure), head),
+    })),
   );
 }
 
-function sequencesOf(ir: ContentIr, body: string): readonly BobSeqRow[] {
-  const file = `${stemOf(body)}.bmd`;
-  return (ir.bobSequences ?? []).filter((set) => set.imagelib === file).flatMap((set) => set.sequences ?? []);
+function sequencesOf(ir: ContentIr, figure: string): readonly BobSeqRow[] {
+  return [...sequencesFor(ir, figureLayerRef(figure, 'body')).values()];
 }
 
-function creatureUses({ tables, bindings, ir }: PackRules): SpriteUse[] {
-  const animals = new Set(
-    (tables.animals ?? []).flatMap((sec) => sec.props.flatMap((p) => p.values)).map(stemOfRule),
-  );
+function creatureUses({ bindings, ir }: PackRules): SpriteUse[] {
   const seen = new Set<string>();
-  const uses: SpriteUse[] = [];
-  for (const { bmd, shadowBmd, paletteName } of bindings.bindings) {
-    if (!animals.has(stemOf(bmd)) || seen.has(`${bmd} ${paletteName}`)) continue;
+  return bindings.bindings.flatMap(({ bmd, shadowBmd, paletteName }): SpriteUse[] => {
+    const figure = figureOf(bmd);
+    if (!figure.startsWith('animals/') || seen.has(`${bmd} ${paletteName}`)) return [];
     seen.add(`${bmd} ${paletteName}`);
-    uses.push({
-      key: `creature-${paletteName}`,
-      label: paletteName,
-      kind: 'creatures',
-      body: bmd,
-      heads: [],
-      ...(shadowBmd === undefined ? {} : { shadow: shadowBmd }),
-      palettes: [paletteName],
-      clips: () => sequenceClips(sequencesOf(ir, bmd), null),
-    });
-  }
-  return uses;
-}
-
-/** A path as a rule spells it, back slashes and capitals included. */
-const stemOfRule = (value: string): string => stemOf(value.replaceAll('\\', '/').toLowerCase());
-
-function vehicleUses({ tables, vehicles, animations, ir }: PackRules): SpriteUse[] {
-  const types = new Map(extractVehicles(vehicles, RULES).map((v) => [v.typeId, v]));
-  const tribes = new Map((ir.tribes ?? []).map((t) => [t.typeId, t.name ?? t.id]));
-  const raw = [
-    ...extractRawFrameAtomics(animations).map((row) => ({ ...row, label: `action ${row.action}` })),
-    ...extractRawFrameGaits(animations).map((row) => ({ ...row, label: `ride, good ${row.goodType}` })),
-  ];
-  const seen = new Set<string>();
-  return [
-    ...extractVehicleGraphicsBindings(tables.vehicles ?? []),
-    ...extractVehicleGraphicsBindings(tables.baseVehicles ?? []),
-  ].flatMap(({ tribeId, vehicleType, bmd, shadowBmd, paletteName }): SpriteUse[] => {
-    const key = `vehicle-${tribeId}-${vehicleType}`;
-    if (seen.has(key)) return [];
-    seen.add(key);
-    const type = types.get(vehicleType);
-    const own = raw.filter((row) => row.tribe === tribeId && row.job === type?.jobId);
     return [
       {
-        key,
-        label: `${tribes.get(tribeId) ?? `tribe ${tribeId}`} · ${type?.id ?? `vehicle ${vehicleType}`}`,
-        kind: 'vehicles',
-        body: bmd,
+        key: `creature-${paletteName}`,
+        label: paletteName,
+        kind: 'creatures',
+        figure,
         heads: [],
-        ...(shadowBmd === undefined ? {} : { shadow: shadowBmd }),
+        shadow: shadowBmd !== undefined,
         palettes: [paletteName],
-        clips: ({ body }) => [
-          ...own.flatMap((row) => clipOf(row.label, row.dirFrames, body)),
-          ...sequenceClips(sequencesOf(ir, bmd), null),
-        ],
+        clips: () => sequenceClips(sequencesOf(ir, figure), null),
       },
     ];
   });
 }
 
+function vehicleUses({ tables, vehicles, ir }: PackRules): SpriteUse[] {
+  const types = new Map(extractVehicles(vehicles, RULES).map((v) => [v.typeId, v]));
+  const tribes = new Map((ir.tribes ?? []).map((t) => [t.typeId, t.name ?? t.id]));
+  const seen = new Set<string>();
+  return extractVehicleGraphicsBindings(tables.vehicles ?? []).flatMap(
+    ({ tribeId, vehicleType, bmd, shadowBmd, paletteName }): SpriteUse[] => {
+      const key = `vehicle-${tribeId}-${vehicleType}`;
+      if (seen.has(key)) return [];
+      seen.add(key);
+      const figure = figureOf(bmd);
+      return [
+        {
+          key,
+          label: `${tribes.get(tribeId) ?? `tribe ${tribeId}`} · ${types.get(vehicleType)?.id ?? `vehicle ${vehicleType}`}`,
+          kind: 'vehicles',
+          figure,
+          heads: [],
+          shadow: shadowBmd !== undefined,
+          palettes: [paletteName],
+          clips: () => sequenceClips(sequencesOf(ir, figure), null),
+        },
+      ];
+    },
+  );
+}
+
 function buildingUses({ tables }: PackRules): SpriteUse[] {
-  const houses = tables.houses ?? [];
-  const sections = [...houses, ...baseOnlyHouseRecords(tables.baseHouses ?? [], houses)];
+  const sections = [...(tables.houses ?? []), ...(tables.mapHouses ?? [])];
   const layers = extractConstructionLayers(sections, RULES);
   const doors = extractBuildingDoors(sections, RULES);
   const overlays = extractBuildingOverlays(sections, RULES);
@@ -242,12 +190,12 @@ function buildingUses({ tables }: PackRules): SpriteUse[] {
       });
     return [
       {
-        key: `house-${editName ?? stemOf(bmd)}`,
-        label: editName ?? stemOf(bmd),
+        key: `house-${editName ?? figureOf(bmd)}`,
+        label: editName ?? figureOf(bmd),
         kind: 'buildings',
-        body: bmd,
+        figure: figureOf(bmd),
         heads: [],
-        ...(shadowBmd === undefined ? {} : { shadow: shadowBmd }),
+        shadow: shadowBmd !== undefined,
         palettes,
         clips: () => clips,
       },
@@ -270,11 +218,11 @@ function landscapeUses({ tables }: PackRules): SpriteUse[] {
               key: `landscape-${editName ?? index}`,
               label: editName ?? `landscape ${index}`,
               kind: 'landscape' as const,
-              body: bmd,
+              figure: figureOf(bmd),
               heads: [],
-              ...(shadowBmd === undefined ? {} : { shadow: shadowBmd }),
+              shadow: shadowBmd !== undefined,
               palettes: paletteName === undefined ? [] : [paletteName],
-              clips: ({ body }: UseLibraries) =>
+              clips: ({ body }: UseLayers) =>
                 frames.flatMap(({ state, bobIds }) => clipOf(`state ${state}`, [bobIds], body)),
             },
           ],
@@ -291,10 +239,11 @@ function effectUses({ tables }: PackRules): SpriteUse[] {
               key: `effect-${name}`,
               label: name,
               kind: 'effects' as const,
-              body: bmd,
+              figure: figureOf(bmd),
               heads: [],
+              shadow: false,
               palettes: paletteName === undefined ? [] : [paletteName],
-              clips: ({ body }: UseLibraries) =>
+              clips: ({ body }: UseLayers) =>
                 valencyIsDirection
                   ? clipOf(
                       'flight',
@@ -307,29 +256,29 @@ function effectUses({ tables }: PackRules): SpriteUse[] {
   );
 }
 
-/** The palettes something draws a library in without a record of its own: the engine itself, or a settler
- *  changing jobs. Such a library shows by id. */
+/** The palettes something draws a figure in without a record of its own: the engine itself, or a settler
+ *  changing jobs. Such a use names no clips. */
 function remainingUses(
   { bindings }: PackRules,
   uses: ReadonlyMap<string, readonly SpriteUse[]>,
 ): SpriteUse[] {
   const seen = new Set<string>();
   return bindings.bindings.flatMap(({ bmd, shadowBmd, paletteName }): SpriteUse[] => {
-    const known = uses.get(bmd)?.some((use) => use.palettes.includes(paletteName)) === true;
-    // A settler's library is drawn in palettes composed from its looks, which name no other here.
-    const composed = uses.get(bmd)?.some((use) => use.look !== undefined) === true;
-    if (known || composed || seen.has(`${bmd} ${paletteName}`)) return [];
-    seen.add(`${bmd} ${paletteName}`);
+    const figure = figureOf(bmd);
+    const own = uses.get(figure) ?? [];
+    // A settler's figure is drawn in palettes composed from its looks, which name no other here.
+    const known = own.some((use) => use.look !== undefined || use.palettes.includes(paletteName));
+    if (known || seen.has(`${figure} ${paletteName}`)) return [];
+    seen.add(`${figure} ${paletteName}`);
     return [
       {
         key: `palette-${paletteName}`,
         label: `in ${paletteName}`,
         kind: 'other',
-        body: bmd,
+        figure,
         heads: [],
-        ...(shadowBmd === undefined ? {} : { shadow: shadowBmd }),
+        shadow: shadowBmd !== undefined,
         palettes: [paletteName],
-        clips: ({ body }) => [wholeLibraryClip(body)],
       },
     ];
   });

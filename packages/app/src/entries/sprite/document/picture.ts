@@ -7,7 +7,7 @@ import {
 } from '@open-northland/formats/bmd/index';
 
 /**
- * One frame of a sprite library as it is stored, never written once made. Its box lies relative to the
+ * One frame of a clip as it is stored, never written once made. Its box lies relative to the
  * entity's anchor. A drawn pixel may still show nothing: `second` can be an alpha of 0, whose index the
  * file keeps, so {@link drawn} and not the alpha says what exists.
  */
@@ -26,7 +26,7 @@ export interface Picture {
   readonly second?: Uint8Array;
 }
 
-/** What a library's second byte means where it is drawn. */
+/** What a frame's second byte means where it is drawn. */
 export type SecondByte = 'alpha' | 'time';
 
 export function readPicture(bmd: Bmd, slot: number): Picture {

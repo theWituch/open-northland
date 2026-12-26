@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { LibraryDocument } from '../../../../src/entries/sprite/document/library-document.js';
+import { ClipFile } from '../../../../src/entries/sprite/document/clip-file.js';
 import { movedPicture } from '../../../../src/entries/sprite/document/picture.js';
 import { PackFolder } from '../../../../src/entries/sprite/pack/pack-folder.js';
-import { saveLibrary } from '../../../../src/entries/sprite/pack/save-library.js';
+import { saveClip } from '../../../../src/entries/sprite/pack/save-clip.js';
+import { bmdBytes, PLAIN, SHADOW } from '../support/clip.js';
 import { type DiskFaults, memoryFolder } from '../support/folder.js';
-import { bmdBytes, PLAIN, SHADOW } from '../support/library.js';
 
-const PATH = 'Data/engine2d/bin/bobs/Tree.bmd';
+const PATH = 'sprites/objects/trees/yew/body.bmd';
 const ON_DISK = `base/${PATH}`;
 const text = (value: string) => new TextEncoder().encode(value);
 
@@ -17,18 +17,44 @@ async function openPack(files: Map<string, Uint8Array>, faults?: DiskFaults): Pr
 }
 
 describe('PackFolder', () => {
-  it('reads by path whatever the case and lists the libraries of its known folders', async () => {
+  it('reads by path whatever the case', async () => {
+    const pack = await openPack(new Map([['base/Data/Pal/A.pcx', text('palette')]]));
+    expect(await pack.read('data/PAL/a.pcx')).toEqual(text('palette'));
+    expect(await pack.read('Data/none.pcx')).toBeNull();
+  });
+
+  it('lists the figures with the length and the files of their clips', async () => {
+    const shadow = PATH.replace('body', 'shadow');
     const pack = await openPack(
       new Map([
-        [ON_DISK, text('tree')],
-        ['base/Data/gui/lang/eng/bobs/logo.BMD', text('')],
-        ['base/Data/engine2d/bin/palettes/a.pcx', text('')],
+        [ON_DISK, bmdBytes([PLAIN, PLAIN])],
+        [`base/${shadow}`, bmdBytes([SHADOW, SHADOW])],
         ['base/maps/one/own.bmd', text('')],
       ]),
     );
-    expect(await pack.read('data/ENGINE2D/bin/bobs/tree.bmd')).toEqual(text('tree'));
-    expect(await pack.read('Data/none.bmd')).toBeNull();
-    expect(await pack.libraries()).toEqual([PATH, 'Data/gui/lang/eng/bobs/logo.BMD']);
+    expect(await pack.figures()).toEqual([
+      {
+        folder: 'objects/trees',
+        layers: ['body', 'shadow'],
+        clips: [
+          {
+            name: 'yew',
+            length: 2,
+            byLayer: new Map([
+              ['body', PATH],
+              ['shadow', shadow],
+            ]),
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('names a sprite that is no sprite file or lies in no clip', async () => {
+    const broken = await openPack(new Map([[ON_DISK, text('no sprite file')]]));
+    await expect(broken.figures()).rejects.toThrow(PATH);
+    const stray = await openPack(new Map([['base/sprites/objects/trees/body.bmd', bmdBytes([PLAIN])]]));
+    await expect(stray.figures()).rejects.toThrow(/no clip's folder/);
   });
 
   it('reads rule files from the drop, since the browser hides them in the folder', async () => {
@@ -67,48 +93,48 @@ describe('PackFolder', () => {
   });
 });
 
-describe('saveLibrary', () => {
+describe('saveClip', () => {
   const MOVED = movedPicture(PLAIN, 0, 4);
 
   function open(faults?: DiskFaults) {
     const bytes = bmdBytes([PLAIN, SHADOW]);
     const files = new Map([[ON_DISK, bytes]]);
-    const library = new LibraryDocument(PATH, bytes);
-    library.put(0, MOVED);
-    return { files, library, pack: openPack(files, faults) };
+    const file = new ClipFile(PATH, bytes);
+    file.put(0, MOVED);
+    return { files, file, pack: openPack(files, faults) };
   }
 
-  it('writes the changes and leaves the library unchanged', async () => {
-    const { files, library, pack } = open();
-    expect(await saveLibrary(await pack, library)).toEqual({ kind: 'saved', frames: 1 });
+  it('writes the changes and leaves the clip unchanged', async () => {
+    const { files, file, pack } = open();
+    expect(await saveClip(await pack, file)).toEqual({ kind: 'saved', frames: 1 });
     expect(files.get(ON_DISK)).toEqual(bmdBytes([MOVED, SHADOW]));
-    expect(library.dirty).toBe(false);
+    expect(file.dirty).toBe(false);
   });
 
   it('carries the changes over a file written meanwhile', async () => {
-    const { files, library, pack } = open();
+    const { files, file, pack } = open();
     const theirs = movedPicture(SHADOW, 3, 0);
     files.set(ON_DISK, bmdBytes([PLAIN, theirs]));
-    expect(await saveLibrary(await pack, library)).toEqual({ kind: 'saved', frames: 1 });
+    expect(await saveClip(await pack, file)).toEqual({ kind: 'saved', frames: 1 });
     expect(files.get(ON_DISK)).toEqual(bmdBytes([MOVED, theirs]));
   });
 
   it('stops at a frame changed on both sides and writes nothing', async () => {
-    const { files, library, pack } = open();
+    const { files, file, pack } = open();
     const theirs = bmdBytes([movedPicture(PLAIN, 9, 9), SHADOW]);
     files.set(ON_DISK, theirs);
-    expect(await saveLibrary(await pack, library)).toMatchObject({ kind: 'clash', bobs: [0] });
+    expect(await saveClip(await pack, file)).toMatchObject({ kind: 'clash', frames: [0] });
     expect(files.get(ON_DISK)).toBe(theirs);
-    expect(library.changedBobs).toEqual([0]);
+    expect(file.changedFrames).toEqual([0]);
   });
 
   it('keeps the changes when the disk refuses', async () => {
-    const { library, pack } = open({
+    const { file, pack } = open({
       onClose: () => {
         throw new Error('locked');
       },
     });
-    await expect(saveLibrary(await pack, library)).rejects.toThrow('locked');
-    expect(library.changedBobs).toEqual([0]);
+    await expect(saveClip(await pack, file)).rejects.toThrow('locked');
+    expect(file.changedFrames).toEqual([0]);
   });
 });

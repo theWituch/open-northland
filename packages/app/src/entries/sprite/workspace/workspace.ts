@@ -1,21 +1,25 @@
 import { el, PANEL_STYLE } from '@open-northland/client-shell/overlay';
+import { figureLayerOf } from '@open-northland/data';
 import { BOB_TYPE_EMPTY } from '@open-northland/formats/bmd/index';
+import type { Figure } from '@open-northland/formats/figures';
 import { type EditorCamera, fitCamera, texelAt, zoomAt } from '../camera.js';
+import type { ClipFile } from '../document/clip-file.js';
 import { EditSession, type FrameRef, type Restored } from '../document/edit-session.js';
+import type { ClipPlace } from '../document/layer-pictures.js';
 import { movedPicture, type Picture, type SecondByte } from '../document/picture.js';
 import type { Brush, Channel } from '../document/tools.js';
 import { bandOf, SHADES, shadeOf } from '../index-palette.js';
 import type { PackFolder } from '../pack/pack-folder.js';
 import { button, section, setPressed } from '../panel/controls.js';
+import { mountFigureList } from '../panel/figure-list.js';
 import { mountFrameSheet, type SheetCell } from '../panel/frame-sheet.js';
 import { mountLayerList } from '../panel/layer-list.js';
-import { mountLibraryList } from '../panel/library-list.js';
 import { type HoverPixel, mountReadout } from '../panel/readout.js';
 import { mountSpritePanel } from '../panel/sprite-panel.js';
 import { type EditorTool, mountToolbar } from '../panel/toolbar.js';
-import { type ClipFrame, wholeLibraryClip } from '../rules/clips.js';
+import type { ClipFrame } from '../rules/clips.js';
 import type { PackRules } from '../rules/pack-rules.js';
-import { libraryKey, type SpriteUse } from '../rules/uses.js';
+import type { SpriteUse } from '../rules/uses.js';
 import { type EditorAction, type HeldView, type SettingAction, SHORTCUT_HELP } from '../shortcuts.js';
 import { appearsAt, type FrameLayer, layersAt, layersOf, type Progress } from '../view/layers.js';
 import { type Box, boundsOf } from '../view/raster.js';
@@ -24,9 +28,9 @@ import type { PreviewChannel } from '../wheel-preview.js';
 import { Colouring, wrap } from './colouring.js';
 import { compose, type DrawnLayer, INDEX_PALETTE, topPixel } from './composer.js';
 import { type DiskNews, DiskSync } from './disk-sync.js';
+import { groupFigures } from './figure-groups.js';
 import { bindInput, type InputTarget } from './input.js';
-import { groupLibraries } from './library-groups.js';
-import { LibraryShelf } from './library-shelf.js';
+import { LayerShelf } from './layer-shelf.js';
 import { type FramePlace, type OpenSprite, openSprite, placeIn, stripAt } from './open-sprite.js';
 import { PaletteShelf } from './palette-shelf.js';
 import { Playback } from './playback.js';
@@ -46,15 +50,16 @@ const EMPTY_BOX: Box = { x: -16, y: -32, width: 32, height: 32 };
 export interface Pack {
   readonly folder: PackFolder;
   readonly rules: PackRules;
+  /** By the figure's folder. */
   readonly uses: ReadonlyMap<string, readonly SpriteUse[]>;
-  readonly libraries: readonly string[];
+  readonly figures: readonly Figure<string>[];
   readonly loosePalettes: readonly string[];
 }
 
-/** The open pack on screen: the library list, the canvas, the panels and what they change. */
+/** The open pack on screen: the figure list, the canvas, the panels and what they change. */
 export class Workspace implements InputTarget {
   private readonly session = new EditSession();
-  private readonly shelf: LibraryShelf;
+  private readonly shelf: LayerShelf;
   private readonly disk: DiskSync;
   private readonly stage: StageView;
   private readonly colouring: Colouring;
@@ -86,10 +91,10 @@ export class Workspace implements InputTarget {
   /** Where a move began and how far it got, in native pixels. */
   private moving: { x: number; y: number; dx: number; dy: number; wholeClip: boolean } | null = null;
   private stale = true;
-  /** Counts the libraries asked for: the last one wins. */
+  /** Counts the figures asked for: the last one wins. */
   private opening = 0;
 
-  private readonly list: ReturnType<typeof mountLibraryList>;
+  private readonly list: ReturnType<typeof mountFigureList>;
   private readonly showSprite: ReturnType<typeof mountSpritePanel>;
   private readonly showLayers: ReturnType<typeof mountLayerList>;
   private readonly showToolbar: ReturnType<typeof mountToolbar>;
@@ -102,7 +107,7 @@ export class Workspace implements InputTarget {
     canvas: HTMLCanvasElement,
     private readonly pack: Pack,
   ) {
-    this.shelf = new LibraryShelf(pack.folder, pack.libraries);
+    this.shelf = new LayerShelf(pack.folder);
     this.disk = new DiskSync(pack.folder, this.shelf, () => this.release());
     this.stage = new StageView(canvas);
 
@@ -110,7 +115,7 @@ export class Workspace implements InputTarget {
       'div',
       `${PANEL_STYLE};left:${EDGE_PX}px;right:auto;width:${LIST_WIDTH_PX}px;bottom:${EDGE_PX}px;display:flex;flex-direction:column`,
     );
-    left.dataset.part = 'library-panel';
+    left.dataset.part = 'figure-panel';
     left.append(
       el('div', 'font-weight:700;font-size:15px;margin-bottom:6px', `Sprite editor · ${pack.folder.name}`),
     );
@@ -120,13 +125,13 @@ export class Workspace implements InputTarget {
     this.message = el('div', 'margin-top:8px;overflow-wrap:anywhere;max-height:30vh;overflow-y:auto');
     this.message.setAttribute('role', 'status');
     this.message.dataset.part = 'message';
-    this.saveButton = button('save', () => void this.save(), 'save every changed library (Ctrl+S)');
+    this.saveButton = button('save', () => void this.save(), 'save every changed clip (Ctrl+S)');
     this.saveButton.style.marginTop = '8px';
     left.append(listBox, readoutBox, this.saveButton, this.message);
-    this.list = mountLibraryList(
+    this.list = mountFigureList(
       listBox,
-      groupLibraries(pack.libraries, pack.uses),
-      (path) => void this.open(path),
+      groupFigures(pack.figures, pack.uses),
+      (folder) => void this.open(folder),
     );
 
     const right = el(
@@ -166,10 +171,10 @@ export class Workspace implements InputTarget {
     );
     this.showSprite = mountSpritePanel(spriteBox, {
       onUse: (key) => this.reopen({ use: { key }, head: null }),
-      onHead: (head) => this.showHead(head),
+      onHead: (head) => this.reopen({ head, at: this.shownAt }),
       onPlace: (place) => this.goTo(place),
       onStep: (step) => this.run({ kind: 'frame', step }),
-      onBob: (bob) => this.goToBob(bob),
+      onFrame: (frame) => this.goToFrame(frame),
     });
     this.showLayers = mountLayerList(layerBox, {
       onTarget: (id) => this.pickLayer(id),
@@ -195,7 +200,7 @@ export class Workspace implements InputTarget {
       },
       onMeaning: (meaning) => {
         const layer = this.targetLayer;
-        if (layer !== undefined) this.meanings.set(libraryKey(layer.library.path), meaning);
+        if (layer !== undefined) this.meanings.set(layer.pictures.path, meaning);
         this.refresh();
       },
       onUndo: () => this.run({ kind: 'undo' }),
@@ -214,11 +219,14 @@ export class Workspace implements InputTarget {
           const layer = this.targetLayer;
           if (layer !== undefined) this.session.revert([layer]);
         }),
-      onRevertLibrary: () =>
+      onRevertClip: () =>
         this.edit(() => {
-          const library = this.targetLayer?.library;
-          if (library !== undefined)
-            this.session.revert(library.changedBobs.map((bob) => ({ library, bob })));
+          const layer = this.targetLayer;
+          if (layer === undefined) return;
+          const { pictures } = layer;
+          const file = pictures.fileOf(layer.bob);
+          const mine = pictures.changedBobs.filter((bob) => pictures.fileOf(bob) === file);
+          this.session.revert(mine.map((bob) => ({ pictures, bob })));
         }),
     });
     this.readout = mountReadout(readoutBox);
@@ -248,40 +256,45 @@ export class Workspace implements InputTarget {
     return { camera: this.camera, frame: this.sprite === null ? null : boundsOf(this.drawn(0).map(boxOf)) };
   }
 
-  /** Show a library. Without more, in its usual use at the first frame. */
-  async open(path: string, wanted: Partial<SpriteTarget> = {}, keepCamera = false): Promise<void> {
+  /** Show a figure. Without more, in its usual use at the first frame. */
+  async open(folder: string, wanted: Partial<SpriteTarget> = {}, keepCamera = false): Promise<void> {
     this.release();
     const token = ++this.opening;
+    const { rules, uses, figures } = this.pack;
+    const figure = figures.find((one) => one.folder === folder);
+    if (figure === undefined) return this.say(`The pack has no figure ${folder}.`, true);
     let sprite: OpenSprite;
     try {
-      const { rules, uses } = this.pack;
-      const use = wanted.use ?? 'usual';
-      sprite = await openSprite(this.shelf, rules, uses, path, use, wanted.head ?? null, this.meanings);
+      sprite = await openSprite(
+        this.shelf,
+        rules,
+        figure,
+        uses.get(folder) ?? [],
+        wanted.use ?? 'usual',
+        wanted.head ?? null,
+        this.meanings,
+      );
     } catch (err) {
-      if (token === this.opening) this.say(`${path} did not open: ${messageOf(err)}`, true);
+      if (token === this.opening) this.say(`${folder} did not open: ${messageOf(err)}`, true);
       return;
     }
     if (token !== this.opening) return;
+    if (this.sprite?.figure !== figure) this.target = 'body';
     this.sprite = sprite;
-    this.target = sprite.layer;
     this.progress = null;
     this.hidden.clear();
-    if (sprite.layer === 'shadow') this.shadows = true;
-    this.place = placeIn(
-      sprite.clips,
-      { clip: wanted.clip ?? 0, dir: wanted.dir ?? 0, frame: 0 },
-      wanted.bob,
-    );
+    const bob = wanted.at === undefined ? undefined : (sprite.sources.body.bobAt(wanted.at) ?? undefined);
+    this.place = placeIn(sprite.clips, { clip: wanted.clip ?? 0, dir: wanted.dir ?? 0, frame: 0 }, bob);
     this.colouring.open(sprite, wanted.palette ?? null);
-    this.list.select(sprite.library.path);
-    const { problems } = this.pack.rules;
+    this.list.select(folder);
+    const { problems } = rules;
     const notes = problems.length > 0 ? [`Some rules could not be read:\n${problems.join('\n')}`] : [];
-    notes.push(...sprite.missing.map((one) => `Not shown, ${one}`));
+    notes.push(...sprite.missing.map((one) => `Not shown: ${one}`));
     if (typeof wanted.use === 'object' && wanted.use.key !== null && sprite.use === null)
-      notes.push(`Nothing uses it as "${wanted.use.key}"; its frames show by id.`);
+      notes.push(`Nothing uses it as "${wanted.use.key}"; its own clips show.`);
     this.say(notes.join('\n'), notes.length > 0);
     this.refresh();
-    if (wanted.bob !== undefined && this.shownBob !== wanted.bob) this.goToBob(wanted.bob);
+    if (bob !== undefined && this.shownBob !== bob) this.goToBob(bob);
     if (!keepCamera) this.fit();
     this.writeAddress();
     // It may have been opened before, and rewritten since.
@@ -296,6 +309,15 @@ export class Workspace implements InputTarget {
 
   private get shownBob(): number | undefined {
     return this.frame?.bob;
+  }
+
+  /** Where the shown frame lies in the figure. */
+  private get shownAt(): ClipPlace | undefined {
+    return this.placeOf(this.shownBob) ?? undefined;
+  }
+
+  private placeOf(bob: number | undefined): ClipPlace | null {
+    return bob === undefined ? null : (this.sprite?.sources.body.placeOf(bob) ?? null);
   }
 
   private layersOf(frame: ClipFrame | undefined): readonly FrameLayer[] {
@@ -318,8 +340,8 @@ export class Workspace implements InputTarget {
     return layersAt(this.layersOf(frame), this.progress).flatMap((layer): DrawnLayer[] => {
       if (this.hidden.has(layer.id) || (isShadow(layer) && !this.shadows)) return [];
       const picture = this.showsSaved
-        ? layer.library.savedPicture(layer.bob)
-        : this.session.picture(layer.library, layer.bob);
+        ? layer.pictures.savedPicture(layer.bob)
+        : this.session.picture(layer.pictures, layer.bob);
       if (picture === null) return [];
       const { moving } = this;
       const moves = moving !== null && layer.id === this.target && offset === 0;
@@ -363,13 +385,15 @@ export class Workspace implements InputTarget {
     this.stale = true;
     const layers = this.layersOf(this.frame);
     const target = this.targetLayer;
-    const picture = target === undefined ? null : this.session.picture(target.library, target.bob);
+    const picture = target === undefined ? null : this.session.picture(target.pictures, target.bob);
     const { colours } = this.colouring;
     const dirty = this.shelf.dirty;
-    this.list.mark(new Set(dirty.map(({ path }) => path)));
+    this.list.mark(new Set(this.pack.figures.filter(hasOneOf(dirty)).map(({ folder }) => folder)));
     this.saveButton.disabled = dirty.length === 0 || this.disk.busy;
     this.saveButton.textContent =
-      dirty.length === 0 ? 'nothing to save' : `save ${dirty.length} changed librar${plural(dirty.length)}`;
+      dirty.length === 0
+        ? 'nothing to save'
+        : `save ${dirty.length} changed clip file${dirty.length === 1 ? '' : 's'}`;
     this.showLayers({
       layers,
       drawn: new Set(this.drawn(0).map(({ layer }) => layer.id)),
@@ -384,15 +408,15 @@ export class Workspace implements InputTarget {
       brush: this.brush,
       size: this.size,
       meaning: picture?.second === undefined ? null : (target?.meaning ?? null),
-      meaningOpen: target !== undefined && !this.pack.uses.has(libraryKey(target.library.path)),
+      meaningOpen: target !== undefined && (this.sprite?.uses.length ?? 0) === 0,
       onion: this.onion,
       shadows: this.shadows,
       ghosts: this.ghosts,
       saved: this.savedShown,
       canUndo: this.session.history.canUndo,
       canRedo: this.session.history.canRedo,
-      locked: target?.library.readOnly
-        ? 'This library only shows: it holds time-mask frames the editor cannot write.'
+      locked: target?.pictures.fileOf(target.bob)?.readOnly
+        ? 'This clip only shows: it holds time-mask frames the editor cannot write.'
         : null,
       empty: picture?.type === BOB_TYPE_EMPTY,
       swatches:
@@ -404,7 +428,7 @@ export class Workspace implements InputTarget {
     });
     const { sprite } = this;
     if (sprite === null) return;
-    this.showSprite(sprite, this.place, this.shownBob);
+    this.showSprite(sprite, this.place, this.shownAt ?? null);
     const strip = stripAt(sprite.clips, this.place);
     this.sheet.show(strip.length, this.place.frame, (at) => this.cell(strip[at]));
   }
@@ -412,13 +436,13 @@ export class Workspace implements InputTarget {
   private cell(frame: ClipFrame | undefined): SheetCell {
     const layers = layersAt(this.layersOf(frame), null).filter((layer) => !isShadow(layer));
     const drawn = layers.flatMap((layer): DrawnLayer[] => {
-      const picture = layer.library.picture(layer.bob);
+      const picture = layer.pictures.picture(layer.bob);
       return picture === null ? [] : [{ layer, picture }];
     });
     return {
-      label: String(frame?.bob ?? ''),
+      label: String(this.placeOf(frame?.bob)?.frame ?? ''),
       picture: this.thumbnails.of(drawn, this.colouring.colours),
-      changed: this.layersOf(frame).some(({ library, bob }) => library.changed(bob)),
+      changed: this.layersOf(frame).some(({ pictures, bob }) => pictures.changed(bob)),
     };
   }
 
@@ -447,47 +471,38 @@ export class Workspace implements InputTarget {
     this.writeAddress();
   }
 
-  /** Go to a bob of the drawn body: in the clip shown, in another of them, or by id. */
+  /** Go to a frame of the clip file the shown frame lies in. */
+  private goToFrame(frame: number): void {
+    const { sprite, shownAt } = this;
+    if (sprite === null || shownAt === undefined) return;
+    const bob = sprite.sources.body.bobAt({ clip: shownAt.clip, frame });
+    if (bob !== null) {
+      this.goToBob(bob);
+      return;
+    }
+    const length = sprite.figure.clips.find(({ name }) => name === shownAt.clip)?.length ?? 0;
+    this.say(`${shownAt.clip} has no frame ${frame}; its frames go from 0 to ${length - 1}.`, true);
+    this.refresh();
+  }
+
+  /** Go to a bob of the figure: in the clip shown, in another of them, or among the figure's own clips. */
   private goToBob(bob: number): void {
     const { sprite } = this;
     if (sprite === null) return;
-    const strips = sprite.clips.flatMap(({ strips: dirs }, clip) =>
-      dirs.map((strip, dir) => ({ clip, dir, frame: strip.findIndex((frame) => frame.bob === bob) })),
+    const found = sprite.clips.flatMap(({ strips }, clip) =>
+      strips.flatMap((strip, dir) => {
+        const frame = strip.findIndex((one) => one.bob === bob);
+        return frame < 0 ? [] : [{ clip, dir, frame }];
+      }),
     );
-    const found = strips.filter(({ frame }) => frame >= 0);
     const near = found.find(({ clip, dir }) => clip === this.place.clip && dir === this.place.dir);
     const place = near ?? found[0];
-    if (place !== undefined) {
-      this.goTo(place);
-      return;
-    }
-    const { library } = sprite;
-    if (!library.has(bob)) {
-      const last = library.firstBob + library.bobCount - 1;
-      this.say(`${library.path} has no bob ${bob}; its slots go from ${library.firstBob} to ${last}.`, true);
-      this.refresh();
-      return;
-    }
-    if (sprite.use !== null) {
-      this.reopen({ use: { key: null }, head: null, bob });
-      return;
-    }
-    this.sprite = { ...sprite, clips: [wholeLibraryClip(library, bob)] };
-    this.place = placeIn(this.sprite.clips, this.place, bob);
-    this.refresh();
-    this.writeAddress();
+    if (place !== undefined) this.goTo(place);
+    else if (sprite.use !== null)
+      this.reopen({ use: { key: null }, at: sprite.sources.body.placeOf(bob) ?? undefined });
   }
 
-  /** Show another head on the body; an open head library gives way to the one chosen. */
-  private showHead(head: string): void {
-    const { sprite, place } = this;
-    if (sprite?.use?.heads.includes(libraryKey(sprite.library.path))) {
-      const { clip, dir } = place;
-      void this.open(head, { use: { key: sprite.use.key }, clip, dir, bob: this.shownBob }, true);
-    } else this.reopen({ head, bob: this.shownBob });
-  }
-
-  /** Open the same library another way, keeping the rest. */
+  /** Open the same figure another way, keeping the rest. */
   private reopen(change: Partial<SpriteTarget>): void {
     const { sprite } = this;
     if (sprite === null) return;
@@ -496,7 +511,7 @@ export class Workspace implements InputTarget {
       head: sprite.head,
       ...('use' in change ? {} : { clip: this.place.clip, dir: this.place.dir }),
     };
-    void this.open(sprite.library.path, { ...now, ...change }, 'bob' in change);
+    void this.open(sprite.figure.folder, { ...now, ...change }, 'at' in change);
   }
 
   private writeAddress(): void {
@@ -504,12 +519,12 @@ export class Workspace implements InputTarget {
     if (sprite === null) return;
     const usual = sprite.uses[0]?.key ?? null;
     const search = targetSearch({
-      library: sprite.library.path,
+      figure: sprite.figure.folder,
       use: (sprite.use?.key ?? null) === usual ? 'usual' : { key: sprite.use?.key ?? null },
-      head: sprite.head === (sprite.use?.heads[0] ?? null) ? null : sprite.head,
+      head: sprite.head === (sprite.heads[0] ?? null) ? null : sprite.head,
       clip: place.clip,
       dir: place.dir,
-      bob: this.shownBob,
+      at: this.shownAt,
       palette: this.colouring.chosen,
     });
     window.history.replaceState(null, '', search);
@@ -520,17 +535,6 @@ export class Workspace implements InputTarget {
   private edit(change: () => void): void {
     if (this.disk.busy) return;
     change();
-    this.afterEdit();
-  }
-
-  /** A slot may have gained or lost its frame, which the clip by id lists. */
-  private afterEdit(): void {
-    const { sprite } = this;
-    if (sprite !== null && sprite.use === null) {
-      const bob = this.shownBob;
-      this.sprite = { ...sprite, clips: [wholeLibraryClip(sprite.library, bob)] };
-      this.place = placeIn(this.sprite.clips, this.place, bob);
-    }
     this.refresh();
   }
 
@@ -572,13 +576,13 @@ export class Workspace implements InputTarget {
   private async takeUpDisk(): Promise<void> {
     if (this.sprite === null) return;
     const { body, head, shadow } = this.sprite.sources;
-    this.report(await this.disk.takeUp([body, head, shadow].filter((library) => library !== null)));
+    this.report(await this.disk.takeUp([body, head, shadow].flatMap((layer) => layer?.files ?? [])));
   }
 
   private report(news: DiskNews | null): void {
     if (news === null) return;
     this.say(news.text, news.warn);
-    this.afterEdit();
+    this.refresh();
   }
 
   /** Undo or redo, and go to what it changed unless some of it shows. */
@@ -590,9 +594,9 @@ export class Workspace implements InputTarget {
         this.say(`${passed} frame(s) of this step stay: the file has other pictures there now.`, true);
     };
     tell();
-    this.afterEdit();
+    this.refresh();
     const changed = (layer: FrameLayer): boolean =>
-      frames.some(({ library, bob }) => library === layer.library && bob === layer.bob);
+      frames.some(({ pictures, bob }) => pictures === layer.pictures && bob === layer.bob);
     const [first] = frames;
     if (first === undefined || this.layersOf(this.frame).some(changed)) return;
     const places = (this.sprite?.clips ?? []).flatMap(({ strips }, clip) =>
@@ -604,7 +608,15 @@ export class Workspace implements InputTarget {
     );
     const place = places.find(({ frame }) => frame >= 0);
     if (place !== undefined) this.goTo(place);
-    else void this.open(first.library.path, { bob: first.bob }).then(tell);
+    else void this.openChanged(first).then(tell);
+  }
+
+  /** Show a changed frame of any figure, its layer the one painted. */
+  private async openChanged({ pictures, bob }: Restored['frames'][number]): Promise<void> {
+    const figure = figureLayerOf(pictures.path)?.figure ?? '';
+    const head = pictures.layer.startsWith('head_') ? pictures.layer : null;
+    await this.open(figure, { use: { key: null }, head, at: pictures.placeOf(bob) ?? undefined });
+    this.pickLayer(head === null ? pictures.layer : 'head');
   }
 
   // Input.
@@ -630,10 +642,10 @@ export class Workspace implements InputTarget {
       this.say(`The layer "${layer.label}" is hidden; show it to change it.`, true);
       return false;
     }
-    if (layer.library.readOnly) return false;
-    const picture = this.session.picture(layer.library, layer.bob);
+    if (layer.pictures.fileOf(layer.bob)?.readOnly) return false;
+    const picture = this.session.picture(layer.pictures, layer.bob);
     if (picture === null || picture.type === BOB_TYPE_EMPTY) {
-      this.say(`Slot ${layer.bob} is empty. "new frame here" makes a frame to paint.`, true);
+      this.say(`This slot is empty. "new frame here" makes a frame to paint.`, true);
       return false;
     }
     if (this.tool === 'move') {
@@ -671,7 +683,7 @@ export class Workspace implements InputTarget {
     this.moving = null;
     this.session.endStroke();
     if (moving !== null) this.session.move(this.targets(moving.wholeClip), moving.dx, moving.dy);
-    this.afterEdit();
+    this.refresh();
   }
 
   /** Take the brush from the pixel at `(x, y)`; `layerToo` also paints the layer it lies in. */
@@ -848,9 +860,12 @@ export class Workspace implements InputTarget {
 }
 
 const boxOf = ({ picture }: DrawnLayer): Box => picture;
-/** A shadow laid under something; a shadow library shown by itself is no such layer. */
-const isShadow = ({ id }: FrameLayer): boolean => id === 'shadow' || id.endsWith('-shadow');
-const plural = (count: number): string => (count === 1 ? 'y' : 'ies');
+const isShadow = ({ role }: FrameLayer): boolean => role === 'shadow';
+/** Whether a figure's clips hold one of `files`. */
+const hasOneOf = (files: readonly ClipFile[]): ((figure: Figure<string>) => boolean) => {
+  const paths = new Set(files.map(({ path }) => path));
+  return ({ clips }) => clips.some(({ byLayer }) => [...byLayer.values()].some((path) => paths.has(path)));
+};
 const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 function describeBox(picture: Picture | undefined): string {

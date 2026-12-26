@@ -1,8 +1,8 @@
-import type { LibraryDocument } from '../document/library-document.js';
+import type { ClipFile } from '../document/clip-file.js';
 import type { PackFolder } from '../pack/pack-folder.js';
-import { saveLibrary } from '../pack/save-library.js';
+import { saveClip } from '../pack/save-clip.js';
 import { askAboutClash } from './clash-dialog.js';
-import type { LibraryShelf } from './library-shelf.js';
+import type { LayerShelf } from './layer-shelf.js';
 
 /** What reading or writing the folder came to, for the person. */
 export interface DiskNews {
@@ -10,24 +10,24 @@ export interface DiskNews {
   readonly warn: boolean;
 }
 
-/** Keeps the open libraries and the folder's files together, one pass at a time in the order asked. */
+/** Keeps the open clips and the folder's files together, one pass at a time in the order asked. */
 export class DiskSync {
   private saving = false;
   private last: Promise<unknown> = Promise.resolve();
 
   constructor(
     private readonly folder: PackFolder,
-    private readonly shelf: LibraryShelf,
+    private readonly shelf: LayerShelf,
     /** Called before a file something else wrote is taken up: a running stroke must land first. */
     private readonly settle: () => void,
   ) {}
 
-  /** A save is asked for or runs: the documents must stay as they are until it ends. */
+  /** A save is asked for or runs: the clips must stay as they are until it ends. */
   get busy(): boolean {
     return this.saving;
   }
 
-  /** Write every changed library; null when a save is already on its way. */
+  /** Write every changed clip; null when a save is already on its way. */
   async save(): Promise<DiskNews | null> {
     if (this.saving) return null;
     this.saving = true;
@@ -44,27 +44,27 @@ export class DiskSync {
     const lines: string[] = [];
     let written = 0;
     let failed = false;
-    for (const library of dirty) {
+    for (const file of dirty) {
       try {
-        const frames = await this.saveOne(library);
+        const frames = await this.saveOne(file);
         written += frames ?? 0;
         failed ||= frames === null;
-        lines.push(`${outcomeOf(frames)} ${library.path}`);
+        lines.push(`${outcomeOf(frames)} ${file.path}`);
       } catch (err) {
         failed = true;
-        lines.push(`Not saved: ${library.path}: ${messageOf(err)}`);
+        lines.push(`Not saved: ${file.path}: ${messageOf(err)}`);
       }
     }
     if (written > 0) lines.push("The files lie in the folder. Keep them with the pack tool's own save.");
     return { text: lines.join('\n'), warn: failed };
   }
 
-  /** Take up what something else wrote into `shown` or a changed library. Null when nothing did. */
-  takeUp(shown: readonly LibraryDocument[]): Promise<DiskNews | null> {
+  /** Take up what something else wrote into `shown` or a changed clip. Null when nothing did. */
+  takeUp(shown: readonly ClipFile[]): Promise<DiskNews | null> {
     return this.inTurn(async () => {
       try {
-        const libraries = [...shown, ...this.shelf.dirty];
-        const { taken, clashing } = await this.shelf.refresh(libraries, this.settle);
+        const files = [...shown, ...this.shelf.dirty];
+        const { taken, clashing } = await this.shelf.refresh(files, this.settle);
         const lines = [
           ...taken.map(({ path }) => `Read again, the file changed: ${path}`),
           ...clashing.map(
@@ -85,12 +85,12 @@ export class DiskSync {
   }
 
   /** The number of frames written: 0 when the file's were taken instead, null when nothing changed. */
-  private async saveOne(library: LibraryDocument): Promise<number | null> {
+  private async saveOne(file: ClipFile): Promise<number | null> {
     for (;;) {
-      const outcome = await saveLibrary(this.folder, library);
+      const outcome = await saveClip(this.folder, file);
       if (outcome.kind === 'saved') return outcome.frames;
-      if (!(await askAboutClash(library.path, outcome.bobs))) return null;
-      library.rebase(outcome.disk, true);
+      if (!(await askAboutClash(file.path, outcome.frames))) return null;
+      file.rebase(outcome.disk, true);
     }
   }
 }

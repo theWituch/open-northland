@@ -1,6 +1,8 @@
-import type { ContentIr, JobGraphicsRow } from '@open-northland/content/ir/rows';
+import type { ContentIr } from '@open-northland/content/ir/rows';
 import { humanPaletteBook } from '@open-northland/content/sprite-sheet/human-palettes';
 import type { HumanPalettes } from '@open-northland/data';
+import { type DrawnFigures, drawnFigures, withFrameNumbers } from '@open-northland/formats/drawn-clips';
+import { type Figure, figureSequences } from '@open-northland/formats/figures';
 import {
   GRAPHICS_TABLES,
   type GraphicsBindingSet,
@@ -10,10 +12,6 @@ import {
 } from '@open-northland/formats/graphics-bindings';
 import { buildHumanPalettes } from '@open-northland/formats/human-palettes';
 import {
-  cifBytesToSections,
-  extractBobSequences,
-  extractGfxAnimAtomics,
-  extractGfxWalkAtomics,
   extractJobBaseGraphics,
   extractJobs,
   extractTribes,
@@ -22,12 +20,11 @@ import {
   type RuleSection,
   type SourceRef,
 } from '@open-northland/formats/ini';
-import { jobGraphicsRows, mergeJobGraphics } from '@open-northland/formats/job-graphics';
+import { firstPerJob, jobGraphicsRows } from '@open-northland/formats/job-graphics';
 import { decodePcx } from '@open-northland/formats/pcx';
 import { extractRandomPalettes } from '@open-northland/formats/random-palette';
 import type { HumanPaletteBook } from '@open-northland/render';
 
-const ANIMATIONS_INI = 'rules/map-animations/animations.ini';
 const TRIBES_INI = 'rules/tribes/tribetypes.ini';
 const JOBS_INI = 'Data/logic/jobtypes.ini';
 const VEHICLES_INI = 'Data/logic/vehicletypes.ini';
@@ -36,12 +33,11 @@ const RANDOM_PALETTES_INI = 'Data/engine2d/inis/humans/randompalette.ini';
 /** Every `.ini` file {@link loadPackRules} reads. */
 export const PACK_INI_FILES: readonly string[] = [
   ...Object.values(GRAPHICS_TABLES).map(({ path }) => path),
-  ANIMATIONS_INI,
   TRIBES_INI,
   JOBS_INI,
   VEHICLES_INI,
   RANDOM_PALETTES_INI,
-].filter((path) => path.endsWith('.ini'));
+];
 
 /** 256 RGB triples. */
 const PALETTE_BYTES = 768;
@@ -56,16 +52,13 @@ export interface HumanColours {
   readonly armorTiers: number;
 }
 
-/** What a pack's rule files say of its sprite libraries, as they lie in the folder. */
+/** What a pack's rule files say of its figures, as they lie in the folder. */
 export interface PackRules {
   readonly tables: GraphicsTables;
   readonly bindings: GraphicsBindingSet;
-  readonly animations: readonly RuleSection[];
   readonly vehicles: readonly RuleSection[];
   /** The rows the game's own looks and clips are joined from. */
   readonly ir: ContentIr;
-  /** Base-table looks a readable rule replaces: they draw no settler, yet name libraries nothing else does. */
-  readonly replacedLooks: readonly JobGraphicsRow[];
   /** Every named palette's file, by name. */
   readonly paletteFiles: ReadonlyMap<string, string>;
   readonly humans: HumanColours | undefined;
@@ -75,8 +68,11 @@ export interface PackRules {
 
 const RULES: SourceRef = { file: 'pack', layer: 'mod' };
 
-/** Read every rule file the catalogue needs. A missing or broken one is a problem, not a failure. */
-export async function loadPackRules(read: ReadPackFile): Promise<PackRules> {
+/**
+ * Read every rule file the catalogue needs, whose clip names are those of `figures`. A missing file or a
+ * broken record is a problem, not a failure.
+ */
+export async function loadPackRules(read: ReadPackFile, figures: readonly Figure[]): Promise<PackRules> {
   const problems: string[] = [];
   const attempt = <T>(what: string, make: () => T, otherwise: T): T => {
     try {
@@ -86,25 +82,27 @@ export async function loadPackRules(read: ReadPackFile): Promise<PackRules> {
       return otherwise;
     }
   };
-  const sectionsOf = async (path: string, encrypted = false): Promise<readonly RuleSection[]> => {
+  const drawn = drawnFigures(figures);
+  const sectionsOf = async (path: string, names?: DrawnFigures): Promise<readonly RuleSection[]> => {
     const bytes = await read(path);
     if (bytes === null) {
       problems.push(`${path} is missing`);
       return [];
     }
-    return attempt(path, () => (encrypted ? cifBytesToSections(bytes) : iniBytesToSections(bytes)), []);
+    const sections = attempt(path, () => iniBytesToSections(bytes), []);
+    if (names === undefined) return sections;
+    return sections.flatMap((section) => attempt(path, () => withFrameNumbers([section], names), []));
   };
 
   const tables: Partial<Record<GraphicsTableId, readonly RuleSection[]>> = {};
   const ids = Object.keys(GRAPHICS_TABLES) as GraphicsTableId[];
   const readTables = Promise.all(
     ids.map(async (id) => {
-      const { path, encrypted } = GRAPHICS_TABLES[id];
-      tables[id] = await sectionsOf(path, encrypted);
+      const { path, drawnClips } = GRAPHICS_TABLES[id];
+      tables[id] = await sectionsOf(path, drawnClips ? drawn : undefined);
     }),
   );
-  const [animations, tribes, jobs, vehicles, randomPalettes] = await Promise.all([
-    sectionsOf(ANIMATIONS_INI),
+  const [tribes, jobs, vehicles, randomPalettes] = await Promise.all([
     sectionsOf(TRIBES_INI),
     sectionsOf(JOBS_INI),
     sectionsOf(VEHICLES_INI),
@@ -112,17 +110,13 @@ export async function loadPackRules(read: ReadPackFile): Promise<PackRules> {
     readTables,
   ]);
 
-  const looksOf = (id: GraphicsTableId) => jobGraphicsRows(extractJobBaseGraphics(tables[id] ?? []), RULES);
-  const baseLooks = looksOf('baseHumans');
-  const jobGraphics = mergeJobGraphics([looksOf('humans'), baseLooks]);
+  const jobGraphics = firstPerJob(jobGraphicsRows(extractJobBaseGraphics(tables.humans ?? []), RULES));
   const bindings = graphicsBindings(tables);
   const paletteFiles = paletteAliasMap(bindings.palettes);
   // The rows `ir.json` holds; their schemas type a key the JSON leaves out as undefined.
   const rows = {
     jobGraphics,
-    bobSequences: attempt(ANIMATIONS_INI, () => extractBobSequences(animations, RULES), []),
-    gfxAtomics: attempt(ANIMATIONS_INI, () => extractGfxAnimAtomics(animations, RULES), []),
-    gfxWalkAtomics: attempt(ANIMATIONS_INI, () => extractGfxWalkAtomics(animations, RULES), []),
+    bobSequences: figures.map(figureSequences),
     jobs: attempt(JOBS_INI, () => extractJobs(jobs, RULES), []),
     tribes: attempt(TRIBES_INI, () => extractTribes(tribes, RULES), []),
   } as ContentIr;
@@ -145,10 +139,8 @@ export async function loadPackRules(read: ReadPackFile): Promise<PackRules> {
   return {
     tables,
     bindings,
-    animations,
     vehicles,
     ir,
-    replacedLooks: baseLooks.filter((look) => !jobGraphics.includes(look)) as JobGraphicsRow[],
     paletteFiles,
     humans:
       book === undefined || humanPalettes === undefined

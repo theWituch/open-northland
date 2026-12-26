@@ -6,7 +6,7 @@ import {
   type PaintStyle,
   paintPicture,
 } from '../../../../src/entries/sprite/view/raster.js';
-import { picture } from '../support/library.js';
+import { picture } from '../support/clip.js';
 
 const palette = new Uint8Array(768);
 palette.set([200, 100, 0], 1 * 3);
