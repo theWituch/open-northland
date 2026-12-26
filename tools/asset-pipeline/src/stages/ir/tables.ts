@@ -35,9 +35,9 @@ import {
   type RuleSection,
   type SourceRef,
 } from '@open-northland/formats/ini';
-import { BASE_BUILDING_GRAPHICS_FILE, BUILDING_GRAPHICS_FILE } from '../../data-layout.js';
+import { BUILDING_GRAPHICS_FILE, MAP_HOUSE_GRAPHICS_FILE } from '../../data-layout.js';
 import type { SourceRoots } from '../../roots.js';
-import { loadBaseOnlyHouseRecords } from '../base-houses.js';
+import { readDrawnTable } from '../drawn-clips.js';
 import type { BuildingGraphicsOverlays } from './building-overlays.js';
 import { withShipHitpoints } from './ship-hitpoints.js';
 import type { IniSource } from './sources.js';
@@ -84,7 +84,7 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
   const buildingSoldierFlagPoints: ReturnType<typeof extractBuildingSoldierFlagPoints> = [];
   const buildingHolyFirePoints: ReturnType<typeof extractBuildingHolyFirePoints> = [];
   const buildingChimneyPoints: ReturnType<typeof extractBuildingChimneyPoints> = [];
-  /** Rule records first, then the base-only ones. */
+  /** Rule records first, then those only maps place. */
   const houseRecords: HouseRecordLevels[] = [];
   const buildingGraphicsOverlays = {
     constructionCosts: new Map<number, GoodQuantity[]>(),
@@ -102,11 +102,10 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     buildingChimneyPoints.push(...extractBuildingChimneyPoints(sections, src));
   };
 
-  let ruleHouses: RuleSection[] = [];
   for (const { path, file, layer } of sources) {
-    const sections = iniBytesToSections(await readFile(path));
+    const drawn = file === BUILDING_GRAPHICS_FILE ? await readDrawnTable(roots, file) : undefined;
+    const sections = drawn ?? iniBytesToSections(await readFile(path));
     const src: SourceRef = { file, layer };
-    if (file === BUILDING_GRAPHICS_FILE) ruleHouses = sections;
     goods.push(...extractGoods(sections, src));
     jobs.push(...extractJobs(sections, src));
     jobExperience.push(...extractJobExperience(sections, src));
@@ -130,10 +129,10 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     houseRecords.push(...extractHouseRecordLevels(sections));
   }
 
-  // Houses only the base table defines join after every rule source, stamped `base`. Each keeps the base
+  // The houses only maps place join after every rule source, stamped `base`. Each keeps the original's
   // `LogicType`, which a rule record may define as another house: there its rows serve only the by-name join.
-  const baseHouses = await loadBaseOnlyHouseRecords(roots, ruleHouses);
-  pushHouseVisuals(baseHouses, { file: BASE_BUILDING_GRAPHICS_FILE, layer: 'base' });
+  const baseHouses = (await readDrawnTable(roots, MAP_HOUSE_GRAPHICS_FILE)) ?? [];
+  pushHouseVisuals(baseHouses, { file: MAP_HOUSE_GRAPHICS_FILE, layer: 'base' });
   fillOverlay(buildingGraphicsOverlays.constructionCosts, extractConstructionCosts(baseHouses));
   fillOverlay(buildingGraphicsOverlays.upgradeTargets, extractUpgradeTargets(baseHouses));
   houseRecords.push(...extractHouseRecordLevels(baseHouses));

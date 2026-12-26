@@ -47,7 +47,7 @@ export {
   upgradeChains,
   widenFootprint,
 } from './ini/buildings-gfx/index.js';
-export type { RuleSection } from './ini/grammar.js';
+export type { RuleProp, RuleSection } from './ini/grammar.js';
 export {
   cifBytesToSections,
   cifLinesToSections,

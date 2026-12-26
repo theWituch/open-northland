@@ -1,4 +1,4 @@
-import type { FootprintCell } from '@open-northland/data';
+import { type FootprintCell, VIKING_HOME_ADDED_PALETTES } from '@open-northland/data';
 import type { ErasedRegion, FiringPost } from '@open-northland/render';
 import { VIKING } from './buildings.js';
 import { BUILDING_HOME_03, BUILDING_HOME_04 } from './ids/buildings.js';
@@ -95,6 +95,6 @@ export interface AddedHousePalettes {
 }
 
 export const ADDED_HOUSE_PALETTES: readonly AddedHousePalettes[] = [
-  { tribeId: VIKING, typeId: BUILDING_HOME_03, palettes: ['house02'] },
-  { tribeId: VIKING, typeId: BUILDING_HOME_04, palettes: ['house02'] },
+  { tribeId: VIKING, typeId: BUILDING_HOME_03, palettes: VIKING_HOME_ADDED_PALETTES },
+  { tribeId: VIKING, typeId: BUILDING_HOME_04, palettes: VIKING_HOME_ADDED_PALETTES },
 ];

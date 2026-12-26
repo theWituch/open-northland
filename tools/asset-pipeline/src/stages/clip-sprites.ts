@@ -7,6 +7,8 @@ import { collectSourceFiles, type SourceRoots } from '../roots.js';
 /** How many folders below `sprites/` name a figure, by the first of them. The folders after them name a clip. */
 const FIGURE_DEPTH: Readonly<Record<string, number>> = {
   animals: 2,
+  buildings: 3,
+  objects: 2,
   people: 3,
   vehicles: 2,
 };
@@ -28,11 +30,16 @@ export interface Figure {
 
 const SPRITE_FILE = /^(.+)\/([a-z0-9_]+)\.bmd$/;
 
-/** Every figure the pack keeps as one file per clip and layer. Throws on a file outside a clip's folder and on
+/** Every figure of the pack, or those below the folders `kinds` names, kept as one file per clip and layer. Throws on a file outside a clip's folder and on
  *  layers of one clip that differ in length. */
-export async function readFigures(roots: SourceRoots): Promise<Figure[]> {
+export async function readFigures(
+  roots: SourceRoots,
+  kinds: readonly string[] = Object.keys(FIGURE_DEPTH),
+): Promise<Figure[]> {
   const root = `${CLIP_SPRITES_DIR}/`;
-  const files = await collectSourceFiles(roots, (rel) => rel.startsWith(root));
+  const wanted = (rel: string) =>
+    rel.startsWith(root) && kinds.includes(rel.slice(root.length, rel.indexOf('/', root.length)));
+  const files = await collectSourceFiles(roots, wanted);
   const figures = new Map<string, Map<string, Map<string, Bmd>>>();
   for (const { rel, path } of files) {
     const [, folder = '', layer = ''] = SPRITE_FILE.exec(rel.slice(root.length)) ?? [];

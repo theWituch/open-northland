@@ -5,7 +5,7 @@ import type { BuildingBobRow, ContentIr } from '../../src/ir/rows.js';
 
 const VIKING = 1;
 const FRANK = 2;
-const DEFAULT_BMD = 'data/x/ls_houses_viking.bmd';
+const DEFAULT_BMD = 'sprites/buildings/viking/home/body.bmd';
 const VIKING2_BMD = 'data/x/ls_houses_viking2.bmd';
 const FRANK_BMD = 'data/x/ls_houses_frank.bmd';
 

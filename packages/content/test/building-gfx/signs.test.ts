@@ -1,10 +1,11 @@
+import { SIGNS_BMD } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { resolveBuildingSignRefs } from '../../src/building-gfx/signs.js';
 import { PLAYER_COLOR_COUNT } from '../../src/catalog/roster.js';
 import type { ContentIr, LandscapeGfxRow } from '../../src/ir/rows.js';
 
 /**
- * resolveBuildingSignRefs - the pure IR→sign-refs join: each player slot resolves its six `ls_temp`
+ * resolveBuildingSignRefs - the pure IR→sign-refs join: each player slot resolves its six
  * sign records (worker disc, carrier pennant, three residence banners, construction stand) into one
  * served-stem + wave-loop-per-kind ref, or `undefined` when any record is missing (the renderer then falls
  * back to slot 0's sheet or the placeholder squares). The garrison flag's five-record star ladder rides
@@ -17,7 +18,7 @@ function rec(index: number, editName: string, palette: string, bobs: readonly nu
     index,
     editName,
     logicType: 1,
-    bmd: 'data/engine2d/bin/bobs/ls_temp.bmd',
+    bmd: SIGNS_BMD,
     paletteName: palette,
     frames: [{ state: 1, bobIds: bobs }],
   };
@@ -55,7 +56,7 @@ describe('resolveBuildingSignRefs', () => {
 
     expect(refs).toHaveLength(PLAYER_COLOR_COUNT);
     expect(refs[0]).toEqual({
-      stem: 'ls_temp.human_player01',
+      stem: 'objects/signs/body.human_player01',
       bobsByKind: {
         worker: [33],
         carrier: [34],
@@ -65,14 +66,14 @@ describe('resolveBuildingSignRefs', () => {
         construction: [35],
       },
     });
-    expect(refs[1]?.stem).toBe('ls_temp.human_player02');
+    expect(refs[1]?.stem).toBe('objects/signs/body.human_player02');
   });
 
   it("gives a colour without records slot 0's frames from the atlas named after its slot", () => {
     const refs = resolveBuildingSignRefs(irOf([...playerRecords(1, 0), ...soldierRecords(1, 10)]));
     const last = PLAYER_COLOR_COUNT - 1;
 
-    expect(refs[last]).toEqual({ ...refs[0], stem: `ls_temp.human_player${last + 1}` });
+    expect(refs[last]).toEqual({ ...refs[0], stem: `objects/signs/body.human_player${last + 1}` });
   });
 
   it('drops the flag but keeps the slot when the star ladder is incomplete or off-sheet', () => {

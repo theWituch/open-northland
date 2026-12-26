@@ -11,15 +11,15 @@ import { loadIr, loadLayer, MissingAtlasError } from '../ir/load.js';
 import type { ContentIr, LandscapeGfxRow } from '../ir/rows.js';
 
 /**
- * The building-sign art join: resolve the original's player-coloured `ls_temp` sign records and the
+ * The building-sign art join: resolve the original's player-coloured sign records and the
  * garrison flag's star ladder into the per-player {@link BuildingSignGfx} the render badge and
  * construction-sign layers draw.
  *
- * Source basis: the record names are the ones the original references and `landscapes.cif` binds per
+ * Source basis: the record names are the ones the original references and the landscape objects bind per
  * player (`playerNN ...`); the banner→family-state and carrier→pennant assignments are observed
  * original behavior pending an in-game recheck (signs 01-04 all bind the same disc bob, so the disc
  * for workers is the only readable choice). Each residence banner flies its authored 8-frame wave loop
- * like the garrison flag. Named approximation: the records' `ls_temp_s` shadow twin is not loaded.
+ * like the garrison flag. Named approximation: the records' shadow twin is not loaded.
  */
 
 /** The `[GfxLandscape]` record name suffix each sign kind resolves (prefixed `playerNN `). */
@@ -44,7 +44,7 @@ const GARRISON_RECORDS: readonly string[] = [
 /** The player slot whose records lend their frames to a colour the original has no records for. */
 const TEMPLATE_SLOT = 0;
 
-/** One player slot's resolved sign refs: the served `ls_temp.human_playerNN` stem, a wave loop of bobs
+/** One player slot's resolved sign refs: the served `objects/signs/body.human_playerNN` stem, a wave loop of bobs
  *  per kind, and the garrison flag's per-star wave loops when that slot's `soldier` records resolved. */
 export interface BuildingSignPlayerRef {
   readonly stem: string;

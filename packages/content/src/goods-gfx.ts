@@ -41,12 +41,15 @@ export function loadGoodsManifest(): Promise<GoodsManifest | null> {
 /** The good string id → icon binding map, as the manifest ships it (frame and palette data, no textures). */
 export type GoodIconMap = ReadonlyMap<string, GoodIcon>;
 
+/** The goods' clip an iconless good shows; {@link GENERIC_GOOD_ICON} names its frame. */
+export const GENERIC_GOOD_CLIP = 'wood_pile_01/state_1';
+
 /**
- * The neutral generic icon for a good with no `ls_goods` art: the state-1 heap bob recoloured through the
+ * The neutral generic icon for a good without art of its own: the state-1 heap bob recoloured through the
  * neutral `goods01` palette, which is always a valid LUT/atlas row. A named approximation shared by the
  * HUD icon and the in-world dropped pile, so an iconless good reads the same in both places.
  */
-export const GENERIC_GOOD_ICON: GoodIcon = { frame: 0, palette: 'goods01', fillFrames: [0] };
+export const GENERIC_GOOD_ICON: GoodIcon = { frame: 210, palette: 'goods01', fillFrames: [210] };
 
 let goodsIconManifestOnce: Promise<GoodIconMap | null> | null = null;
 

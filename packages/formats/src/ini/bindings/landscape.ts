@@ -20,8 +20,7 @@ export function readGfxFrames(sec: RuleSection): { state: number; bobIds: number
 }
 
 /**
- * Extracts the `[GfxLandscape]` records from `.../landscapes/landscapes.cif`, which ships `.cif`-only
- * and is decoded through `decodeCifStringArray` → `cifLinesToSections`. The editor serializes these with
+ * Extracts the `[GfxLandscape]` records of the landscape objects. The editor serializes these with
  * CamelCase keys (`GfxBobLibs`/`GfxPalette`/`EditName`), so the lookups match that casing. Repeated
  * `(bmd, palette)` pairs are not deduped here; deduping is the caller's concern.
  */

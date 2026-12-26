@@ -1,7 +1,6 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { buildStringCif } from '../../../../../packages/formats/test/fixtures/cif.js';
 import { collectReport } from '../../../src/report.js';
 import { jobBaseGraphicsToBindings, resolveGraphicsBindings } from '../../../src/stages/bmd/index.js';
 import { makeTempDir } from '../../support/game-tree.js';
@@ -9,6 +8,8 @@ import { makeTempDir } from '../../support/game-tree.js';
 /** Engine-owned bindings appended on every resolve; no ordinary graphics record names these pairs. */
 const FISH_BINDING = ['data/engine2d/bin/bobs/ls_fishes.bmd', 'fishes'];
 const GUIDEPOST_BINDING = ['data/engine2d/bin/bobs/ls_guidepost.bmd', 'bridge01'];
+/** The homes in the palette the game adds, which no record names. */
+const HOME_BINDING = ['sprites/buildings/viking/home/body.bmd', 'house02'];
 
 describe('resolveGraphicsBindings', () => {
   let game: string;
@@ -48,6 +49,7 @@ describe('resolveGraphicsBindings', () => {
       ['data/bobs/head01.bmd', 'human_head'],
       FISH_BINDING,
       GUIDEPOST_BINDING,
+      HOME_BINDING,
     ]);
     // The body slot keeps its shadow + cross-refs; the random tint is not emitted as a binding.
     expect(bindings[1]?.shadowBmd).toBe('data/bobs/body00_s.bmd');
@@ -97,6 +99,7 @@ describe('resolveGraphicsBindings', () => {
       },
       expect.objectContaining({ bmd: FISH_BINDING[0], paletteName: FISH_BINDING[1] }),
       expect.objectContaining({ bmd: GUIDEPOST_BINDING[0], paletteName: GUIDEPOST_BINDING[1] }),
+      expect.objectContaining({ bmd: HOME_BINDING[0], paletteName: HOME_BINDING[1] }),
     ]);
   });
 
@@ -118,13 +121,13 @@ describe('resolveGraphicsBindings', () => {
       ['data/bobs/ls_houses_viking.bmd', 'house02'],
       FISH_BINDING,
       GUIDEPOST_BINDING,
+      HOME_BINDING,
     ]);
     expect([...buildTimeBmds]).toEqual(['data/bobs/ls_houses_viking.bmd']);
   });
 
   it('keeps the landscape-only bobs of a house .bmd on coverage, and a bob a house also draws on the threshold', async () => {
-    const inis = join('Data', 'engine2d', 'inis');
-    await mkdir(join(game, inis, 'landscapes'), { recursive: true });
+    await mkdir(join(game, 'rules/objects'), { recursive: true });
     await mkdir(join(game, 'rules/buildings'), { recursive: true });
     await writeFile(
       join(game, 'rules/buildings', 'houses.ini'),
@@ -133,14 +136,9 @@ describe('resolveGraphicsBindings', () => {
         'Gfxdoorbobid 0 1 8\n',
     );
     await writeFile(
-      join(game, inis, 'landscapes', 'landscapes.cif'),
-      buildStringCif([
-        { level: 1, text: 'GfxLandscape' },
-        { level: 2, text: 'EditName "beacon"' },
-        { level: 2, text: 'GfxBobLibs "Data\\Bobs\\Wonders.bmd"' },
-        { level: 2, text: 'GfxPalette "glow01"' },
-        { level: 2, text: 'GfxFrames 1 3 6 7 8 9' },
-      ]),
+      join(game, 'rules/objects', 'landscapes.ini'),
+      '[GfxLandscape]\nEditName "beacon"\nGfxBobLibs "Data\\Bobs\\Wonders.bmd"\nGfxPalette "glow01"\n' +
+        'GfxFrames 1 3 6 7 8 9\n',
     );
 
     const { coverageBobs } = await resolveGraphicsBindings({ data: game });
@@ -149,12 +147,10 @@ describe('resolveGraphicsBindings', () => {
     expect([...(coverageBobs.get('data/bobs/wonders.bmd') ?? [])]).toEqual([7, 9]);
   });
 
-  it('merges every binding skin in source-table order, guidepost last', async () => {
+  it('merges every binding skin in source-table order, then the pairs no record names', async () => {
     const inis = join('Data', 'engine2d', 'inis');
-    for (const dir of ['animals', 'landscapes']) {
-      await mkdir(join(game, inis, dir), { recursive: true });
-    }
-    for (const dir of ['types/humanstype', 'types/vehiclestype', 'buildings']) {
+    await mkdir(join(game, inis, 'animals'), { recursive: true });
+    for (const dir of ['types/humanstype', 'types/vehiclestype', 'buildings', 'objects']) {
       await mkdir(join(game, 'rules', dir), { recursive: true });
     }
     await writeFile(
@@ -162,19 +158,10 @@ describe('resolveGraphicsBindings', () => {
       '[jobgraphics]\ngfxbobmanagerbody "Data\\Bobs\\Animal.bmd"\ngfxpalettebody "Animal01"\n',
     );
     await writeFile(
-      join(game, inis, 'landscapes', 'landscapes.cif'),
-      buildStringCif([
-        { level: 1, text: 'GfxLandscape' },
-        { level: 2, text: 'EditName "yew 01"' },
-        { level: 2, text: 'GfxBobLibs "Data\\Bobs\\Trees.bmd"' },
-        { level: 2, text: 'GfxPalette "Tree01"' },
-        { level: 2, text: 'GfxFrames 1 7 8' },
+      join(game, 'rules/objects', 'landscapes.ini'),
+      '[GfxLandscape]\nEditName "yew 01"\nGfxBobLibs "Data\\Bobs\\Trees.bmd"\nGfxPalette "Tree01"\nGfxFrames 1 7 8\n' +
         // A second species sharing the same bob+palette - dropped by the landscape leg's own dedupe.
-        { level: 1, text: 'GfxLandscape' },
-        { level: 2, text: 'EditName "fir 01"' },
-        { level: 2, text: 'GfxBobLibs "Data\\Bobs\\Trees.bmd"' },
-        { level: 2, text: 'GfxPalette "Tree01"' },
-      ]),
+        '[GfxLandscape]\nEditName "fir 01"\nGfxBobLibs "Data\\Bobs\\Trees.bmd"\nGfxPalette "Tree01"\n',
     );
     await writeFile(
       join(game, 'rules/types', 'humanstype', 'jobgraphics.ini'),
@@ -199,6 +186,7 @@ describe('resolveGraphicsBindings', () => {
       ['data/bobs/houses.bmd', 'house01'],
       FISH_BINDING,
       GUIDEPOST_BINDING,
+      HOME_BINDING,
     ]);
     // Only the [GfxHouse] leg claims a build-time bake; coverage bobs exist only inside a house library.
     expect([...buildTimeBmds]).toEqual(['data/bobs/houses.bmd']);
@@ -210,7 +198,11 @@ describe('resolveGraphicsBindings', () => {
     const { bindings, palettes } = result;
 
     // Unconditional engine bindings remain (convertBmdTree skips them when unresolvable).
-    expect(bindings.map((b) => [b.bmd, b.paletteName])).toEqual([FISH_BINDING, GUIDEPOST_BINDING]);
+    expect(bindings.map((b) => [b.bmd, b.paletteName])).toEqual([
+      FISH_BINDING,
+      GUIDEPOST_BINDING,
+      HOME_BINDING,
+    ]);
     expect(palettes).toEqual([]);
     expect(report.missing).toContainEqual({
       stage: 'graphics bindings',

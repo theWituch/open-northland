@@ -22,6 +22,18 @@ export function figureLayerRef(figure: string, layer: string): string {
   return `${CLIP_SPRITES_DIR}/${figure}/${layer}.bmd`;
 }
 
+/** The good piles, one grey bob set recoloured per good. */
+export const GOODS_BMD = figureLayerRef('objects/goods', 'body');
+
+/** The signs, flags and markers a player's colour paints. */
+export const SIGNS_BMD = figureLayerRef('objects/signs', 'body');
+
+/** The viking homes, which the game also draws in {@link VIKING_HOME_ADDED_PALETTES}. */
+export const VIKING_HOME_FIGURE = 'buildings/viking/home';
+
+/** The palettes the game adds to the homes' own, which no rule pairs with them. */
+export const VIKING_HOME_ADDED_PALETTES: readonly string[] = ['house02'];
+
 /** Whether a `.bmd` reference names a layer of a figure rather than a library file. */
 export function isFigureLayer(bmd: string | undefined): bmd is string {
   return bmd?.startsWith(`${CLIP_SPRITES_DIR}/`) ?? false;

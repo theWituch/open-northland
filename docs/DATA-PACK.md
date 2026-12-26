@@ -30,7 +30,10 @@ The base tree has these source namespaces:
   [Maps in the map format](#maps-in-the-map-format).
 - `maps/replacements/`: optional; fixed copies of shipped maps, one map editor export per map it
   replaces. See [Fixed copies of shipped maps](#fixed-copies-of-shipped-maps).
-- `sprites/`: the people, animals and vehicles the pack keeps as one file per clip. See
+- `rules/buildings/houses.ini`: the houses; `rules/buildings/map-houses.ini`: the houses of the original
+  game that only maps place. No name stands in both.
+- `rules/objects/landscapes.ini`: the landscape objects maps place.
+- `sprites/`: the people, animals, vehicles, buildings and landscape objects, one file per clip. See
   [Sprites, one file per clip](#sprites-one-file-per-clip).
 - `Data/` and `DataX/`: binary resources and base tables; their internal paths are also stored in
   resource references, so these namespaces retain their source spelling.
@@ -298,16 +301,22 @@ base/sprites/people/frank/soldier_spear/spear/attack/body.bmd
 base/sprites/people/shared/woman/walk_food/body.bmd
 base/sprites/animals/bear/walk/body.bmd
 base/sprites/vehicles/cart/walk/body.bmd
+base/sprites/buildings/viking/home/level_2/finished/body.bmd
+base/sprites/buildings/frank/mill/sails/moving/body.bmd
+base/sprites/objects/trees/yew_01/state_3/body.bmd
 ```
 
-- `people/<nation>/<figure>`, `animals/<species>` and `vehicles/<vehicle>` are figures; the folders below
-  one name a clip. A file anywhere else under `sprites/` fails the build.
+- `people/<nation>/<figure>`, `animals/<species>`, `vehicles/<vehicle>`, `buildings/<nation>/<building>`
+  and `objects/<group>` are figures; the folders below one name a clip. A file anywhere else under `sprites/` fails the build.
 - A clip's layers hold the same frames in the same order, so frame 12 of `head_bald.bmd` lies on frame 12 of
   `body.bmd`. Layers of different length fail the build. A layer may be absent from a clip, which
   then draws nothing there. An empty frame draws nothing either.
 - `<nation>` is `shared` for a figure several nations wear and `monsters` for the creatures.
 - A shadow in a clip without a body never draws. A head there draws only where a rule names its clip as a
   `headclip`.
+- The clips of a building are `level_<n>/finished`, the stages of its construction `level_<n>/stage_<k>`,
+  the shadow that grows meanwhile `level_<n>/build_shadow`, the open door `level_<n>/door` and what moves on
+  it. The second byte of a double-byte frame is the time of building for a building and coverage for an object.
 - Names are lower-case `a-z`, `0-9` and `_`.
 
 The rule files name a figure and its clips, never a file or a frame number:
@@ -320,7 +329,19 @@ The rule files name a figure and its clips, never a file or a frame number:
 | `animations.ini` `[gfxanimatomic]`, `[gfxwalkatomic]` | `clip "man/farmer/reap"` | `gfxbobseqbody` |
 | | `headclip "man/common/walk"`, for a head read from another clip than the body's | `gfxbobseqhead` |
 
-A clip's name leads with the kind of its figure, the figure's name up to the first `_`: `soldier_spear` and
+| `[GfxHouse]`, `[GfxLandscape]` | `figure "buildings/viking/home"`; `noshadow` where the record casts none though the figure has shadows | `GfxBobLibs` |
+| `[GfxHouse]` | `GfxBobId 0 "level_1/finished"` | the frame number |
+| | `GfxBobConstructionLayer 0 0 "level_1/stage_1" "level_1/build_shadow" 20 100` | both frame numbers |
+| | `Gfxdoorbobid 0 1 "level_1/door"` | the frame number |
+| | `GfxOverlay 0 4 1 0 0 1 "sails/moving"` | the frame numbers |
+| `[GfxLandscape]` | `GfxFrames 3 "yew_01/state_3" 0 0 1 1` | the frame numbers |
+| `[GfxChimneys]`, one section per figure | `figure "buildings/viking/home"`, `GfxChimneyPoint "level_2/finished" -5 -119 0` | `GfxBobLib` and the frame number |
+
+The clips of houses, landscape objects and chimneys stand without the figure's kind before them. The numbers after a clip
+of `GfxOverlay` and `GfxFrames` pick its frames, counted from 0; without them all play in order. An empty
+name `""` draws nothing. A record may still name a library file by `GfxBobLibs` and frame numbers. An unknown figure, clip or frame fails the build.
+
+A clip's name in the records of people, animals and vehicles leads with the kind of its figure, the figure's name up to the first `_`: `soldier_spear` and
 `soldier_longbow` both play `soldier/…`, so one record serves every soldier. A record that names another kind's clip
 draws nothing. Frame lists count from the clip's first frame. A figure needs no `[bobseq]` table: its folders are the table. The build joins the
 clips of each layer into one bob set, in name order, and serves its atlases under the figure's path

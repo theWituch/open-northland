@@ -77,10 +77,7 @@ function recordKey(tribeId: number, editName: string, typeId: number): string {
  *  bob id. */
 export function pageOf(row: { readonly bmd: string; readonly paletteName: string }): string | null {
   const base = bobSetName(row.bmd);
-  if (
-    `${base}.bmd` === DEFAULT_BUILDING_FAMILY.bmdBasename &&
-    row.paletteName === DEFAULT_BUILDING_FAMILY.paletteName
-  )
+  if (base === DEFAULT_BUILDING_FAMILY.bobSet && row.paletteName === DEFAULT_BUILDING_FAMILY.paletteName)
     return null;
   return `${base}.${row.paletteName}`;
 }

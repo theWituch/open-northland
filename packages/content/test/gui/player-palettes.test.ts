@@ -17,12 +17,12 @@ function signPalette(colour: readonly [number, number, number]): string {
   return Buffer.from(bytes).toString('base64');
 }
 
-/** Serves `bobs/atlases.json` with the sign stems `ls_temp.human_player01..` of `slots` colour slots,
+/** Serves `bobs/atlases.json` with the sign stems `objects/signs/body.human_player01..` of `slots` colour slots,
  *  slot `n` coloured `[n, 100, 200]`. */
 function serveSigns(slots: number): void {
   const stems = Object.fromEntries(
     Array.from({ length: slots }, (_, slot) => [
-      `ls_temp.human_player${String(slot + 1).padStart(2, '0')}`,
+      `objects/signs/body.human_player${String(slot + 1).padStart(2, '0')}`,
       {
         image: 'signs.png',
         palette: signPalette([slot, 100, 200]),

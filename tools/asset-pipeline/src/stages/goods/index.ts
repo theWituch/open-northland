@@ -1,11 +1,11 @@
+import { GOODS_BMD } from '@open-northland/data';
 import { packBobAtlas } from '@open-northland/formats/atlas/index';
-import { decodeBmd } from '@open-northland/formats/bmd/index';
 import { errorMessage } from '../../errors.js';
 import { reportMissing } from '../../report.js';
-import { DATA_BOBS_DIR, type SourceRoots } from '../../roots.js';
+import type { SourceRoots } from '../../roots.js';
 import { type BobAtlasCatalog, emitIndexedAndPreviewAtlas, writeJsonFile } from '../content-tree.js';
 import { identityPalette, writeLutPng } from '../palette-lut.js';
-import { readShippedSourceFile } from '../source-files.js';
+import type { SourceAssetIndex } from '../source-files.js';
 import { buildGoodIcons, GOODS_ATLAS_STEM, type GoodIcon, loadGoods } from './icons.js';
 import { loadGoodsPalette, loadPaletteAliases } from './palettes.js';
 
@@ -18,9 +18,6 @@ export { resolveGoodIcons } from './icons.js';
  * palette) pair rather than a pre-rendered bitmap. Taking the state-1 pile frame as the storehouse icon is
  * observed from the original 1024×768 storehouse, not an extracted lookup.
  */
-
-/** The shared good-pile bob sheet (155 bobs, up to 5 growth states per good). */
-const GOODS_BMD = `${DATA_BOBS_DIR}/ls_goods.bmd`;
 
 /** `loadLayer` stem of the emitted recolourable indexed goods atlas. */
 const GOODS_INDEXED_STEM = `${GOODS_ATLAS_STEM}.indexed`;
@@ -55,13 +52,14 @@ export interface GoodsStageSummary {
 }
 
 /**
- * Decode `ls_goods.bmd` into an indexed + preview atlas, stack the referenced recolor palettes into a LUT,
+ * Pack the good piles into an indexed + preview atlas, stack the referenced recolor palettes into a LUT,
  * build the good→icon bindings, and write them under `outDir`.
  */
 export async function convertGoodsStage(
   roots: SourceRoots,
   outDir: string,
   bobAtlases: BobAtlasCatalog,
+  assets: SourceAssetIndex,
 ): Promise<GoodsStageSummary> {
   let icons: Record<string, GoodIcon>;
   try {
@@ -101,7 +99,9 @@ export async function convertGoodsStage(
 
   let frames = 0;
   try {
-    const bmd = decodeBmd(await readShippedSourceFile(roots, GOODS_BMD));
+    const source = assets.get(GOODS_BMD);
+    if (source === undefined) throw new Error('not found in any source layer');
+    const bmd = await source.readBmd();
     const emitted = await emitIndexedAndPreviewAtlas(
       bobAtlases,
       GOODS_ATLAS_STEM,

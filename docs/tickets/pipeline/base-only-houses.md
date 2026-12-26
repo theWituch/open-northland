@@ -3,9 +3,8 @@
 **Area:** pipeline · **Priority:** P3
 **Needs user:** observe the base-only town in the running CulturesNation original.
 
-The pipeline layers the base `Data/engine2d/inis/houses/houses.cif` under the mod's
-`rules/buildings/houses.ini` by `EditName` (`tools/asset-pipeline/src/stages/base-houses.ts`). The 15
-names only the shipped base table declares (`frank patricianhouse 01/02/03`, `byzantine home01/02/03`,
+The data pack keeps the houses of the original game that the mod's table lacks in
+`rules/buildings/map-houses.ini`, beside `rules/buildings/houses.ini`. The 15 names (`frank patricianhouse 01/02/03`, `byzantine home01/02/03`,
 `saracen mosque`, `saracen palace`, `saracen residence 01/03`, `saracen tent 02/03/04`,
 `Egypt MainHouse`, `Egypt Residence 04`) now place on the original campaign maps, which need them, and
 on mod maps: 69 of 70 previously skipped `sethouse` rows on 10 maps, most in `tutorial_007`,
@@ -25,13 +24,13 @@ palace, mosque, tents and residences.
 
 ## Scope
 
-- If they appear: record the observation as the source basis in `base-houses.ts` and delete this ticket.
+- If they appear: record the observation as the source basis in `data-layout.ts` and delete this ticket.
 - If they do not: decide with the owner whether mod maps should keep them; the original campaigns need
   the base layer either way.
 
 ## Verify
 
-- `npm run test:pipeline` keeps the fallback and precedence tests in
-  `tools/asset-pipeline/test/stages/ir/base-houses.test.ts` green.
+- `npm run test:pipeline` keeps the tests in
+  `tools/asset-pipeline/test/stages/ir/map-houses.test.ts` green.
 - After the decision, `npm run build:content` and a boot of `tutorial_007` show either the base-only
   houses placed or an explicit skip, matching the recorded observation.

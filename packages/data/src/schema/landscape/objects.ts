@@ -75,7 +75,7 @@ export const LandscapeGfxFrames = z.strictObject({
 export type LandscapeGfxFrames = z.infer<typeof LandscapeGfxFrames>;
 
 /**
- * One `[GfxLandscape]` record from `Data/engine2d/inis/landscapes/landscapes.cif` - a placeable
+ * One `[GfxLandscape]` record from `rules/objects/landscapes.ini` - a placeable
  * landscape object (tree, stone, bush, sign, wave fx), joining the visual half (`GfxBobLibs`,
  * `GfxPalette`, per-state `GfxFrames`, static/loop flags) to the logic half (`LogicType` → the
  * {@link LandscapeType} table, valency, workability, footprints).

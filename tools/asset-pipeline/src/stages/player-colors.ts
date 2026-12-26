@@ -4,6 +4,7 @@ import {
   isHumanBobSet,
   type LandscapeGfx,
   type LandscapeType,
+  SIGNS_BMD,
   wallFamilyOf,
   wallTakesOwnerPalette,
 } from '@open-northland/data';
@@ -63,9 +64,6 @@ export function ownerPaletteBmds(ir: {
   return [...bmds];
 }
 
-/** The building signs and flags; `landscapes.cif` binds its player records to `human_Player01..10` only. */
-const SIGN_BMD = 'data/engine2d/bin/bobs/ls_temp.bmd';
-
 /**
  * Reads a `creatures/<file>.pcx` 768-byte trailer palette from the layer that wins it. Throws when the
  * file is in no layer or carries no palette trailer.
@@ -118,15 +116,15 @@ export async function convertPlayerPaletteAtlases(
 
 /**
  * Writes the sign atlas of each synthetic player colour under the stem the original's own palettes
- * would give it (`ls_temp.human_playerNN`, one-based), toned from player 0's palette. The app reads
+ * would give it (`objects/signs/body.human_playerNN`, one-based), toned from player 0's palette. The app reads
  * it with player 0's sign records, the frames every player's records share.
  */
 export async function convertSignPlayerAtlases(
   atlases: BobAtlasCatalog,
   tree: SourceAssetIndex,
 ): Promise<number> {
-  const source = tree.get(normalizeAssetPath(SIGN_BMD));
-  if (source === undefined) throw new Error('sign atlases: ls_temp.bmd not found in any source layer');
+  const source = tree.get(SIGNS_BMD);
+  if (source === undefined) throw new Error('sign atlases: the signs not found in any source layer');
   const indexed = packIndexedBobAtlas(await source.readBmd());
   const reference = await readCreaturePalette(tree, SYNTHETIC_REFERENCE_PCX);
   const synthetic = PLAYER_COLORS.filter((color) => color.source.kind === 'synthetic');

@@ -1,5 +1,5 @@
 /**
- * `[GfxHouse]` visual bindings from the mod's readable `DataCnmd/budynki12/houses/houses.ini`, the
+ * `[GfxHouse]` visual bindings from the readable house table, the
  * graphics twin of the logic house table. A malformed record or line is skipped, never thrown.
  */
 import {

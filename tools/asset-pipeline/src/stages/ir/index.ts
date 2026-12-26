@@ -25,9 +25,11 @@ import {
   extractSounds,
   extractTrianglePatternTypes,
 } from '@open-northland/formats/ini';
+import { LANDSCAPE_GRAPHICS_FILE } from '../../data-layout.js';
 import type { SourceRoots } from '../../roots.js';
 import { figureSequences, readFigures } from '../clip-sprites.js';
 import { writeJsonFile } from '../content-tree.js';
+import { readDrawnTable } from '../drawn-clips.js';
 import { decodeMapTree } from '../maps/index.js';
 import { addAttackAlerts } from './attack-alerts.js';
 import { applyBuildingGraphicsOverlays } from './building-overlays.js';
@@ -122,8 +124,10 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     }),
     { gfxPatternTransitions: [], gfxPatternPointTypes: [] },
   );
-  const landscapeFile = 'Data/engine2d/inis/landscapes/landscapes.cif';
-  const landscapeGfx = await loadCifTable(roots, landscapeFile, extractLandscapeGfx, []);
+  const landscapeGfx = extractLandscapeGfx((await readDrawnTable(roots, LANDSCAPE_GRAPHICS_FILE)) ?? [], {
+    file: LANDSCAPE_GRAPHICS_FILE,
+    layer: 'base',
+  });
   const gatheringPipeline = buildGatheringPipeline(goods, landscapeGfx);
   // The original editor's list, then the community editor's the pack may add, which the map editor
   // offers beside it.

@@ -1,24 +1,20 @@
-import {
-  cifBytesToSections,
-  extractGoods,
-  extractLandscapeGfx,
-  iniBytesToSections,
-} from '@open-northland/formats/ini';
+import { bobSetName, GOODS_BMD } from '@open-northland/data';
+import { extractGoods, extractLandscapeGfx, iniBytesToSections } from '@open-northland/formats/ini';
+import { LANDSCAPE_GRAPHICS_FILE } from '../../data-layout.js';
 import type { SourceRoots } from '../../roots.js';
+import { readDrawnTable } from '../drawn-clips.js';
 import { readShippedSourceFile } from '../source-files.js';
 
 /** The plaintext good table (good `name`/`type`/`landscapetype`). */
 const GOODTYPES_INI = 'Data/logic/goodtypes.ini';
-/** The `[GfxLandscape]` object table that binds `ls_goods.bmd` frames to goods by `logicType`. */
-const LANDSCAPES_CIF = 'Data/engine2d/inis/landscapes/landscapes.cif';
 
 /** `loadLayer` stem of the recolourable indexed goods atlas (its `bobs/atlases.json` entry and the sheet it names). */
-export const GOODS_ATLAS_STEM = 'ls_goods';
+export const GOODS_ATLAS_STEM = bobSetName(GOODS_BMD);
 
 /** The `editGroups` membership marking a `[GfxLandscape]` record as a good's on-map pile graphic. */
 const GOOD_PILE_GROUP = 'good piles all';
 /**
- * The broader `editGroups` membership marking any good's `ls_goods` graphic, the fallback icon source for a
+ * The broader `editGroups` membership marking any good's own graphic, the fallback icon source for a
  * good with no `good piles all` record. Potions, amulets and fruit carry only this record, so keying on it
  * recovers their real bottle/ring/fruit graphic instead of the neutral fallback.
  */
@@ -26,9 +22,9 @@ const GOOD_ITEM_GROUP = 'goods all';
 /** The pile growth state whose frame the storehouse row uses as the compact good icon (smallest unit). */
 const ICON_PILE_STATE = 1;
 
-/** One good's icon binding: an `ls_goods` frame + the recolor palette (a goods-LUT row) it draws through. */
+/** One good's icon binding: a goods frame + the recolor palette (a goods-LUT row) it draws through. */
 export interface GoodIcon {
-  /** `ls_goods` atlas frame index (bob id) - the good's state-1 pile graphic (the compact store icon). */
+  /** Goods atlas frame index (bob id) - the good's state-1 pile graphic (the compact store icon). */
   readonly frame: number;
   /** The recolor palette name (a goods-LUT `palettes` row). */
   readonly palette: string;
@@ -61,12 +57,12 @@ export function resolveGoodIcons(
   goods: readonly GoodLike[],
   landscapeGfx: readonly PileGfxLike[],
 ): Record<string, GoodIcon> {
-  // `ls_goods` records indexed by `logicType` (the good's `landscapeType`). First-wins is deterministic:
+  // The goods' records indexed by `logicType` (the good's `landscapeType`). First-wins is deterministic:
   // `extractLandscapeGfx` preserves file order and a landscape type has one canonical record per group.
   const pileByLogic = new Map<number, PileGfxLike>();
   const itemByLogic = new Map<number, PileGfxLike>();
   for (const rec of landscapeGfx) {
-    if (!rec.bmd?.toLowerCase().includes(GOODS_ATLAS_STEM)) continue;
+    if (rec.bmd !== GOODS_BMD) continue;
     if (rec.editGroups.includes(GOOD_PILE_GROUP) && !pileByLogic.has(rec.logicType)) {
       pileByLogic.set(rec.logicType, rec);
     }
@@ -94,16 +90,14 @@ export function resolveGoodIcons(
   return icons;
 }
 
-/** Read `landscapes.cif` and resolve `goods`' icon bindings against it ({@link resolveGoodIcons}). */
+/** Read the landscape objects and resolve `goods`' icon bindings against it ({@link resolveGoodIcons}). */
 export async function buildGoodIcons(
   roots: SourceRoots,
   goods: readonly GoodLike[],
 ): Promise<Record<string, GoodIcon>> {
-  const sections = cifBytesToSections(await readShippedSourceFile(roots, LANDSCAPES_CIF));
-  const landscapeGfx = extractLandscapeGfx(sections, {
-    file: LANDSCAPES_CIF,
-    layer: 'base',
-  });
+  const sections = await readDrawnTable(roots, LANDSCAPE_GRAPHICS_FILE);
+  if (sections === undefined) throw new Error(`${LANDSCAPE_GRAPHICS_FILE} not found under ${roots.data}`);
+  const landscapeGfx = extractLandscapeGfx(sections, { file: LANDSCAPE_GRAPHICS_FILE, layer: 'base' });
   return resolveGoodIcons(goods, landscapeGfx);
 }
 

@@ -10,7 +10,7 @@ import type { MapDatChunk } from './container.js';
  * Decodes a name-dictionary chunk (`eapd`/`eald`/`eatd`) into its string list. The payload is a
  * `[u32 count]` header then `count` entries of `[u8 length][length bytes][0x00]` (Latin-1, the same
  * length-prefixed grammar as the `.cif` string pool). `eapd` mirrors the `pattern.cif` `[GfxPattern]`
- * list positionally and `eald` the `landscapes.cif` `[GfxLandscape]` list, so the indices in the
+ * list positionally and `eald` the landscape objects' `[GfxLandscape]` list, so the indices in the
  * `empa`/`empb`/`emla` lanes join back onto the extracted IR by name.
  *
  * Throws on a count that overruns the payload.

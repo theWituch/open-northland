@@ -1,3 +1,4 @@
+import { GOODS_BMD } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { resolveGoodIcons } from '../../src/stages/goods/index.js';
 
@@ -16,7 +17,7 @@ describe('resolveGoodIcons', () => {
   ) => ({
     logicType,
     editGroups: overrides.editGroups ?? ['goods all', 'good piles all'],
-    bmd: overrides.bmd ?? 'data/engine2d/bin/bobs/ls_goods.bmd',
+    bmd: overrides.bmd ?? GOODS_BMD,
     paletteName,
     frames: states.map(([state, bob]) => ({ state, bobIds: [bob] })),
   });

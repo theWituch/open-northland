@@ -42,10 +42,8 @@ export function lookDoors(
  * belongs to the body its own `[GfxHouse]` record draws at the same level and palette, so whichever body
  * a building resolves to brings its own door.
  *
- * The pack authors real door art for the viking houses only: most rows of the other tribes repeat a
- * viking bob id against their own `.bmd`, where the frame is missing or empty and so draws nothing.
- * Two guards keep such a row from drawing wrong art where its id does exist: a door bob that is a body
- * of the same art is no door, and a body two records claim with different doors gets none.
+ * Two guards keep a row from drawing wrong art: a door bob that is a body of the same art is no door, and
+ * a body two records claim with different doors gets none.
  */
 export function doorBobsByBody(
   bodies: readonly BuildingBobRow[],

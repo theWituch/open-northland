@@ -53,7 +53,7 @@ interface SandboxPalisadeRecord {
 
 /**
  * The five post variants, three closed gate orientations, gatepost and three matching open gates from
- * the corrected `landscapes.cif` rows 687..698. The compact block-area tuples remain source-shaped so the
+ * the corrected landscape object rows 687..698. The compact block-area tuples remain source-shaped so the
  * fallback ContentSet and the sim's script-landscape catalog cannot drift apart.
  */
 const PALISADE_RECORDS: readonly SandboxPalisadeRecord[] = [

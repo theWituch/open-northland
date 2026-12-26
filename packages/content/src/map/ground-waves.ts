@@ -1,3 +1,4 @@
+import { bobSetName } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import type {
   AtlasFrame,
@@ -18,7 +19,7 @@ import { forEachPlacement } from './placements.js';
 function effectAtlasStem(record: Pick<LandscapeGfxRow, 'bmd'>): string | undefined {
   const bmd = record.bmd;
   if (bmd === undefined || bmd.trim() === '') return undefined;
-  return `${bmd.slice(bmd.lastIndexOf('/') + 1).replace(/\.bmd$/i, '')}.indexed`;
+  return `${bobSetName(bmd)}.indexed`;
 }
 
 /** The waves plus a placement-ordinal map, the key a script's landscape removal names them by. */

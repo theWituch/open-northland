@@ -1,4 +1,4 @@
-import { PLAYER_COLOR_NAMES } from '@open-northland/data';
+import { bobSetName, PLAYER_COLOR_NAMES, SIGNS_BMD } from '@open-northland/data';
 
 /** The palette slug of the indexed (recolourable) atlas the human palette LUT is read through. */
 export const INDEXED_CHARACTER_PALETTE = 'indexed';
@@ -37,11 +37,11 @@ export const PLAYER_SWATCH_COLORS: readonly number[] = [
   0xbc99ee, // lavender
 ];
 
-/** The `ls_temp` atlas a player colour's signs, flags and markers draw from: the original's own
+/** The atlas a player colour's signs, flags and markers draw from: the original's own
  *  `human_playerNN` (one-based) for 0-9, after that the one the pipeline's `convertSignPlayerAtlases`
  *  tones under the same name. */
 export function playerSignAtlasStem(colorId: number): string {
-  return `ls_temp.human_player${String(colorId + 1).padStart(2, '0')}`;
+  return `${bobSetName(SIGNS_BMD)}.human_player${String(colorId + 1).padStart(2, '0')}`;
 }
 
 /** A player swatch as a CSS hex colour; unknown ids fall to black. */

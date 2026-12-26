@@ -1,11 +1,22 @@
-import { firingPostLookup, lookSignAnchors, lookSources } from '@open-northland/content/building-gfx/index';
+import {
+  DEFAULT_BUILDING_FAMILY,
+  firingPostLookup,
+  HOUSE_BOB,
+  HOUSE_CLIP,
+  lookSignAnchors,
+  lookSources,
+  TREE_BOB,
+  TREE_CLIP,
+} from '@open-northland/content/building-gfx/index';
 import { resolveBuildingSignRefs } from '@open-northland/content/building-gfx/signs';
 import { HARVEST_CADAVER_ATOMIC } from '@open-northland/content/catalog/atomics';
 import { PLACED_GARRISON_MASTS, TOWER_FIRING_POSTS } from '@open-northland/content/catalog/building-tweaks';
+import { GENERIC_GOOD_CLIP, GENERIC_GOOD_ICON } from '@open-northland/content/goods-gfx';
+import { figureClips } from '@open-northland/content/ir/joins';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { resolveFamilyEffects } from '@open-northland/content/object-gfx/family-effects';
 import { WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG } from '@open-northland/content/settler-gfx/index';
-import { bobSetName, defaultLook, hasFieldFarmAtomics } from '@open-northland/data';
+import { bobSetName, defaultLook, GOODS_BMD, hasFieldFarmAtomics } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { ARMED } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
@@ -370,7 +381,15 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
     expect(checked, 'no mined harvest records found - the pipeline lane went missing').toBeGreaterThan(0);
   });
 
-  it('every player slot resolves its ls_temp building-sign records', () => {
+  it('the default tree, house and heap are the frames of the clips they name', () => {
+    const ir = rawIrUnderTest() as ContentIr;
+    const startOf = (bobSet: string, clip: string) => figureClips(ir, bobSet).get(clip)?.start;
+    expect(startOf('objects/trees/body', `trees/${TREE_CLIP}`)).toBe(TREE_BOB);
+    expect(startOf(DEFAULT_BUILDING_FAMILY.bobSet, `home/${HOUSE_CLIP}`)).toBe(HOUSE_BOB);
+    expect(startOf(bobSetName(GOODS_BMD), `goods/${GENERIC_GOOD_CLIP}`)).toBe(GENERIC_GOOD_ICON.frame);
+  });
+
+  it('every player slot resolves its building-sign records', () => {
     // The sign join keys on exact `playerNN sign ...` edit names; a pipeline rename would silently
     // degrade every boot to the placeholder squares (the synthetic fixture shares the join's own name
     // assumption, so only real data can catch the drift).

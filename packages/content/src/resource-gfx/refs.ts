@@ -1,3 +1,4 @@
+import { bobSetName, GOODS_BMD } from '@open-northland/data';
 import type { LayeredBobRef, WaveLoop } from '@open-northland/render';
 import { systems } from '@open-northland/sim';
 import { TREE_ATLAS } from '../building-gfx/index.js';
@@ -7,15 +8,12 @@ import { drawsAsFlatDecor, loopsFrames, servedAtlasStem } from '../ir/joins.js';
 import type { ContentIr, GatheringPipelineRow, GatheringStageRow, LandscapeGfxRow } from '../ir/rows.js';
 import type { GoodRef } from '../settler-gfx/index.js';
 
-/** The `.bmd` half of a good's recoloured pile stem, `ls_goods.<palette>`. */
-const GOODS_PILE_BMD_STEM = 'ls_goods';
-
 export const DEFAULT_RESOURCE_STEM = TREE_ATLAS;
 
 /**
  * The delivery-flag `[GfxLandscape]` record's `EditName` - the player-coloured "work extern" flag in
- * `ls_temp.bmd` (bobs 76-83, a wave loop). Deliberately not the `"… sign"` record (a building-occupancy emblem) nor the
- * `residence`/`construction`/`soldier` markers. The owned `landscapes.cif` binds variants
+ * the signs (a wave loop). Deliberately not the `"… sign"` record (a building-occupancy emblem) nor the
+ * `residence`/`construction`/`soldier` markers. The landscape objects bind variants
  * `player01` through `player10` to their matching human palettes.
  */
 export const FLAG_EDIT_NAME = 'player01 work extern 01';
@@ -70,9 +68,9 @@ export interface GatheringRefs {
   readonly trunksByGood: Readonly<Record<number, GatheringNodeLevelsRef>>;
   /** Ground-pile ref per scene `goodType` (its `landscapeToStore` record's per-fill heap frames). */
   readonly pilesByGood: Readonly<Record<number, GatheringPileRef>>;
-  /** The delivery-flag wave loop (`ls_temp` player-01 "work extern"), when the record is present in the IR. */
+  /** The delivery-flag wave loop (player-01 "work extern"), when the record is present in the IR. */
   readonly flag?: GatheringLoopRef;
-  /** Work flags keyed by zero-based colour slot, as authored in `landscapes.cif`. */
+  /** Work flags keyed by zero-based colour slot, as the landscape objects bind them. */
   readonly flagsByPlayer?: Readonly<Record<number, GatheringLoopRef>>;
 }
 
@@ -224,7 +222,7 @@ export function resolveGatheringRefs(
         goodIcons.get(good.id) ??
         (edible === undefined ? undefined : goodIcons.get(edible)) ??
         GENERIC_GOOD_ICON;
-      const stem = `${GOODS_PILE_BMD_STEM}.${icon.palette}`;
+      const stem = `${bobSetName(GOODS_BMD)}.${icon.palette}`;
       const fillBobs = icon.fillFrames.length > 0 ? icon.fillFrames : [icon.frame];
       if (pilesByGood[good.typeId] === undefined) pilesByGood[good.typeId] = { stem, fillBobs };
       if (trunksByGood[good.typeId] === undefined)
@@ -252,7 +250,7 @@ export function resolveGatheringRefs(
   };
 }
 
-/** The original ships `ls_temp` records for colours 0-9 only; a later colour draws colour 0's frames from
+/** The original ships sign records for colours 0-9 only; a later colour draws colour 0's frames from
  *  its own toned atlas. */
 function lendTemplateFrames(byPlayer: Record<number, GatheringLoopRef>): void {
   const template = byPlayer[0];

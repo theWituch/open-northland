@@ -180,9 +180,11 @@ describe.runIf(hasRealIr())('every civilization is drawable', () => {
       return bindLookArt(rows, source, lookPages(rows)).stages.at(-1)?.bodies ?? [];
     };
     const [house01, house02] = skinsOf(VIKING_FARM);
-    expect(typeof house01).toBe('number');
-    expect(house02).toEqual({ layer: 'ls_houses_viking.house02', bob: house01 });
-    expect(skinsOf(VIKING_HOME)).toHaveLength(1);
+    expect(house01).toMatchObject({ layer: 'buildings/viking/farm/body.house01' });
+    expect(house02).toEqual({ ...Object(house01), layer: 'buildings/viking/farm/body.house02' });
+    const home = skinsOf(VIKING_HOME);
+    expect(home).toHaveLength(1);
+    expect(typeof home[0]).toBe('number');
   });
 
   it('rises the byzantine terracotta house through its own line, not the default homes', async () => {

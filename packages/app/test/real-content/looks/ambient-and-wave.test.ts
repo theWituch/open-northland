@@ -1,6 +1,7 @@
 import { ADULT_ANIMAL_JOB } from '@open-northland/content/animal-gfx/bindings';
 import { AMBIENT_LOOK_BY_TRIBE, animalBodyStem } from '@open-northland/content/catalog/animal-roster';
 import type { ContentIr } from '@open-northland/content/ir/rows';
+import { bobSetName } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
 import { hasRealIr, rawIrUnderTest, servedAtlasManifest } from '../helpers.js';
 
@@ -31,10 +32,7 @@ describe.runIf(hasRealIr())('ambient creature and ground-wave looks', () => {
     const effects = (ir.landscapeGfx ?? []).filter((r) => r.userFxMatrix === true);
     expect(effects.map((r) => r.editName).sort()).toEqual(['fx wave', 'fx wave land', 'fx wave slow']);
     for (const record of effects) {
-      const bmd = record.bmd ?? '';
-      const drawable = drawableBobIds(
-        `${bmd.slice(bmd.lastIndexOf('/') + 1).replace(/\.bmd$/i, '')}.indexed`,
-      );
+      const drawable = drawableBobIds(`${bobSetName(record.bmd ?? '')}.indexed`);
       expect(drawable, `${record.editName} effect atlas is not served`).not.toBeNull();
       const bobIds = (record.frames ?? []).flatMap((list) => list.bobIds);
       expect(bobIds.filter((id) => drawable?.has(id) !== true)).toEqual([]);

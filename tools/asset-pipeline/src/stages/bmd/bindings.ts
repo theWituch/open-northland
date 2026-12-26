@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { figureLayerRef, VIKING_HOME_ADDED_PALETTES, VIKING_HOME_FIGURE } from '@open-northland/data';
 import {
   type BmdPaletteBinding,
   cifBytesToSections,
@@ -17,14 +18,15 @@ import {
   type RuleSection,
 } from '@open-northland/formats/ini';
 import {
-  BASE_BUILDING_GRAPHICS_FILE,
   BUILDING_GRAPHICS_FILE,
   HUMAN_GRAPHICS_FILE,
+  LANDSCAPE_GRAPHICS_FILE,
+  MAP_HOUSE_GRAPHICS_FILE,
   VEHICLE_GRAPHICS_FILE,
 } from '../../data-layout.js';
 import { reportMissing } from '../../report.js';
 import { resolveSourceFile, type SourceRoots } from '../../roots.js';
-import { loadBaseOnlyHouseRecords } from '../base-houses.js';
+import { readDrawnTable } from '../drawn-clips.js';
 
 /**
  * One graphics-binding resolution: every `(bmd, palette)` binding, the palette `editname` index, the
@@ -99,8 +101,8 @@ interface GraphicsBindingSource {
   /** Path under the data root: binary base tables or readable rule tables. */
   readonly path: string;
   readonly encrypted?: true;
-  /** Reads the sections in place of decoding `path` whole. */
-  readonly load?: (roots: SourceRoots) => Promise<RuleSection[] | undefined>;
+  /** Its records name clips of a figure (`readDrawnTable`). */
+  readonly drawnClips?: true;
   readonly read: (sections: readonly RuleSection[]) => readonly BmdPaletteBinding[];
   readonly dedupe?: true;
   /** The source's `.bmd`s bake construction-progress thresholds rather than coverage (`AtlasAlphaMode`). */
@@ -122,8 +124,8 @@ const GRAPHICS_BINDING_SOURCES: readonly GraphicsBindingSource[] = [
   /** The map's pre-placed landscape-object bobs (trees, bushes, signs, wonders, harbours). The ~99 tree
    *  species share a dozen palettes, so records repeat a `(bmd, palette)` pair. */
   {
-    path: `${INIS}/landscapes/landscapes.cif`,
-    encrypted: true,
+    path: LANDSCAPE_GRAPHICS_FILE,
+    drawnClips: true,
     read: extractLandscapeGraphics,
     dedupe: true,
     drawnBobs: extractLandscapeDrawnBobs,
@@ -143,21 +145,20 @@ const GRAPHICS_BINDING_SOURCES: readonly GraphicsBindingSource[] = [
     path: VEHICLE_GRAPHICS_FILE,
     read: extractGraphicsBindings,
   },
-  /** Every settlement house bound to its `ls_houses_*.bmd` body and palette. Records repeat a
-   *  bob+palette across tribes and levels (the ~25 viking-home records all bind `ls_houses_viking` with
-   *  `house01`/`house02`). The only source claiming build-time `.bmd`s. */
+  /** Every settlement house bound to its figure's body and palette. Records repeat a pair across tribes
+   *  and levels. The only source claiming build-time `.bmd`s. */
   {
     path: BUILDING_GRAPHICS_FILE,
+    drawnClips: true,
     read: extractBuildingGraphics,
     dedupe: true,
     buildTime: true,
     drawnBobs: extractHouseDrawnBobs,
   },
-  /** The base houses whose names the readable table above does not define. */
+  /** The houses of the original game the table above lacks. */
   {
-    path: BASE_BUILDING_GRAPHICS_FILE,
-    load: async (roots) =>
-      loadBaseOnlyHouseRecords(roots, (await readSections(roots, BUILDING_GRAPHICS_FILE)) ?? []),
+    path: MAP_HOUSE_GRAPHICS_FILE,
+    drawnClips: true,
     read: extractBuildingGraphics,
     dedupe: true,
     buildTime: true,
@@ -169,7 +170,7 @@ const PALETTE_INDEX_INI = `${INIS}/palettes/palettes.ini`;
 
 /**
  * The scout's guidepost is bound by the engine, not by any data table: "guidepost" appears in no
- * decodable binding (landscapes.cif and palettes.ini both checked), so it is hand-authored here.
+ * decodable binding (landscapes.ini and palettes.ini both checked), so it is hand-authored here.
  * Decoded frame layout: bob 0 is the post, bobs 1..18 the direction board in ~20 degree steps around
  * the post top. `bridge01` is a named approximation, the single-colour fallback for the per-player
  * atlases `convertPlayerPaletteAtlases` bakes.
@@ -191,12 +192,25 @@ const FISH_BINDING: BmdPaletteBinding = {
   jobId: undefined,
 };
 
+/** The homes in the palettes the game adds to their records' own. */
+const VIKING_HOME_BINDINGS: readonly BmdPaletteBinding[] = VIKING_HOME_ADDED_PALETTES.map((paletteName) => ({
+  bmd: figureLayerRef(VIKING_HOME_FIGURE, 'body'),
+  shadowBmd: figureLayerRef(VIKING_HOME_FIGURE, 'shadow'),
+  paletteName,
+  tribeId: undefined,
+  jobId: undefined,
+}));
+
 /** Decodes one source into sections, or warns and yields nothing so a partial install still converts. */
 async function readSections(
   roots: SourceRoots,
-  relPath: string,
-  encrypted = false,
+  { path: relPath, encrypted, drawnClips }: Pick<GraphicsBindingSource, 'path' | 'encrypted' | 'drawnClips'>,
 ): Promise<RuleSection[] | undefined> {
+  if (drawnClips) {
+    const sections = await readDrawnTable(roots, relPath);
+    if (sections === undefined) reportMissing('graphics bindings', relPath, 'not found');
+    return sections;
+  }
   try {
     const path = await resolveSourceFile(roots, relPath);
     if (path === undefined) throw new Error('unresolved');
@@ -225,7 +239,7 @@ function withoutBobs(
 
 /**
  * Reads every {@link GRAPHICS_BINDING_SOURCES} skin and merges their `.bmd`-to-palette pairings into one
- * flat list, followed by the engine-owned fish and guidepost bindings.
+ * flat list, followed by the fish, guidepost and home bindings the game itself chooses.
  *
  * The goods graphics table (`goods/goodgraphics.cif`) is deliberately absent: its `[goodgraphics]`
  * records carry only a `graphicshumanrandompalette` runtime-tint name and no `gfxbobmanagerbody`, so
@@ -237,7 +251,7 @@ export async function resolveGraphicsBindings(roots: SourceRoots): Promise<Graph
   const landscapeBobs = new Map<string, Set<number>>();
   const houseBobs = new Map<string, Set<number>>();
   for (const source of GRAPHICS_BINDING_SOURCES) {
-    const sections = await (source.load?.(roots) ?? readSections(roots, source.path, source.encrypted));
+    const sections = await readSections(roots, source);
     if (sections === undefined) continue;
     const records = source.read(sections);
     if (source.buildTime) for (const record of records) buildTimeBmds.add(record.bmd);
@@ -249,8 +263,8 @@ export async function resolveGraphicsBindings(roots: SourceRoots): Promise<Graph
     }
     bindings.push(...(source.dedupe ? dedupeBindings(records) : records));
   }
-  bindings.push(FISH_BINDING, GUIDEPOST_BINDING);
-  const palettesIni = await readSections(roots, PALETTE_INDEX_INI);
+  bindings.push(FISH_BINDING, GUIDEPOST_BINDING, ...VIKING_HOME_BINDINGS);
+  const palettesIni = await readSections(roots, { path: PALETTE_INDEX_INI });
   return {
     bindings,
     palettes: palettesIni ? extractPaletteIndex(palettesIni) : [],

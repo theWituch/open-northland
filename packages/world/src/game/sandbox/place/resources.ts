@@ -78,7 +78,7 @@ export function placeResourceNode(
   );
 }
 
-/** The `[GfxLandscape]` record index of "bush 01 fruits" (decoded `landscapes.cif`, logicType 11). */
+/** The `[GfxLandscape]` record index of "bush 01 fruits" (logicType 11). */
 export const BUSH_FRUITS_GFX = 802;
 
 /**

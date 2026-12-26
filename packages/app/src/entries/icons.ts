@@ -4,7 +4,7 @@ import { loadAtlasManifest } from '@open-northland/content/bob-atlases';
 import { GUI_FRAMES } from '@open-northland/content/gui/atlas-map';
 import { fetchJsonOrNull } from '@open-northland/content/net';
 import { atlasImagePath, contentUrl } from '@open-northland/content/url';
-import { BobsIndex, type BobsIndexEntry } from '@open-northland/data';
+import { BobsIndex, type BobsIndexEntry, bobSetName, GOODS_BMD, isHumanBobSet } from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import type { AtlasManifest } from '@open-northland/render';
@@ -100,10 +100,10 @@ function groupLabel(base: string): string {
   const groups = messages().icons.groups;
   if (base === GUI_BASE) return groups.gui;
   if (base === 'ls_gui_bubbles') return groups.bubbles;
-  if (base === 'ls_goods') return groups.goods;
-  if (base.startsWith('ls_houses')) return groups.houses;
-  if (base.startsWith('ls_ruin')) return groups.ruins;
-  if (base.startsWith('cr_')) return groups.characters;
+  if (base === bobSetName(GOODS_BMD)) return groups.goods;
+  if (base.startsWith('buildings/')) return groups.houses;
+  if (base.startsWith('objects/ruins_')) return groups.ruins;
+  if (isHumanBobSet(base)) return groups.characters;
   return groups.objects;
 }
 

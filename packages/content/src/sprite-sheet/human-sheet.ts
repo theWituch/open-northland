@@ -243,8 +243,7 @@ export async function loadGrowingHumanSpriteSheet(
   // tribe the IR rows cover with the base tribe standing in for the rest.
   const vehicles = await loadVehicleSheet(ir, tribes[0]);
   // The building, gathering and vehicle families merge into one map: their served stems are disjoint
-  // (`ls_houses_*` vs `ls_ground`/`ls_goods`/`ls_temp`/`ls_mushrooms` vs `vehicles/*`/`ls_vehicles`), so
-  // the merge never collides.
+  // (`buildings/*` vs `objects/*` vs `vehicles/*`/`ls_vehicles`), so the merge never collides.
   const families: Record<string, SpriteLayer> = {
     ...buildings.families,
     ...gatheringFamilies,

@@ -170,7 +170,7 @@ that resolution before the terrain graph reaches placement and pathfinding.
 
 ### Verified `lmwb`/`lmbb` derivation (byte-level, owned corpus)
 
-Replaying `lmwb` from `emla` + `lmlv` + the `landscapes.cif` block areas reproduces the owned maps
+Replaying `lmwb` from `emla` + `lmlv` + the landscape objects' block areas reproduces the owned maps
 byte-identically (129 of 130 decodable maps; the single residual bit is a provably stale cell where
 the map swapped a blocking object for its non-blocking variant after the section was computed). The
 verified stamp rule, per placement at half-cell `(x, y)` and per block-area row `[state, dx, dy, run]`:

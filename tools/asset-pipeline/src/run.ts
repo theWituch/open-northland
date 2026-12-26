@@ -149,7 +149,7 @@ async function convert(args: Args): Promise<void> {
       `${gui.cursors} cursor(s) into ${join(args.out, 'gui')}`,
   );
 
-  const goods = await convertGoodsStage(roots, args.out, bobAtlases);
+  const goods = await convertGoodsStage(roots, args.out, bobAtlases, assets);
   console.log(
     `[pipeline] goods: ${goods.frames}-frame atlas, ${goods.palettes}-palette LUT, ` +
       `${goods.icons} good icon(s) into ${join(args.out, 'goods')}`,

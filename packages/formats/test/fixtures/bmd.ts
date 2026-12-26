@@ -35,3 +35,21 @@ export const sampleGlyphBmd = (): Bmd => ({
   packedLineData: Uint8Array.from([0x02, 4, 8, 0x00, 0x01, 5, 0x00]),
   lineControl: Uint32Array.from([packLineControl(0, 0), packLineControl(0, 4)]),
 });
+
+/** A `.bmd` of one 1x1 frame per colour. */
+export const bobFrames = (...colours: number[]): Uint8Array =>
+  encodeBmd({
+    version: 0,
+    firstBobId: 0,
+    bobCount: colours.length,
+    generatedNonEmptyLines: 0,
+    generatedEmptyLines: 0,
+    generatedPackedLines: 0,
+    bobs: colours.map((_, i) => ({
+      type: BOB_TYPE_8BIT,
+      area: { x: 0, y: 0, width: 1, height: 1 },
+      misc: i,
+    })),
+    packedLineData: Uint8Array.from(colours.flatMap((colour) => [1, colour, 0])),
+    lineControl: Uint32Array.from(colours.map((_, i) => packLineControl(0, i * 3))),
+  });
