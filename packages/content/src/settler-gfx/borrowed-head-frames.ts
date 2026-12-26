@@ -15,7 +15,7 @@ function walkFrameId(clip: BobSeqRow, offset: number, walk: BobSeqRow): number |
   if (!Number.isInteger(walkBlock)) return undefined;
   // The 16-frame brewing strip faces NE, as does the cauldron's direction-5 work window.
   // Approximation: keep the druid's own walk head/hat, following the donor head's authored motion.
-  if (clip.name === 'human_man_Druid_work' && clip.length === 16) return walk.start + FACING.NE * walkBlock;
+  if (clip.name === 'man/druid/brew' && clip.length === 16) return walk.start + FACING.NE * walkBlock;
   // The shovel's 92 frames form four 23-frame strips: W, E, S and N in the decoded art.
   // Its gfxanimframelistdir lists share the S/N strips between the diagonal facings.
   if (clip.name === SHOVEL_SEQ && clip.length === 92) {

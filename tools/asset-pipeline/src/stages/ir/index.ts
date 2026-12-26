@@ -26,6 +26,7 @@ import {
   extractTrianglePatternTypes,
 } from '@open-northland/formats/ini';
 import type { SourceRoots } from '../../roots.js';
+import { figureSequences, readFigures } from '../clip-sprites.js';
 import { writeJsonFile } from '../content-tree.js';
 import { decodeMapTree } from '../maps/index.js';
 import { addAttackAlerts } from './attack-alerts.js';
@@ -73,7 +74,6 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     weapons,
     armor,
     animals,
-    bobSequences,
     rawFrameAtomics,
     rawFrameGaits,
     buildingBobs,
@@ -88,6 +88,7 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     buildingGraphicsOverlays,
     houseRecords,
   } = extracted;
+  const bobSequences = [...extracted.bobSequences, ...(await readFigures(roots)).map(figureSequences)];
   const humanPalettes = await loadHumanPalettes(roots, jobGraphics, jobChanges, goods);
   const vertexPalette = await loadVertexPalette(roots);
   const vehicleGraphics = buildVehicleGraphics({

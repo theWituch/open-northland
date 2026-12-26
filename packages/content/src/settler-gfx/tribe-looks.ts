@@ -1,4 +1,4 @@
-import { carriedLoadBandOf } from '@open-northland/data';
+import { bobSetName, carriedLoadBandOf, isHumanBobSet } from '@open-northland/data';
 import type { CharacterPalette, LoadLayout } from '@open-northland/render';
 import type { ContentIr, JobGraphicsRow } from '../ir/rows.js';
 import { armorLayout } from './armor-bands.js';
@@ -30,9 +30,7 @@ export interface TribeLook {
  *  floor the BMD pipeline decodes such bodies with. A composed human palette falls to it too. */
 export const DEFAULT_PALETTE = 'test_human_00';
 
-/** The bob-set prefixes of the human and the animal body libraries. Some monster jobs draw a person on an
- *  animal body. */
-const HUMAN_BODY_PREFIX = 'cr_hum_';
+/** The bob-set prefix of the animal body libraries. Some monster jobs draw a person on an animal body. */
 const ANIMAL_BODY_PREFIX = 'cr_ani_';
 
 /** Whether a bob stem, or a served atlas stem, is an animal body. The pipeline decodes the recolourable
@@ -41,19 +39,14 @@ export function isAnimalBody(stem: string): boolean {
   return stem.startsWith(ANIMAL_BODY_PREFIX);
 }
 
-/** `data/engine2d/bin/bobs/cr_hum_body_30.bmd` → `cr_hum_body_30`. */
-function bobStem(bmd: string): string {
-  return bmd.slice(bmd.lastIndexOf('/') + 1).replace(/\.bmd$/i, '');
-}
-
 /** One `[jobbasegraphics]` record's bob sets, whatever body library it names. */
 export function lookFrom(row: JobGraphicsRow): TribeLook {
   const heads: string[] = [];
   for (const head of row.heads) {
-    const stem = bobStem(head);
+    const stem = bobSetName(head);
     if (!heads.includes(stem)) heads.push(stem);
   }
-  const bodyBmd = bobStem(row.body);
+  const bodyBmd = bobSetName(row.body);
   const armor = armorLayout(bodyBmd, heads);
   const weapon = weaponLayout(bodyBmd);
   const carried = carriedLoadBandOf(paletteLibrary(bodyBmd));
@@ -62,7 +55,7 @@ export function lookFrom(row: JobGraphicsRow): TribeLook {
   return {
     job: row.job,
     bodyBmd,
-    ...(row.shadowBody !== undefined ? { shadowBmd: bobStem(row.shadowBody) } : {}),
+    ...(row.shadowBody !== undefined ? { shadowBmd: bobSetName(row.shadowBody) } : {}),
     headBmds: heads,
     bodyPalette: row.bodyPalette ?? DEFAULT_PALETTE,
     headPalette: row.headPalette ?? DEFAULT_PALETTE,
@@ -95,7 +88,7 @@ export function tribeLooks(ir: ContentIr | null, tribe: number): Map<CharacterSp
       const row = byJob.get(job);
       if (row === undefined) return [];
       const look = lookFrom(row);
-      return look.bodyBmd.startsWith(HUMAN_BODY_PREFIX) || isAnimalBody(look.bodyBmd) ? [look] : [];
+      return isHumanBobSet(look.bodyBmd) || isAnimalBody(look.bodyBmd) ? [look] : [];
     });
     if (chain.length > 0) looks.set(specId, chain);
   }

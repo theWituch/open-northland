@@ -161,8 +161,8 @@ describe('borrowedHeadAtlas', () => {
   });
 
   it('keeps the druid hat on the neck as the one-facing brewing body moves', () => {
-    const walk = row('human_man_generic_walk', 100, 96);
-    const work = row('human_man_Druid_work', 300, 16);
+    const walk = row('man/common/walk', 100, 96);
+    const work = row('man/druid/brew', 300, 16);
     const own = indexAtlasFrames(64, 64, [frame(136, 20, -10, -50)]);
     const guide = indexAtlasFrames(64, 64, [
       frame(136, 0, -7, -40),
@@ -180,8 +180,8 @@ describe('borrowedHeadAtlas', () => {
   });
 
   it('fills every shovel frame with the own W, E, S or N head and follows the donor neck', () => {
-    const walk = row('human_man_generic_walk', 100, 96);
-    const shovel = row('human_man_clayworker_work_shovel', 300, 92);
+    const walk = row('man/common/walk', 100, 96);
+    const shovel = row('man/digger/shovel', 300, 92);
     const facings = [1, 4, 6, 7];
     const own = indexAtlasFrames(
       64,

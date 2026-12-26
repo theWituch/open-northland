@@ -45,6 +45,16 @@ export function extractBobSequences(sections: readonly RuleSection[], src: Sourc
   return sets;
 }
 
+/** The clip a record's body plays: `clip` names it by its folder, `gfxbobseqbody` by a `[bobseq]` name. */
+function bodyClip(sec: RuleSection): string | undefined {
+  return getStr(sec, 'clip') ?? getStr(sec, 'gfxbobseqbody');
+}
+
+/** The clip a record's head plays where the record names one, as {@link bodyClip}. */
+function headClip(sec: RuleSection): string | undefined {
+  return getStr(sec, 'headclip') ?? getStr(sec, 'gfxbobseqhead');
+}
+
 /**
  * Parse the repeated `<key> <dir> <idx…>` frame-list lines of one section, placing each list at its
  * `<dir>` slot so the outer index is the direction regardless of file order. A missing intermediate dir
@@ -90,8 +100,8 @@ export function extractGfxAnimAtomics(sections: readonly RuleSection[], src: Sou
     const job = getInt(sec, 'logicjob');
     const action = getInt(sec, 'logicatomicaction');
     if (tribe === undefined || job === undefined || action === undefined) continue;
-    const bodySeq = getStr(sec, 'gfxbobseqbody');
-    const headSeq = getStr(sec, 'gfxbobseqhead');
+    const bodySeq = bodyClip(sec);
+    const headSeq = headClip(sec);
     let dirFrames = dirIndexedFrameLists(sec, 'gfxanimframelistdir');
     if (dirFrames === undefined) {
       // A non-directional record: one facing-locked list (`gfxanimframelist <idx…>` - no leading dir).
@@ -132,7 +142,7 @@ export function extractGfxWalkAtomics(sections: readonly RuleSection[], src: Sou
     const tribe = getInt(sec, 'logictribe');
     const job = getInt(sec, 'logicjob');
     const goodType = getInt(sec, 'logicgoodtype');
-    const bodySeq = getStr(sec, 'gfxbobseqbody');
+    const bodySeq = bodyClip(sec);
     if (
       tribe === undefined ||
       job === undefined ||
@@ -142,7 +152,7 @@ export function extractGfxWalkAtomics(sections: readonly RuleSection[], src: Sou
     ) {
       continue;
     }
-    const headSeq = getStr(sec, 'gfxbobseqhead');
+    const headSeq = headClip(sec);
     const dirFrames = dirIndexedFrameLists(sec, 'gfxwalkframelist');
     const walkSpeed = getInt(sec, 'logicwalkspeed');
     out.push(
@@ -161,7 +171,7 @@ export function extractGfxWalkAtomics(sections: readonly RuleSection[], src: Sou
   return out;
 }
 
-/** A `[gfxanimatomic]` record with no `gfxbobseqbody`: its per-facing lists are bob ids of the job's body
+/** A `[gfxanimatomic]` record that names no clip: its per-facing lists are bob ids of the job's body
  *  bob set itself. The ship jobs are the only such records. */
 export interface RawFrameAtomic {
   readonly tribe: number;
@@ -170,7 +180,7 @@ export interface RawFrameAtomic {
   readonly dirFrames: readonly (readonly number[])[];
 }
 
-/** A `[gfxwalkatomic]` record with no `gfxbobseqbody`, same convention as {@link RawFrameAtomic}. */
+/** A `[gfxwalkatomic]` record that names no clip, same convention as {@link RawFrameAtomic}. */
 export interface RawFrameGait {
   readonly tribe: number;
   readonly job: number;
@@ -180,7 +190,7 @@ export interface RawFrameGait {
 }
 
 function hasBodySeq(sec: RuleSection): boolean {
-  const bodySeq = getStr(sec, 'gfxbobseqbody');
+  const bodySeq = bodyClip(sec);
   return bodySeq !== undefined && bodySeq.trim() !== '';
 }
 

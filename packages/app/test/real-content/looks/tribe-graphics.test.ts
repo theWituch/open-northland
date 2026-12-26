@@ -142,7 +142,9 @@ describe.runIf(hasRealIr())('every civilization is drawable', () => {
     for (const tribe of CIVILIZATIONS) {
       const named = new Set(
         (ir.gfxAtomics ?? []).flatMap((a) =>
-          a.tribe === tribe && a.bodySeq?.startsWith('human_') === true ? [a.bodySeq] : [],
+          a.tribe === tribe && a.bodySeq !== undefined && /^(human_|man\/)/.test(a.bodySeq)
+            ? [a.bodySeq]
+            : [],
         ),
       );
       expect(named.size, `tribe ${tribe} names no human animation`).toBeGreaterThan(0);

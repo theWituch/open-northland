@@ -9,7 +9,7 @@ Verified against the generated IR, tribe 1:
 
 | Action | Job | Clip the source binds |
 | --- | --- | --- |
-| 16 jest | 28 | `human_man_generic_beeing_satisfied` |
+| 16 jest | 28 | `man/common/satisfied` |
 
 Consequence: a jesting settler stands in its idle.
 

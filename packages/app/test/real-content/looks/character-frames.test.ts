@@ -310,7 +310,7 @@ describe.runIf(hasRealIr())('every settler look draws its head', () => {
   it('draws a viking carrying stone under the stooped head the source names for it', () => {
     const ir = rawIrUnderTest() as ContentIr;
     const stone = (ir.goods ?? []).find((good) => good.id === 'stone');
-    const stooped = humanSequences(ir).get('human_man_generic_walk_iron_gold');
+    const stooped = humanSequences(ir).get('man/common/walk_iron_gold');
     const carry = stone === undefined ? undefined : tables.get(VIKING)?.default.headBinding?.carrying?.byGood;
     const moving = stone === undefined ? undefined : carry?.[stone.typeId]?.moving;
     expect(typeof moving === 'object' ? moving.start : undefined).toBe(stooped?.start);

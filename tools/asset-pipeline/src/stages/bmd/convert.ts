@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import type { BobSequenceSet, LandscapeGfx } from '@open-northland/data';
 import {
   type BobAtlas,
@@ -8,7 +7,7 @@ import {
   packIndexedBobAtlas,
   packShadowBobAtlas,
 } from '@open-northland/formats/atlas/index';
-import { type Bmd, decodeBmd } from '@open-northland/formats/bmd/index';
+import type { Bmd } from '@open-northland/formats/bmd/index';
 import { paletteAliasMap } from '@open-northland/formats/ini';
 import { decodePcx } from '@open-northland/formats/pcx';
 import { errorMessage } from '../../errors.js';
@@ -114,7 +113,7 @@ export async function convertBmdTree(
     }
     let palette: Uint8Array | undefined;
     try {
-      palette = decodePcx(await readFile(pcxSource.path)).palette;
+      palette = decodePcx(await pcxSource.read()).palette;
     } catch (err) {
       reportMissing('bmd', binding.bmd, errorMessage(err));
       continue;
@@ -141,7 +140,7 @@ export async function convertBmdTree(
     const shared = house || sharing > 1 || (sharing === 1 && isCharacterBmd(bmd));
     let decoded: Bmd;
     try {
-      decoded = decodeBmd(await readFile(bmdSource.path));
+      decoded = await bmdSource.readBmd();
     } catch (err) {
       reportMissing('bmd', bmd, errorMessage(err));
       continue;
@@ -211,7 +210,7 @@ export async function convertShadowBmdTree(
       continue;
     }
     try {
-      const atlas = packShadowBobAtlas(decodeBmd(await readFile(source.path)));
+      const atlas = packShadowBobAtlas(await source.readBmd());
       const { image } = await writeSourceBobAtlas(atlases, source.rel, SHADOW_ATLAS_SUFFIX, atlas);
       done.push(image);
     } catch (err) {
@@ -241,7 +240,7 @@ export async function convertEffectBmdTree(
       continue;
     }
     try {
-      const atlas = packDisplacementBobAtlas(decodeBmd(await readFile(source.path)));
+      const atlas = packDisplacementBobAtlas(await source.readBmd());
       const { image } = await writeSourceBobAtlas(
         atlases,
         source.rel,

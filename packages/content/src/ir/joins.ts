@@ -1,5 +1,6 @@
 import {
   type BuildingFootprint,
+  bobSetName,
   type GfxInHouseProgram,
   inheritedAtomicBinding,
   UNLOADED_GOOD_TYPE,
@@ -23,18 +24,13 @@ export function servedAtlasStem(record: {
   const bmd = record.bmd;
   if (bmd === undefined || bmd.trim() === '') return undefined;
   if (record.paletteName === undefined || record.paletteName.trim() === '') return undefined;
-  return `${bmdAtlasBase(bmd)}.${record.paletteName}`;
+  return `${bobSetName(bmd)}.${record.paletteName}`;
 }
 
 /** The served stem of `bmd` baked through team-colour slot `player`'s full palette (the pipeline's
  *  `<bmd-basename>.player_NN`), the look of a bob the original draws in its owner's palette. */
 export function playerPaletteAtlasStem(bmd: string, player: number): string {
-  return `${bmdAtlasBase(bmd)}.player_${String(player).padStart(2, '0')}`;
-}
-
-/** The bob set a `bmd` path names: the stem every palette of its served atlases shares. */
-export function bmdAtlasBase(bmd: string): string {
-  return bmd.slice(bmd.lastIndexOf('/') + 1).replace(/\.bmd$/i, '');
+  return `${bobSetName(bmd)}.player_${String(player).padStart(2, '0')}`;
 }
 
 /** Whether a record draws as flat ground decor, below every entity: it carries no
@@ -111,7 +107,7 @@ export function landscapeRecordsByName(ir: ContentIr): ReadonlyMap<string, Lands
  *  pipeline's palette-less shadow naming), or `undefined` for an absent/blank reference. */
 export function servedShadowStem(shadowBmd: string | undefined): string | undefined {
   if (shadowBmd === undefined || shadowBmd.trim() === '') return undefined;
-  return `${shadowBmd.slice(shadowBmd.lastIndexOf('/') + 1).replace(/\.bmd$/i, '')}.shadow`;
+  return `${bobSetName(shadowBmd)}.shadow`;
 }
 
 /** The extracted building ground footprints from the served IR, by typeId: each type's first look outside
@@ -169,7 +165,7 @@ export function sequencesFor(ir: ContentIr | null, imagelib: string): Map<string
 export function humanSequences(ir: ContentIr | null): Map<string, BobSeqRow> {
   const byName = new Map<string, BobSeqRow>();
   for (const set of ir?.bobSequences ?? []) {
-    if (!set.imagelib.startsWith(HUMAN_IMAGELIB_PREFIX)) continue;
+    if (!isHumanLibrary(set.imagelib)) continue;
     for (const seq of set.sequences ?? []) {
       if (!byName.has(seq.name)) byName.set(seq.name, seq);
     }
@@ -178,7 +174,16 @@ export function humanSequences(ir: ContentIr | null): Map<string, BobSeqRow> {
 }
 
 /** The `cr_hum_*` bob sets: the human body/head libraries, as opposed to the animal and vehicle ones. */
-const HUMAN_IMAGELIB_PREFIX = 'cr_hum_';
+const isHumanLibrary = (imagelib: string): boolean => imagelib.startsWith('cr_hum_');
+
+/** The clips of the figure whose body is `bodyBmd`, by name, or undefined for a library's body. Its files say
+ *  what each clip is, and no other table's ids mean anything in its layers. */
+export function figureClips(ir: ContentIr | null, bodyBmd: string): Map<string, BobSeqRow> | undefined {
+  const own = (ir?.bobSequences ?? []).find(
+    (set) => !isHumanLibrary(set.imagelib) && bobSetName(set.imagelib) === bodyBmd,
+  );
+  return own && new Map((own.sequences ?? []).map((row) => [row.name, row]));
+}
 
 /**
  * The rows a human body plays, by name: the `[bobseq]` table its bob pool is laid out by, plus the clips
@@ -194,7 +199,9 @@ export function bodySequences(
   bodyBmd: string,
   atlas: SpriteAtlas,
 ): Map<string, BobSeqRow> {
-  const tables = (ir?.bobSequences ?? []).filter((set) => set.imagelib.startsWith(HUMAN_IMAGELIB_PREFIX));
+  const figure = figureClips(ir, bodyBmd);
+  if (figure !== undefined) return playableSequences(figure, atlas);
+  const tables = (ir?.bobSequences ?? []).filter((set) => isHumanLibrary(set.imagelib));
   let table = tables.find((set) => set.imagelib === `${bodyBmd}.bmd`);
   if (table === undefined) {
     let bestCover = 0;
@@ -220,7 +227,7 @@ export function bodySequences(
 function clipsNamedForBody(ir: ContentIr | null, bodyBmd: string): Set<string> {
   const drawnFor = new Set(
     (ir?.jobGraphics ?? [])
-      .filter((row) => row.body.slice(row.body.lastIndexOf('/') + 1) === `${bodyBmd}.bmd`)
+      .filter((row) => bobSetName(row.body) === bodyBmd)
       .map((row) => `${row.tribe}/${row.job}`),
   );
   const names = new Set<string>();
@@ -573,7 +580,7 @@ export function gfxWalkFrameLists(
 
 /**
  * The `[gfxwalkatomic]` loaded-gait table for one `(tribe, job)`, as good id-slug → body bobseq name (honey
- * → `human_man_generic_walk_potion`). Keyed by slug, not the source's `logicgoodtype`, because the running
+ * → `man/common/walk_potion`). Keyed by slug, not the source's `logicgoodtype`, because the running
  * content set's `typeId`s are content-relative while slugs are stable. A good with no record for this job
  * stays out of the map - the source's answer that the job shows no load for it.
  */

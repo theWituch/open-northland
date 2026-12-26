@@ -1,8 +1,9 @@
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import {
   BOB_ATLASES_PATH,
   type BobAtlasSet,
   bobAtlasSet,
+  bobSetName,
   encodeAtlasGeometry,
   type ServedBobAtlas,
 } from '@open-northland/data';
@@ -239,14 +240,13 @@ export async function emitIndexedAndPreviewAtlas(
 }
 
 /**
- * The flat {@link BOBS_DIR} stem a source `.bmd`'s derived atlas is served at: the lower-cased basename
- * plus `.<suffix>`. The app addresses every atlas by basename under one flat `/bobs/` route, so a bob in
- * a subdirectory or a mixed-case layer must still land at exactly this name. `suffix` (a palette slug,
+ * The flat {@link BOBS_DIR} stem a source `.bmd`'s derived atlas is served at: the lower-cased name of
+ * its bob set ({@link bobSetName}) plus `.<suffix>`. The app addresses every atlas by that name, so a bob
+ * in a subdirectory or a mixed-case layer must still land at exactly it. `suffix` (a palette slug,
  * or `indexed`/`shadow`) keeps recolours of one shared body bob apart.
  */
 export function bobAtlasStem(bmdRel: string, suffix: string): string {
-  const name = basename(bmdRel).replace(/\.bmd$/i, '');
-  return `${name.toLowerCase()}.${suffix}`;
+  return `${bobSetName(bmdRel).toLowerCase()}.${suffix}`;
 }
 
 /** Writes a packed atlas for the source `.bmd` at `bmdRel` under its {@link bobAtlasStem}. */
@@ -270,7 +270,7 @@ export function assertDistinctBobBasenames(bmdRefs: Iterable<string>): void {
   const byBasename = new Map<string, string>();
   const collisions: string[] = [];
   for (const ref of bmdRefs) {
-    const base = basename(ref).toLowerCase();
+    const base = bobSetName(ref).toLowerCase();
     const first = byBasename.get(base);
     if (first === undefined) byBasename.set(base, ref);
     else if (first !== ref) collisions.push(`"${first}" and "${ref}" -> ${bobAtlasStem(ref, '<suffix>')}`);

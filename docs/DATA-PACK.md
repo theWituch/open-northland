@@ -30,6 +30,8 @@ The base tree has these source namespaces:
   [Maps in the map format](#maps-in-the-map-format).
 - `maps/replacements/`: optional; fixed copies of shipped maps, one map editor export per map it
   replaces. See [Fixed copies of shipped maps](#fixed-copies-of-shipped-maps).
+- `sprites/`: the people the pack keeps as one file per clip. See
+  [Sprites, one file per clip](#sprites-one-file-per-clip).
 - `Data/` and `DataX/`: binary resources and base tables; their internal paths are also stored in
   resource references, so these namespaces retain their source spelling.
 - `Usermaps/`: bundled user maps; `extras/`: supplementary source pictures and legacy scenario files.
@@ -140,7 +142,7 @@ publication; the engine reads only the pack layout.
 
 The root manifest has exactly these fields:
 
-- `format`: `open-northland-data`; `version`: `9`; `base`: `base`.
+- `format`: `open-northland-data`; `version`: `10`; `base`: `base`.
 - `components`: records with a stable `id`, `kind` (`base` or `animation`) and source `sha256`.
   Exactly one component is the base. An animation is included only by an explicit release selection.
 - `campaigns`: unique campaign ids; empty until campaign sources are prepared.
@@ -280,6 +282,40 @@ pages of its material join without a seam at every block edge, so the editor rep
 blocks whole. The pack's own grounds carry it on every pattern of the material; a material with any
 pattern without it repeats as the shipped maps do, one cell short of whole blocks
 ([which pattern a triangle gets](formats/MAP-GROUND.md#which-pattern-a-materials-triangle-gets)).
+
+## Sprites, one file per clip
+
+`base/sprites/` keeps a figure's frames by what they show. A folder is one clip, and each file in it one
+layer of that clip:
+
+```text
+base/sprites/people/<nation>/<figure>/<trade>/<clip>/
+  body.bmd
+  shadow.bmd
+  head_<name>.bmd
+base/sprites/people/frank/man/baker/knead/body.bmd        for example
+```
+
+- `people/<nation>/<figure>` is the figure; the folders below it name a clip. A file anywhere else
+  under `sprites/` fails the build.
+- A clip's layers hold the same frames in the same order, so frame 12 of `head_bald.bmd` lies on frame 12 of
+  `body.bmd`. Layers of different length fail the build. A layer may be absent from a clip, which
+  then draws nothing there. An empty frame draws nothing either.
+- Names are lower-case `a-z`, `0-9` and `_`.
+
+The rule files name a figure and its clips, never a file or a frame number:
+
+| File and record | Key | Replaces |
+| --- | --- | --- |
+| `jobgraphics.ini` `[jobbasegraphics]` | `figure "people/frank/man"` | `gfxbobmanagerbody` with its shadow |
+| | `heads "long_hair" "bald"`, the heads a person may get, one drawn per person; a name listed twice comes up twice as often | the `gfxbobmanagerhead` lines |
+| `animations.ini` `[gfxanimatomic]`, `[gfxwalkatomic]` | `clip "man/baker/knead"` | `gfxbobseqbody` |
+| | `headclip "man/common/walk"`, for a head read from another clip than the body's | `gfxbobseqhead` |
+
+A clip's name leads with its figure, since a soldier's record can fall back to a civilian's clip. Frame lists
+count from the clip's first frame. A figure needs no `[bobseq]` table: its folders are the table. The build joins the
+clips of each layer into one bob set, in name order, and serves its atlases under the figure's path
+(`people/frank/man/body.indexed`). People not under `sprites/` keep the original's libraries and keys.
 
 ## Attack alerts
 

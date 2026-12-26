@@ -12,6 +12,7 @@ import {
   attackProgramsBySeq,
   carryWalkSeqs,
   clipLookupChain,
+  figureClips,
   type GfxAtomicProgram,
   gfxAtomicProgramsByAction,
   gfxWaitProgramsBySeq,
@@ -203,7 +204,8 @@ function withGlow(char: SettlerCharacter, glow: NonNullable<SettlerCharacter['gl
 }
 
 /** What one tribe's table is composed from: its looks, the loaded bob sets, each body's playable
- *  `[bobseq]` rows, and every human row, where a head clip is looked up whether or not the body draws it. */
+ *  `[bobseq]` rows, and every library's human row, where a head clip of a library's body is looked up whether or not the
+ *  body draws it. */
 export interface TribeCharacterInputs {
   readonly looks: ReadonlyMap<CharacterSpecId, readonly ResolvedLook[]>;
   readonly animalJobs?: ReadonlyMap<number, readonly ResolvedLook[]>;
@@ -296,7 +298,7 @@ export function tribeCharacters(
       const head = headBindingFor(
         binding,
         authoredHeads,
-        headClips(seqByName, tribeSeqs.heads, inputs.sequences),
+        headClips(seqByName, tribeSeqs.heads, figureClips(ir, look.bodyBmd) ?? inputs.sequences),
       );
       const heads = withBorrowedHeadClips(authoredHeads, layers.headsByStem, seqByName, binding.moving);
       return {

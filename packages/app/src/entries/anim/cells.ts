@@ -16,7 +16,7 @@ import { characterLabel, headLabel, pickWalkRow, type VikingCharacter } from './
  */
 
 /** The base sequence whose head the empty-headed carry variants borrow. */
-const WALK_SEQ = 'human_man_generic_walk';
+const WALK_SEQ = 'man/common/walk';
 
 /** Play every sequence, the walk once per head look, or the walk once per player colour. */
 export type GalleryView = 'anim' | 'heads' | 'colors';

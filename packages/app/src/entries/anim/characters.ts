@@ -116,7 +116,7 @@ export function characterStems(
  */
 export function pickWalkRow(rows: readonly BobSeqRow[]): BobSeqRow | undefined {
   const eightDir = (r: BobSeqRow): boolean => clipDirs(r.length) === GALLERY_DIRS;
-  const plainWalk = rows.find((r) => /_walk$/i.test(r.name) && eightDir(r));
+  const plainWalk = rows.find((r) => /[_/]walk$/i.test(r.name) && eightDir(r));
   if (plainWalk !== undefined) return plainWalk;
   const longestEightDir = rows
     .filter(eightDir)

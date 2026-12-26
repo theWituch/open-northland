@@ -3,6 +3,7 @@ export * from './bob-atlases.js';
 export * from './building-looks.js';
 export * from './cadaver.js';
 export * from './catalog/animal-locomotion.js';
+export * from './catalog/bob-sets.js';
 export * from './catalog/carried-load-band.js';
 export * from './catalog/chest-types.js';
 export * from './catalog/learned-good-includes.js';

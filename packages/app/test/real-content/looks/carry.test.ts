@@ -73,8 +73,8 @@ describe.runIf(hasRealIr())('the [gfxwalkatomic] carry table binds against decod
     // loaded gait. The source binds it to the potion pot (`logicgoodtype 12`).
     const ir = rawIrUnderTest() as ContentIr;
     const carrySeqs = carryWalkSeqs(ir, VIKING_ANIM_TRIBE, CHARACTER_SPECS.civilian.logicJob);
-    expect(carrySeqs.get('honey')).toBe('human_man_generic_walk_potion');
-    expect(carrySeqs.get('wool')).toBe('human_man_generic_walk_flour');
+    expect(carrySeqs.get('honey')).toBe('man/common/walk_potion');
+    expect(carrySeqs.get('wool')).toBe('man/common/walk_flour');
   });
 
   it('gives the soldier its empty walk for every good - a warrior never shows a load', async () => {

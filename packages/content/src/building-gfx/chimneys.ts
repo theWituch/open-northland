@@ -1,5 +1,5 @@
+import { bobSetName } from '@open-northland/data';
 import type { ChimneyLookup, ChimneyPoint } from '@open-northland/render';
-import { bmdAtlasBase } from '../ir/joins.js';
 import type { ContentIr } from '../ir/rows.js';
 import { HOUSE_ATLAS } from './families.js';
 
@@ -16,7 +16,7 @@ function bobSetOf(stem: string): string {
 export function chimneyLookup(ir: ContentIr | null): ChimneyLookup {
   const byBody = new Map<string, ChimneyPoint[]>();
   for (const row of ir?.buildingChimneyPoints ?? []) {
-    const body = `${bmdAtlasBase(row.bmd)}:${row.bobId}`;
+    const body = `${bobSetName(row.bmd)}:${row.bobId}`;
     const points = byBody.get(body);
     const point = { x: row.x, y: row.y, smoke: row.smoke };
     if (points === undefined) byBody.set(body, [point]);

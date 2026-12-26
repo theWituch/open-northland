@@ -793,8 +793,8 @@ these choices for the holes:
   (approximation: the ruin landscape type is unidentified, see above).
 - A handcart or ox cart whose commander rides inside and is a trader (25) or carrier (24) is not drawn
   as the cart. Its place shows the trader's driving figure, the man and his cart in one human frame:
-  `[gfxwalkatomic]` job 25 with the cart good (`human_man_z00Trader_walk` for good 59,
-  `human_man_z01TraderOx_walk` for 60) while it drives, `[gfxanimatomic]` action 2 or 3 standing, in the
+  `[gfxwalkatomic]` job 25 with the cart good (`man/trader/walk_handcart` for good 59,
+  `man/trader/walk_ox_cart` for 60) while it drives, `[gfxanimatomic]` action 2 or 3 standing, in the
   commander's tribe and player colours through the human palette patched by the `randompalette.ini`
   recipe `good_HandCart` or `good_OxCart` (original behavior, unconfirmed against
   the running game), which the IR carries as `humanPalettes.cartRecipes`. A parked cart, or one whose trader walks outside to load, draws its

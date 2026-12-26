@@ -144,12 +144,12 @@ describe('extractBobSequences', () => {
       '[bobseq]',
       'imagelib "CR_Hum_Body_00.bmd"',
       'shadowlib "CR_Hum_Body_00_S.bmd"',
-      'seq "human_man_generic_walk" 1988 96',
-      'seq "human_man_woodcutter_work_woodcutting" 5106 120',
+      'seq "man/common/walk" 1988 96',
+      'seq "man/woodcutter/chop" 5106 120',
       'seq "broken" 42', // missing length -> skipped, rest of record kept
       '[bobseq]',
       'imagelib "CR_Hum_Body_05.bmd"',
-      'seq "human_man_generic_walk" 1988 96',
+      'seq "man/common/walk" 1988 96',
       '[bobseq]', // no imagelib -> dropped
       'seq "orphan" 1 8',
     ].join('\n'),
@@ -161,14 +161,14 @@ describe('extractBobSequences', () => {
         imagelib: 'cr_hum_body_00.bmd',
         shadowlib: 'cr_hum_body_00_s.bmd',
         sequences: [
-          { name: 'human_man_generic_walk', start: 1988, length: 96 },
-          { name: 'human_man_woodcutter_work_woodcutting', start: 5106, length: 120 },
+          { name: 'man/common/walk', start: 1988, length: 96 },
+          { name: 'man/woodcutter/chop', start: 5106, length: 120 },
         ],
         source: { file: 'animations.ini', block: 'bobseq', layer: 'mod' },
       },
       {
         imagelib: 'cr_hum_body_05.bmd',
-        sequences: [{ name: 'human_man_generic_walk', start: 1988, length: 96 }],
+        sequences: [{ name: 'man/common/walk', start: 1988, length: 96 }],
         source: { file: 'animations.ini', block: 'bobseq', layer: 'mod' },
       },
     ]);
@@ -245,7 +245,7 @@ describe('extractGfxAnimAtomics', () => {
           'logicinhouseatomicsubid 2',
           'logicatomicaction 47',
           'gfxanimmode 0',
-          'gfxbobseqbody "human_man_Baker_shovel"',
+          'gfxbobseqbody "man/baker/shovel"',
           'gfxanimframelist 0 1 2',
           '[gfxanimatomic]', // the mode-2 program - body-less, so this extractor must not emit it
           'logictribe 1',
@@ -262,7 +262,7 @@ describe('extractGfxAnimAtomics', () => {
         tribe: 1,
         job: 20,
         action: 47,
-        bodySeq: 'human_man_Baker_shovel',
+        bodySeq: 'man/baker/shovel',
         dirFrames: [[0, 1, 2]],
         mode: 0,
         subId: 2,
@@ -477,7 +477,7 @@ describe('extractGfxInHousePrograms', () => {
       'logicjob 20',
       'logicatomicaction 47',
       'gfxanimmode 0',
-      'gfxbobseqbody "human_man_Baker_knead"',
+      'gfxbobseqbody "man/baker/knead"',
       'gfxanimframelist 0 1 2',
       '[gfxanimatomic]', // mode 2 but scripts nothing -> dropped
       'logictribe 1',
@@ -591,6 +591,45 @@ describe('extractJobBaseGraphics', () => {
         randomPalettes: ['grizzu'],
       },
     ]);
+  });
+});
+
+describe('figures and clips named by folder', () => {
+  it('reads the layers of a figure and its heads in slot order', () => {
+    const [binding] = extractJobBaseGraphics(
+      parseIniSections(`[jobbasegraphics]
+logictribe 2
+logicjob 6
+figure "people/north/cook"
+heads "hat" "bald" "hat"
+`),
+    );
+    expect(binding?.body).toEqual([
+      {
+        index: 0,
+        bmd: 'sprites/people/north/cook/body.bmd',
+        shadowBmd: 'sprites/people/north/cook/shadow.bmd',
+      },
+    ]);
+    expect(binding?.head.map(({ index, bmd }) => [index, bmd])).toEqual([
+      [0, 'sprites/people/north/cook/head_hat.bmd'],
+      [1, 'sprites/people/north/cook/head_bald.bmd'],
+      [2, 'sprites/people/north/cook/head_hat.bmd'],
+    ]);
+  });
+
+  it('reads `clip` and `headclip` as the body and head clip of a record', () => {
+    const [walk] = extractGfxWalkAtomics(
+      parseIniSections(`[gfxwalkatomic]
+logictribe 2
+logicjob 6
+logicgoodtype 3
+clip "cook/common/walk_pot"
+headclip "cook/common/walk"
+`),
+      { file: 'animations.ini', layer: 'mod' },
+    );
+    expect(walk).toMatchObject({ bodySeq: 'cook/common/walk_pot', headSeq: 'cook/common/walk' });
   });
 });
 

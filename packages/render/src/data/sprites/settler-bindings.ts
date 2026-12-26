@@ -93,8 +93,8 @@ export interface SettlerStateBinding {
   };
   /**
    * The look a cart takes on while this character's trade commands it from inside, by vehicle type: the
-   * driver and his cart drawn as one figure (the trader's `human_man_z00Trader_walk` handcart and
-   * `human_man_z01TraderOx_walk` ox cart), `idle` standing and `moving` driving.
+   * driver and his cart drawn as one figure (the trader's `man/trader/walk_handcart` handcart and
+   * `man/trader/walk_ox_cart` ox cart), `idle` standing and `moving` driving.
    */
   readonly cartDrive?: Readonly<Record<number, CartDriveAnim>>;
 }
@@ -107,7 +107,7 @@ export interface CartDriveAnim {
 
 /**
  * The generic hauling look plus an optional per-good table, since the original draws a different carry
- * cycle per hauled good (`human_man_generic_walk_wood`, `_walk_stone`, `_walk_fish`).
+ * cycle per hauled good (`man/common/walk_wood`, `_walk_stone`, `_walk_fish`).
  */
 export interface CarryingBinding {
   readonly idle?: SpriteFrameRef;

@@ -43,14 +43,11 @@ describe('buildHumanBindings', () => {
   it('derives the settler walk/chop/carry anims from the decoded sequences', () => {
     // Starts off the committed fallback ranges, so a binding that ignored the manifest would fail.
     const seqs = new Map([
-      ['human_man_generic_walk', { name: 'human_man_generic_walk', start: 2988, length: 96 }],
+      ['man/common/walk', { name: 'man/common/walk', start: 2988, length: 96 }],
       // Idle is the WAIT sequence played SINGLE-direction (57 isn't ×8) - the full loop, not a frozen hold.
-      ['human_man_generic_wait', { name: 'human_man_generic_wait', start: 2931, length: 57 }],
-      [
-        'human_man_woodcutter_work_woodcutting',
-        { name: 'human_man_woodcutter_work_woodcutting', start: 6106, length: 120 },
-      ],
-      ['human_man_generic_walk_wood', { name: 'human_man_generic_walk_wood', start: 5580, length: 96 }],
+      ['man/common/wait', { name: 'man/common/wait', start: 2931, length: 57 }],
+      ['man/woodcutter/chop', { name: 'man/woodcutter/chop', start: 6106, length: 120 }],
+      ['man/common/walk_wood', { name: 'man/common/walk_wood', start: 5580, length: 96 }],
     ]);
     const bindings = buildHumanBindings(seqs);
     expect(bindings.settler).toEqual({
@@ -310,12 +307,12 @@ describe('characterBinding', () => {
 
   it('uses the tribe-authored pickup variant when its well action has no fountain program', () => {
     const seqs = new Map([
-      ['human_man_generic_wait', { name: 'human_man_generic_wait', start: 100, length: 8 }],
-      ['human_man_fountain_push', { name: 'human_man_fountain_push', start: 200, length: 16 }],
-      ['human_man_generic_pick_up', { name: 'human_man_generic_pick_up', start: 300, length: 16 }],
+      ['man/common/wait', { name: 'man/common/wait', start: 100, length: 8 }],
+      ['man/common/pump_water', { name: 'man/common/pump_water', start: 200, length: 16 }],
+      ['man/common/pick_up', { name: 'man/common/pick_up', start: 300, length: 16 }],
     ]);
     const programsByAction = new Map([
-      [WELL_DRAW_ATOMIC, new Map([['human_man_generic_pick_up', { dirFrames: [[0, 1, 2]], mode: 0 }]])],
+      [WELL_DRAW_ATOMIC, new Map([['man/common/pick_up', { dirFrames: [[0, 1, 2]], mode: 0 }]])],
     ]);
 
     expect(
@@ -377,14 +374,11 @@ describe('characterBinding', () => {
 
   it('reaps herb with the wheat scythe program, the clip the source binds to the herb guy', () => {
     const seqs = new Map([
-      ['human_man_generic_wait', { name: 'human_man_generic_wait', start: 100, length: 8 }],
-      [
-        'human_man_farmer_work_reap_grain',
-        { name: 'human_man_farmer_work_reap_grain', start: 400, length: 88 },
-      ],
+      ['man/common/wait', { name: 'man/common/wait', start: 100, length: 8 }],
+      ['man/farmer/reap', { name: 'man/farmer/reap', start: 400, length: 88 }],
     ]);
     // One program per action: `[gfxanimatomic]` job 18 action 29 and job 29 action 31 both name the reap.
-    const reap = new Map([['human_man_farmer_work_reap_grain', { dirFrames: [[51, 50, 49]], mode: 0 }]]);
+    const reap = new Map([['man/farmer/reap', { dirFrames: [[51, 50, 49]], mode: 0 }]]);
     const programsByAction = new Map([
       [WHEAT_HARVEST_ATOMIC, reap],
       [HERB_HARVEST_ATOMIC, reap],

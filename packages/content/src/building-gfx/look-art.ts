@@ -1,4 +1,4 @@
-import { type ContentSet, defaultLook } from '@open-northland/data';
+import { bobSetName, type ContentSet, defaultLook } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import type {
   BuildingBobRef,
@@ -9,7 +9,6 @@ import type {
   LookStageArt,
 } from '@open-northland/render';
 import { buildingLevelForType, systems } from '@open-northland/sim';
-import { bmdAtlasBase } from '../ir/joins.js';
 import type { BuildingBobRow, BuildingOverlayRow, ConstructionLayerRow, ContentIr } from '../ir/rows.js';
 import { DEFAULT_BUILDING_FAMILY } from './families.js';
 import { landscapeOverlayRefs } from './landscape-overlays.js';
@@ -77,7 +76,7 @@ function recordKey(tribeId: number, editName: string, typeId: number): string {
 /** The atlas page a row draws from, or null for the building kind's own layer, which it draws by bare
  *  bob id. */
 export function pageOf(row: { readonly bmd: string; readonly paletteName: string }): string | null {
-  const base = bmdAtlasBase(row.bmd);
+  const base = bobSetName(row.bmd);
   if (
     `${base}.bmd` === DEFAULT_BUILDING_FAMILY.bmdBasename &&
     row.paletteName === DEFAULT_BUILDING_FAMILY.paletteName

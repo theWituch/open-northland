@@ -1,7 +1,5 @@
-import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { packIndexedBobAtlas } from '@open-northland/formats/atlas/index';
-import { decodeBmd } from '@open-northland/formats/bmd/index';
 import { buildPaletteLutImage } from '@open-northland/formats/image';
 import { type PaletteAlias, paletteAliasMap, type VehicleGraphicsBinding } from '@open-northland/formats/ini';
 import { decodePcx } from '@open-northland/formats/pcx';
@@ -59,7 +57,7 @@ export async function convertVehiclePaletteFamilies(
       continue;
     }
     try {
-      const atlas = packIndexedBobAtlas(decodeBmd(await readFile(source.path)));
+      const atlas = packIndexedBobAtlas(await source.readBmd());
       const { image } = await writeSourceBobAtlas(atlases, source.rel, INDEXED_ATLAS_SUFFIX, atlas);
       indexed.push(image);
     } catch (err) {
@@ -96,7 +94,7 @@ async function readFamilyPalette(
   const file = aliases.get(name);
   const source = file === undefined ? undefined : tree.get(file);
   if (source === undefined) throw new Error(`palette ${name} not found in any source layer`);
-  const palette = decodePcx(await readFile(source.path)).palette;
+  const palette = decodePcx(await source.read()).palette;
   if (palette === undefined) throw new Error(`palette ${name} has no 256-colour trailer`);
   return palette;
 }

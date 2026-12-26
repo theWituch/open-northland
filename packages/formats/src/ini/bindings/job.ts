@@ -3,6 +3,7 @@
  * `[jobbasegraphics]`/`[jobchangegraphics]` one.
  */
 
+import { figureLayerRef } from '@open-northland/data';
 import type { RuleProp, RuleSection } from '../grammar.js';
 import {
   getPaletteName,
@@ -10,7 +11,7 @@ import {
   normalizeOptionalPath,
   normalizePaletteName,
 } from '../ir-fields.js';
-import { findProps, getInt } from '../props.js';
+import { findProp, findProps, getInt, getStr } from '../props.js';
 import { type BmdPaletteBinding, readBmdPaletteBindings } from './bmd-palette.js';
 
 /**
@@ -67,7 +68,8 @@ export interface IndexedBobManager {
 /**
  * One human's full graphics binding from a `[jobbasegraphics]` record: a body bob plus zero-or-more
  * numbered head bobs, each a `gfxbobmanagerbody/head <index> "<bmd>" ["<shadow>"]` line whose leading
- * int shifts the `.bmd` path off `values[0]`. Palettes split three ways: `gfxpalettebasebody` and
+ * int shifts the `.bmd` path off `values[0]`. A figure kept as one file per clip is named by its folder
+ * instead, `figure "people/frank/man"`, and its heads in slot order, `heads "bald" "bald"`. Palettes split three ways: `gfxpalettebasebody` and
  * `gfxpalettebasehead` colour the two bob sets, and each `gfxpaletterandom` line names a
  * `randompalette.ini` recipe the human may roll.
  */
@@ -121,8 +123,18 @@ function extractIndexedGraphics(
       const slot = parseIndexedBobManager(p);
       if (slot !== undefined) body.push(slot);
     }
+    const figure = getStr(sec, 'figure');
+    if (figure !== undefined)
+      body.push({
+        index: 0,
+        bmd: figureLayerRef(figure, 'body'),
+        shadowBmd: figureLayerRef(figure, 'shadow'),
+      });
     if (body.length === 0) continue;
     const head: IndexedBobManager[] = [];
+    if (figure !== undefined)
+      for (const [index, name] of (findProp(sec, 'heads')?.values ?? []).entries())
+        head.push({ index, bmd: figureLayerRef(figure, `head_${name}`), shadowBmd: undefined });
     for (const p of findProps(sec, 'gfxbobmanagerhead')) {
       const slot = parseIndexedBobManager(p);
       if (slot !== undefined) head.push(slot);

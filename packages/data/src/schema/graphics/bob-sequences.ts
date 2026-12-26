@@ -7,7 +7,7 @@ import { Provenance } from '../record.js';
  * is `length / dirs` (8 facings for these sprites).
  */
 export const BobSequence = z.strictObject({
-  /** The exact `seq "<name>"` key, e.g. `human_man_generic_walk`. */
+  /** The exact `seq "<name>"` key, e.g. `man/common/walk`. */
   name: z.string(),
   /** The run's first bob id (frame 0 of direction 0). */
   start: z.number().int().nonnegative(),

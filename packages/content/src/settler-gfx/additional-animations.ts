@@ -125,7 +125,7 @@ function workAndBabyGestures(
   gfx: CharacterGfx,
 ): SettlerStateBinding {
   if (spec.gfxJobs[0] === JOB_DRUID) {
-    const work = sequences.get('human_man_Druid_work');
+    const work = sequences.get('man/druid/brew');
     if (work?.length === 16 && hasOwnHeads(work, gfx)) {
       // The druid's production programs call action 4/subId 0 beside the cauldron. Approximation:
       // play the unbound work strip once over that window instead of the ordinary wait gesture.
@@ -177,9 +177,9 @@ export function withAdditionalAnimations(
   const attacks = choices.length > 1 ? { byAtomicChoices: { [ATTACK_ATOMIC]: choices } } : {};
   const prefix = spec.walkSeq === undefined ? undefined : BOW_PREFIXES[spec.walkSeq];
   if (prefix === undefined) {
-    const jump = sequences.get('human_man_generic_happy_jump');
+    const jump = sequences.get('man/common/jump');
     const cheer =
-      spec.attack === 'human_man_Civilian_Fight_punch' && jump !== undefined && hasOwnHeads(jump, gfx)
+      spec.attack === 'man/common/fight_punch' && jump !== undefined && hasOwnHeads(jump, gfx)
         ? {
             [CHEER_ATOMIC]: {
               start: jump.start,

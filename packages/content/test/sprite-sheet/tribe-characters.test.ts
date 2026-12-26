@@ -34,7 +34,7 @@ const FRANK = 2;
 const WERESNAKE = 5;
 const BOBS = 'data/engine2d/bin/bobs';
 
-const CIVILIAN_SEQS = ['human_man_generic_walk', 'human_man_generic_wait'];
+const CIVILIAN_SEQS = ['man/common/walk', 'man/common/wait'];
 const WARRIOR_SEQS = ['human_man_warrior_empty_walk', 'human_man_warrior_empty_wait'];
 
 function row(tribe: number, job: number, body: string): JobGraphicsRow {
@@ -278,6 +278,49 @@ describe('tribeCharacters', () => {
     // Job 31's own body binds nothing, so the spec takes the civilian body behind it in the chain.
     expect(table?.byJob[JOB_SOLDIER_UNARMED]).toBeUndefined();
     expect(table?.default).toBeDefined();
+  });
+
+  it('reads a head clip of a figure from its own clips, not from a library of the same names', () => {
+    const body = 'sprites/people/frank/man/body.bmd';
+    const clip = (name: string, start: number): BobSeqRow => ({ name, start, length: 8 });
+    const figureIr: ContentIr = {
+      jobGraphics: [{ ...row(FRANK, JOB_CIVILIST, ''), body }],
+      gfxWalkAtomics: [
+        {
+          tribe: FRANK,
+          job: JOB_CIVILIST,
+          goodType: 0,
+          bodySeq: 'man/common/walk',
+          headSeq: 'man/common/walk_stooped',
+          dirFrames: [],
+        },
+      ],
+      bobSequences: [
+        { imagelib: 'cr_hum_body_00.bmd', sequences: [clip('man/common/walk_stooped', 800)] },
+        {
+          imagelib: body,
+          sequences: [
+            clip('man/common/wait', 0),
+            clip('man/common/walk', 8),
+            clip('man/common/walk_stooped', 16),
+          ],
+        },
+      ],
+    };
+    const inputs = inputsFor(FRANK, ['people/frank/man/body'], CIVILIAN_SEQS, figureIr);
+    const headed = new Map(
+      [...(inputs.looks as ReadonlyMap<string, ResolvedLook[]>)].map(([spec, looks]) => [
+        spec,
+        looks.map((look) => ({ ...look, headStems: ['head'] })),
+      ]),
+    );
+    inputs.layersByBody.set('people/frank/man/body', {
+      body: layer(),
+      headsByStem: new Map([['head', layer()]]),
+    });
+    const moving = tribeCharacters(figureIr, [], FRANK, { ...inputs, looks: headed as never })?.default
+      .headBinding?.moving;
+    expect(moving).toMatchObject({ start: 16 });
   });
 
   it('drops a feet-calibrated body and its silhouette by the same shift', () => {

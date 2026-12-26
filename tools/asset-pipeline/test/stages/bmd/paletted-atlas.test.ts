@@ -1,5 +1,4 @@
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
 import {
   type AtlasAlphaMode,
   type BobAtlas,
@@ -10,7 +9,7 @@ import {
   packBobAtlas,
   packIndexedBobAtlas,
 } from '@open-northland/formats/atlas/index';
-import { type Bmd, BOB_TYPE_DOUBLE8BIT, decodeBmd } from '@open-northland/formats/bmd/index';
+import { type Bmd, BOB_TYPE_DOUBLE8BIT } from '@open-northland/formats/bmd/index';
 import { paletteAliasMap } from '@open-northland/formats/ini';
 import { decodePcx } from '@open-northland/formats/pcx';
 import { decodeGreyAlphaPng } from '@open-northland/formats/png';
@@ -87,13 +86,13 @@ describe.runIf(dataRoot !== undefined && existsSync(dataRoot))('every pack bindi
     for (const [bmdRef, names] of paletteNamesByBmd) {
       const source = tree.get(bmdRef);
       if (source === undefined) continue;
-      const bmd = decodeBmd(await readFile(source.path));
+      const bmd = await source.readBmd();
       const alpha: AtlasAlphaMode = buildTimeBmds.has(bmdRef) ? 'build-time' : 'per-pixel';
       const coverage = coverageBobs.get(bmdRef);
       const options = { alpha, ...(coverage === undefined ? {} : { coverageBobs: coverage }) };
       for (const name of names) {
         const pcx = tree.get(pcxByName.get(name) ?? '');
-        const palette = pcx === undefined ? undefined : decodePcx(await readFile(pcx.path)).palette;
+        const palette = pcx === undefined ? undefined : decodePcx(await pcx.read()).palette;
         if (palette === undefined) continue;
         expectColouredTwin(bmd, palette, options, `${bmdRef} through ${name}`);
         checked++;

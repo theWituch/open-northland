@@ -12,27 +12,27 @@ import {
 // carry - which sequence drives which state, the windup offset, and the harvest lengths.
 
 export const DIRS = 8;
-export const WALK_SEQ = 'human_man_generic_walk';
+export const WALK_SEQ = 'man/common/walk';
 // The standing idle loop - the original plays it, not a frozen frame, whenever a settler stands.
-export const WAIT_SEQ = 'human_man_generic_wait';
-export const CHOP_SEQ = 'human_man_woodcutter_work_woodcutting';
+export const WAIT_SEQ = 'man/common/wait';
+export const CHOP_SEQ = 'man/woodcutter/chop';
 // The `viking_collector_harvest_*` names are logic atomic animations, never body bobseqs; the generic man
 // body authors one work clip per trade instead (source basis "Gathering work animations").
-export const SHOVEL_SEQ = 'human_man_clayworker_work_shovel';
+export const SHOVEL_SEQ = 'man/digger/shovel';
 // The shared mining strike: `[gfxanimatomic]` actions 25/27/28 (stone, iron, gold) all map to
 // `stonecrushing`; the man body authors no separate miner/pickaxe sequence.
-export const STONECRUSH_SEQ = 'human_man_stonecrusher_work_stonecrushing';
+export const STONECRUSH_SEQ = 'man/stone_breaker/break';
 // The `constructionworker` swing. Its 42-frame strip is 6 direction blocks, not a clean ×8, so only the
 // `[gfxanimatomic]` action-39 frame lists (13 entries/dir, impact holds baked in) lay it out.
-export const HAMMER_SEQ = 'human_man_constructionworker_Work_Hammer';
+export const HAMMER_SEQ = 'man/builder/hammer';
 // The farmer's three field clips, the render side of `setatomic 18 29/34/35` (reap, sow, water). None is a
 // clean ×8 strip cut (66 / 120 / 96 frames; the `[gfxanimatomic]` job-18 lists cut 24/23/29 per dir), so
 // only their extracted frame lists lay them out.
-export const REAP_SEQ = 'human_man_farmer_work_reap_grain';
-export const SOW_SEQ = 'human_man_farmer_work_sow';
-export const WATER_SEQ = 'human_man_farmer_work_water';
-export const PICKUP_SEQ = 'human_man_generic_pick_up';
-export const WALK_WOOD_SEQ = 'human_man_generic_walk_wood';
+export const REAP_SEQ = 'man/farmer/reap';
+export const SOW_SEQ = 'man/farmer/sow';
+export const WATER_SEQ = 'man/farmer/water';
+export const PICKUP_SEQ = 'man/common/pick_up';
+export const WALK_WOOD_SEQ = 'man/common/walk_wood';
 
 // The known-good ranges (verified against an owned copy: walk 1988/96, chop 5106/120, walk_wood 4580/96),
 // kept as the fallback when the manifest is absent.

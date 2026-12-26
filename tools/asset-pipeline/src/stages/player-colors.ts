@@ -1,13 +1,14 @@
-import { readFile } from 'node:fs/promises';
 import {
   type BobSequenceSet,
+  bobSetName,
+  isHumanBobSet,
   type LandscapeGfx,
   type LandscapeType,
   wallFamilyOf,
   wallTakesOwnerPalette,
 } from '@open-northland/data';
 import { packIndexedBobAtlas } from '@open-northland/formats/atlas/index';
-import { type Bmd, decodeBmd } from '@open-northland/formats/bmd/index';
+import type { Bmd } from '@open-northland/formats/bmd/index';
 import { type BmdPaletteBinding, normalizeAssetPath } from '@open-northland/formats/ini';
 import { decodePcx } from '@open-northland/formats/pcx';
 import {
@@ -25,11 +26,10 @@ import type { SourceAssetIndex } from './source-files.js';
 const CREATURES_DIR = 'Data/engine2d/bin/palettes/creatures';
 /** The reference palette the synthetic (no-original) player colours are toned from. */
 const SYNTHETIC_REFERENCE_PCX = 'player01.pcx';
-/** Human character bobs get the recolourable indexed atlas; everything else keeps its baked RGB atlas. */
-const CHARACTER_BMD_RE = /(^|\/)cr_hum_/i;
-/** Whether `bmd` is a human character body or head, which the app draws from its indexed atlas. */
+/** Whether `bmd` is a human character body or head, which the app draws from its indexed atlas; everything else
+ *  keeps its baked RGB atlas. */
 export function isCharacterBmd(bmd: string): boolean {
-  return CHARACTER_BMD_RE.test(bmd);
+  return isHumanBobSet(bobSetName(bmd));
 }
 
 /** The guidepost bob. Its board-text indices 23-30 sit inside the `playerNN.pcx` player ramp and those
@@ -73,7 +73,7 @@ const SIGN_BMD = 'data/engine2d/bin/bobs/ls_temp.bmd';
 async function readCreaturePalette(tree: SourceAssetIndex, file: string): Promise<Uint8Array> {
   const source = tree.get(normalizeAssetPath(`${CREATURES_DIR}/${file}`));
   if (source === undefined) throw new Error(`player-colors: ${file} not found in any source layer`);
-  const pal = decodePcx(await readFile(source.path)).palette;
+  const pal = decodePcx(await source.read()).palette;
   if (pal === undefined) throw new Error(`player-colors: ${file} has no 256-colour palette trailer`);
   return pal;
 }
@@ -100,7 +100,7 @@ export async function convertPlayerPaletteAtlases(
       continue;
     }
     try {
-      const indexed = packIndexedBobAtlas(decodeBmd(await readFile(source.path)));
+      const indexed = packIndexedBobAtlas(await source.readBmd());
       for (const [at, color] of PLAYER_COLORS.entries()) {
         const palette = palettes[at];
         if (palette === undefined) continue;
@@ -127,7 +127,7 @@ export async function convertSignPlayerAtlases(
 ): Promise<number> {
   const source = tree.get(normalizeAssetPath(SIGN_BMD));
   if (source === undefined) throw new Error('sign atlases: ls_temp.bmd not found in any source layer');
-  const indexed = packIndexedBobAtlas(decodeBmd(await readFile(source.path)));
+  const indexed = packIndexedBobAtlas(await source.readBmd());
   const reference = await readCreaturePalette(tree, SYNTHETIC_REFERENCE_PCX);
   const synthetic = PLAYER_COLORS.filter((color) => color.source.kind === 'synthetic');
   for (const color of synthetic) {
@@ -176,7 +176,7 @@ export async function convertIndexedCharacterAtlases(
     }
     let bmd: Bmd;
     try {
-      bmd = decodeBmd(await readFile(source.path));
+      bmd = await source.readBmd();
     } catch (err) {
       reportMissing('player colours', `indexed ${bmdRef}`, errorMessage(err));
       continue;
