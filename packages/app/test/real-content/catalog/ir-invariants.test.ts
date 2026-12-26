@@ -144,8 +144,7 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
   });
 
   it('every vehicle graphics frame lands inside its body atlas, and the ships take the player palettes', () => {
-    // The join resolves `[bobseq]`-relative cart records and raw ship records onto one bob-id space;
-    // an off-by-one against the sequence starts would draw a frame of the wrong facing or nothing.
+    // The join resolves clip-relative records onto the figure's bob ids; an off-by-one against the sequence starts would draw a frame of the wrong facing or nothing.
     const ir = rawIrUnderTest() as ContentIr;
     const rows = ir.vehicleGraphics ?? [];
     expect(rows.length).toBeGreaterThan(0);
@@ -156,7 +155,7 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
       const bobIds = new Set(atlas?.frames.map((f) => f.bobId));
       const frames = [
         ...row.clips.flatMap((c) => c.dirFrames.flat()),
-        ...row.gaits.flatMap((g) => [...g.dirFrames.flat(), ...(g.turnFrames ?? []).flat()]),
+        ...row.gaits.flatMap((g) => g.dirFrames.flat()),
       ];
       if (frames.some((bobId) => !bobIds.has(bobId))) overruns.add(stem);
       const isShip = row.playerPalettes !== undefined;
@@ -164,10 +163,7 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
         row.bodyPalette.startsWith('human_ship'),
       );
     }
-    // The viking big ship binds the 32-frame `ve_test_ship.bmd` while its job rows index the 98-frame
-    // `ls_vehicles.bmd` layout, so its loaded hull (bob 66..94) has no frame there. That is the mod's
-    // data; any other overrun is a join fault.
-    expect([...overruns]).toEqual(['ve_test_ship']);
+    expect([...overruns]).toEqual([]);
   });
 
   it('every merged felled or mined good is calibrated or reported as a gap - never silently dead', async () => {

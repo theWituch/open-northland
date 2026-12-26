@@ -53,10 +53,10 @@ export function jobChangeRows(records: readonly JobBaseGraphicsBinding[]): JobCh
 }
 
 /** The rows without the shadows no figure has. A record names its figure alone, and a figure need not cast one. */
-export function withoutAbsentShadows(
-  rows: readonly JobGraphics[],
+export function withoutAbsentShadows<Row extends { readonly shadowBody?: string | undefined }>(
+  rows: readonly Row[],
   figures: readonly BobSequenceSet[],
-): JobGraphics[] {
+): (Omit<Row, 'shadowBody'> & Partial<Pick<Row, 'shadowBody'>>)[] {
   const cast = new Set(figures.map(({ shadowlib }) => shadowlib));
   return rows.map((row) => {
     const { shadowBody, ...rest } = row;

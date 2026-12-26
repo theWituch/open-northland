@@ -29,7 +29,7 @@ const ATTACK = 81;
 const DIRS = 8;
 
 const CART_BODY = 'data/engine2d/bin/bobs/cr_veh_body_00.bmd';
-const BIG_SHIP_BODY = 'data/engine2d/bin/bobs/ve_test_ship.bmd';
+const BIG_SHIP_BODY = 'sprites/vehicles/longship_large/body.bmd';
 
 /** Per-`<dir>` lists `base + dir` (one frame each). */
 const perDir = (base: number): number[][] => Array.from({ length: DIRS }, (_, d) => [base + d]);
@@ -75,13 +75,13 @@ const catapult = row({
     { action: ATTACK, dirFrames: perDirStrip(145, 40) },
   ],
 });
-/** The viking big ship: 32 baked frames, rows indexing the 98-frame layout for its loaded hull. */
+/** The big ship with a loaded hull its atlas lacks. */
 const vikingBigShip = row({
   tribe: VIKING,
   vehicleType: SHIP_BIG,
   body: BIG_SHIP_BODY,
   bodyPalette: 'human_ship01',
-  shadowBody: 'data/engine2d/bin/bobs/ve_test_ship_s.bmd',
+  shadowBody: 'sprites/vehicles/longship_large/shadow.bmd',
   playerPalettes: ['human_ship01', 'human_ship02', 'human_ship03'],
   clips: [
     { action: WAIT, dirFrames: perDir(0) },
@@ -106,9 +106,11 @@ describe('the vehicle look join', () => {
     expect([...stems].sort()).toEqual([
       'cr_veh_body_00.goods_bow',
       'cr_veh_body_00.oxcart',
-      've_test_ship.human_ship01',
+      'vehicles/longship_large/body.human_ship01',
     ]);
-    expect(shadowByStem.get('ve_test_ship.human_ship01')).toBe('ve_test_ship_s.shadow');
+    expect(shadowByStem.get('vehicles/longship_large/body.human_ship01')).toBe(
+      'vehicles/longship_large/shadow.shadow',
+    );
     expect(shadowByStem.has('cr_veh_body_00.oxcart')).toBe(false);
   });
 
@@ -173,13 +175,15 @@ describe('the vehicle look join', () => {
     expect(vehicleOwnerFamily([vikingOxcart, catapult])).toBeUndefined();
 
     const { stems, shadowByStem } = vehicleAtlasStems([vikingOxcart, vikingBigShip], family);
-    expect([...stems].sort()).toEqual(['cr_veh_body_00.oxcart', 've_test_ship.indexed']);
-    expect(shadowByStem.get('ve_test_ship.indexed')).toBe('ve_test_ship_s.shadow');
+    expect([...stems].sort()).toEqual(['cr_veh_body_00.oxcart', 'vehicles/longship_large/body.indexed']);
+    expect(shadowByStem.get('vehicles/longship_large/body.indexed')).toBe(
+      'vehicles/longship_large/shadow.shadow',
+    );
 
-    const stem = 've_test_ship.indexed';
+    const stem = 'vehicles/longship_large/body.indexed';
     const look = vehicleLook(vikingBigShip, new Set([stem]), drawable(stem, range(32)), family);
     expect(look).toMatchObject({ layer: stem, indexed: true });
-    const baked = 've_test_ship.human_ship01';
+    const baked = 'vehicles/longship_large/body.human_ship01';
     expect(vehicleLook(vikingBigShip, new Set([baked]), drawable(baked, range(32)))?.indexed).toBeUndefined();
     // A cart outside the family keeps its baked palette whatever LUT loaded.
     const cartStem = 'cr_veh_body_00.oxcart';
@@ -188,8 +192,8 @@ describe('the vehicle look join', () => {
     expect(cart?.indexed).toBeUndefined();
   });
 
-  it('drops the viking big ship’s loaded hull, whose bobs the 32-frame bake lacks, and keeps the rest', () => {
-    const stem = 've_test_ship.human_ship01';
+  it('drops a loaded hull whose bobs the atlas lacks, and keeps the rest', () => {
+    const stem = 'vehicles/longship_large/body.human_ship01';
     const look = vehicleLook(vikingBigShip, new Set([stem]), drawable(stem, range(32)));
     expect(look?.layer).toBe(stem);
     expect(look?.moving).toBeDefined();

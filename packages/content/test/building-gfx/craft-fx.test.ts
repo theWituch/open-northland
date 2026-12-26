@@ -26,7 +26,7 @@ function fixtureIr(): ContentIr {
         index: 651,
         editName: 'fx fire incense',
         logicType: 1,
-        bmd: 'data/engine2d/bin/bobs/ls_smoke.bmd',
+        bmd: 'sprites/effects/fire/body.bmd',
         paletteName: 'fire_incense',
         frames: [{ state: 1, bobIds: [66, 67, 68] }],
       },
@@ -34,7 +34,7 @@ function fixtureIr(): ContentIr {
         index: 649,
         editName: 'fx smoke',
         logicType: 1,
-        bmd: 'data/engine2d/bin/bobs/ls_smoke.bmd',
+        bmd: 'sprites/effects/smoke/body.bmd',
         paletteName: 'smoke',
         frames: [{ state: 1, bobIds: [0, 1, 2] }],
       },
@@ -42,7 +42,7 @@ function fixtureIr(): ContentIr {
         index: 653,
         editName: 'fx fire small',
         logicType: 1,
-        bmd: 'data/engine2d/bin/bobs/ls_smoke.bmd',
+        bmd: 'sprites/effects/fire/body.bmd',
         paletteName: 'fire',
         frames: [{ state: 1, bobIds: [172, 173] }],
       },
@@ -96,17 +96,22 @@ describe('the staged craft effects', () => {
   it('resolves each distinct staged name once to its record’s family and loop', () => {
     const refs = resolveCraftFxRefs(fixtureIr());
     expect(refs).toEqual([
-      { name: 'fx fire small', loop: { layer: 'ls_smoke.fire', frames: [172, 173] } },
-      { name: 'fx smoke', loop: { layer: 'ls_smoke.smoke', frames: [0, 1, 2] } },
+      { name: 'fx fire small', loop: { layer: 'effects/fire/body.fire', frames: [172, 173] } },
+      { name: 'fx smoke', loop: { layer: 'effects/smoke/body.smoke', frames: [0, 1, 2] } },
     ]);
-    expect([...craftFxAtlasStems(refs)].sort()).toEqual(['ls_smoke.fire', 'ls_smoke.smoke']);
+    expect([...craftFxAtlasStems(refs)].sort()).toEqual([
+      'effects/fire/body.fire',
+      'effects/smoke/body.smoke',
+    ]);
     expect(resolveCraftFxRefs(null)).toEqual([]);
   });
 
   it('binds only the effects whose family loaded, and nothing when none did', () => {
     const refs = resolveCraftFxRefs(fixtureIr());
-    const binding = buildCraftFxBinding(refs, new Set(['ls_smoke.smoke']));
-    expect(binding).toEqual({ byName: { 'fx smoke': { layer: 'ls_smoke.smoke', frames: [0, 1, 2] } } });
+    const binding = buildCraftFxBinding(refs, new Set(['effects/smoke/body.smoke']));
+    expect(binding).toEqual({
+      byName: { 'fx smoke': { layer: 'effects/smoke/body.smoke', frames: [0, 1, 2] } },
+    });
     expect(buildCraftFxBinding(refs, new Set())).toBeUndefined();
   });
 });

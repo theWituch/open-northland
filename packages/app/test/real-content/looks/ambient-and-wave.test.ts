@@ -1,5 +1,6 @@
 import { ADULT_ANIMAL_JOB } from '@open-northland/content/animal-gfx/bindings';
 import { AMBIENT_LOOK_BY_TRIBE, animalBodyStem } from '@open-northland/content/catalog/animal-roster';
+import { figureClips } from '@open-northland/content/ir/joins';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { bobSetName } from '@open-northland/data';
 import { describe, expect, it } from 'vitest';
@@ -13,14 +14,15 @@ function drawableBobIds(stem: string): Set<number> | null {
 }
 
 describe.runIf(hasRealIr())('ambient creature and ground-wave looks', () => {
-  it('every ambient species plays a sequence-less adult loop its served atlas draws', () => {
+  it('every ambient species plays an adult loop its served atlas draws', () => {
     const ir = rawIrUnderTest() as ContentIr;
     for (const [tribe, look] of AMBIENT_LOOK_BY_TRIBE) {
       const loop = (ir.gfxAtomics ?? []).find(
-        (r) => r.tribe === tribe && r.job === ADULT_ANIMAL_JOB && r.bodySeq === undefined,
+        (r) => r.tribe === tribe && r.job === ADULT_ANIMAL_JOB && r.bodySeq !== undefined,
       );
-      const bobIds = loop?.dirFrames[0] ?? [];
-      expect(bobIds.length, `tribe ${tribe} has no sequence-less adult loop`).toBeGreaterThan(0);
+      const start = figureClips(ir, look.body).get(loop?.bodySeq ?? '')?.start ?? Number.NaN;
+      const bobIds = loop?.dirFrames[0]?.map((frame) => start + frame) ?? [];
+      expect(bobIds.length, `tribe ${tribe} has no adult loop`).toBeGreaterThan(0);
       const drawable = drawableBobIds(animalBodyStem(look));
       expect(drawable, `tribe ${tribe} atlas is not served`).not.toBeNull();
       expect(bobIds.filter((id) => drawable?.has(id) !== true)).toEqual([]);

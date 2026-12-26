@@ -73,6 +73,22 @@ describe('tables that name the clips of a figure', () => {
     ]);
   });
 
+  it('gets the bob set and frames of a particle, whose record has no edit name', async () => {
+    const lines = [
+      '[Particel]',
+      'name "leaf"',
+      'figure "objects/trees"',
+      'gfxframes 3 "yew/still" 1 0',
+      'animloop 1',
+    ];
+    expect(await read(...lines)).toEqual([
+      'name leaf',
+      'bobmanager sprites/objects/trees/body.bmd',
+      'gfxframes 3 1 0',
+      'animloop 1',
+    ]);
+  });
+
   it('numbers the bodies chimneys stand on', async () => {
     const lines = [
       '[GfxChimneys]',
@@ -86,7 +102,7 @@ describe('tables that name the clips of a figure', () => {
   });
 
   it('leaves a record that names its libraries alone', async () => {
-    const lines = ['[GfxHouse]', 'EditName "cart"', 'GfxBobLibs "ls_vehicles.bmd"', 'GfxBobId 0 7'];
+    const lines = ['[GfxHouse]', 'EditName "cart"', 'GfxBobLibs "old_carts.bmd"', 'GfxBobId 0 7'];
     expect(await read(...lines)).toEqual(
       parseIniSections(lines.join('\n'))[0]?.props.map(({ key, values }) => [key, ...values].join(' ')),
     );

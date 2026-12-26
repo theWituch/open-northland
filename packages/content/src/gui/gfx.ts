@@ -1,7 +1,15 @@
-import { HypertextBook, ObjectHelp } from '@open-northland/data';
+import {
+  bobSetName,
+  figureLayerRef,
+  GUI_WINDOW_FIGURE,
+  HypertextBook,
+  ObjectHelp,
+} from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import type { SpriteLayer, TextureSource } from '@open-northland/render';
-import { loadLayer } from '../ir/load.js';
+import { figureClips } from '../ir/joins.js';
+import { loadIr, loadLayer } from '../ir/load.js';
+import type { BobSeqRow } from '../ir/rows.js';
 import { fetchJsonOrNull, loadTextureIfPresent } from '../net.js';
 import { type ContentFetch, contentFetch, contentUrl } from '../url.js';
 
@@ -40,7 +48,7 @@ export function guiPaletteRow(name: GuiPaletteName): number {
 }
 
 /** `loadLayer` stem of the whole-HUD bob sheet (tool panel, order buttons, window frames, bars). */
-const GUI_WINDOW_STEM = 'ls_gui_window';
+const GUI_WINDOW_STEM = bobSetName(figureLayerRef(GUI_WINDOW_FIGURE, 'body'));
 /** Path (relative to a `/bobs/` stem) of the recolourable indexed atlas: `<sheet>.indexed`. */
 const INDEXED_GUI_SUFFIX = 'indexed';
 /** The `/bobs/` stem of the GUI palette LUT PNG. */
@@ -63,6 +71,11 @@ const GUI_ROOT = '/gui';
 /** The recolourable indexed GUI sheet. Throws `MissingAtlasError` when the decoded files are absent. */
 export function loadGuiWindowIndexed(): Promise<SpriteLayer> {
   return loadLayer(`${GUI_WINDOW_STEM}.${INDEXED_GUI_SUFFIX}`);
+}
+
+/** The clips of the GUI sheet by name; empty without the IR. */
+export async function loadGuiWindowClips(): Promise<ReadonlyMap<string, BobSeqRow>> {
+  return figureClips(await loadIr(), GUI_WINDOW_STEM);
 }
 
 /**

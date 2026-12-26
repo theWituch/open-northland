@@ -4,8 +4,8 @@ import { iniBytesToSections, type RuleProp, type RuleSection } from '@open-north
 import { resolveSourceFile, type SourceRoots } from '../roots.js';
 import { type Figure, readFigures } from './clip-sprites.js';
 
-/** The folders of `sprites/` whose figures the tables of houses and landscape objects draw. */
-const DRAWN_KINDS = ['buildings', 'objects'] as const;
+/** The folders of `sprites/` whose figures the tables of houses, landscape objects and particles draw. */
+const DRAWN_KINDS = ['buildings', 'effects', 'interface', 'objects'] as const;
 
 /** A clip name that draws nothing. */
 const NOTHING = '';
@@ -44,13 +44,20 @@ const CLIP_VALUES: ReadonlyMap<
   ['GfxOverlay', { at: 6, list: true }],
   ['GfxFrames', { at: 1, list: true }],
   ['GfxChimneyPoint', { at: 0 }],
+  ['gfxframes', { at: 1, list: true }],
 ]);
 
 /** A `GfxOverlay` line of any other type names no clip. */
 const ANIMATED_OVERLAY_TYPE = '4';
 
+/** The key naming the bob sets of a record, by its section in lower case, where only a body is drawn. */
+const BODY_KEYS: ReadonlyMap<string, string> = new Map([
+  ['gfxchimneys', 'GfxBobLib'],
+  ['particel', 'bobmanager'],
+]);
+
 /** The lines of one record from its `figure` line on, with the figure's bob sets and frame numbers in them. */
-function numbered(figure: DrawnFigure, props: readonly RuleProp[], chimneys: boolean): RuleProp[] {
+function numbered(figure: DrawnFigure, props: readonly RuleProp[], bodyKey: string | undefined): RuleProp[] {
   const rangeOf = (name: string): ClipRange => {
     const range = figure.clips.get(name);
     if (range === undefined) throw new Error(`rules: ${figure.folder} has no clip "${name}"`);
@@ -71,9 +78,9 @@ function numbered(figure: DrawnFigure, props: readonly RuleProp[], chimneys: boo
   return props.flatMap((p): RuleProp[] => {
     if (p.key === 'noshadow') return [];
     if (p.key === 'figure') {
-      const layers = shadow && !chimneys ? ['body', 'shadow'] : ['body'];
+      const layers = shadow && bodyKey === undefined ? ['body', 'shadow'] : ['body'];
       const values = layers.map((layer) => figureLayerRef(figure.folder, layer));
-      return [{ key: chimneys ? 'GfxBobLib' : 'GfxBobLibs', values }];
+      return [{ key: bodyKey ?? 'GfxBobLibs', values }];
     }
     const place = CLIP_VALUES.get(p.key);
     if (place === undefined || (p.key === 'GfxOverlay' && p.values[1] !== ANIMATED_OVERLAY_TYPE)) return [p];
@@ -107,7 +114,7 @@ export function withFrameNumbers(
       if (folder === undefined) return record;
       const figure = figures.get(folder);
       if (figure === undefined) throw new Error(`rules: no sprites of ${folder}`);
-      return numbered(figure, record, section.name === 'GfxChimneys');
+      return numbered(figure, record, BODY_KEYS.get(section.name.toLowerCase()));
     });
     return { ...section, props };
   });
@@ -116,7 +123,7 @@ export function withFrameNumbers(
 /** The figures of one pack, read once: several stages read the same tables. */
 const figuresOf = new WeakMap<SourceRoots, Promise<ReadonlyMap<string, DrawnFigure>>>();
 
-/** Every figure a table of houses or landscape objects can name, by its folder. */
+/** Every figure a drawn table can name, by its folder. */
 function readDrawnFigures(roots: SourceRoots): Promise<ReadonlyMap<string, DrawnFigure>> {
   const known = figuresOf.get(roots);
   if (known !== undefined) return known;
@@ -127,7 +134,7 @@ function readDrawnFigures(roots: SourceRoots): Promise<ReadonlyMap<string, Drawn
   return figures;
 }
 
-/** The sections of a table of houses or landscape objects with frame numbers; undefined where it is absent. */
+/** The sections of a table of houses, landscape objects or particles with frame numbers; undefined where it is absent. */
 export async function readDrawnTable(
   roots: SourceRoots,
   relPath: string,

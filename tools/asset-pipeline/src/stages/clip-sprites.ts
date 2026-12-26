@@ -8,6 +8,8 @@ import { collectSourceFiles, type SourceRoots } from '../roots.js';
 const FIGURE_DEPTH: Readonly<Record<string, number>> = {
   animals: 2,
   buildings: 3,
+  effects: 2,
+  interface: 2,
   objects: 2,
   people: 3,
   vehicles: 2,

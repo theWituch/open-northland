@@ -213,7 +213,7 @@ function pushLayers(
     case 'chest':
       return pushDecorLayers(out, sheet, item, item.kind, stillLandscape ? undefined : tick);
     case 'craftfx': {
-      // Every effect ref is layer-qualified, so an unloaded `ls_smoke` family draws the placeholder rather
+      // Every effect ref is layer-qualified, so an unloaded effect family draws the placeholder rather
       // than a human frame from the shared body atlas.
       const draw = resolveCraftFxDraw(sheet.bindings.craftfx, item, tick);
       if (draw === null || !hasLoadedFamily(sheet, draw)) return false;

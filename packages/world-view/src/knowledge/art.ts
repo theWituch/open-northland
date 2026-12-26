@@ -236,9 +236,9 @@ function vehiclePicture(
   return standingVehicle(vehiclePictureRows(ir, ir.vehicles ?? [], spawned, tribe));
 }
 
-/** The board a signpost's picture shows, the one pointing right of the post: bob 1 points away from the
+/** The board a signpost's picture shows, the one pointing right of the post: frame 0 points away from the
  *  camera and the boards sweep clockwise in 20° steps. An editor design value. */
-const SIGNPOST_PICTURE_BOARD = 5;
+const SIGNPOST_PICTURE_BOARD = 4;
 
 /** How a person's picture is dressed: in player colour `player` and in the map's palette recipes
  *  `recipes`, laid in order over his look as the map lays a group's. */

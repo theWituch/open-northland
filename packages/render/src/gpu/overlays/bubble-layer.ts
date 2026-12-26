@@ -7,7 +7,7 @@ import { type MarkAnchorFrame, type MarkedEntity, markAnchor } from './entity-an
 import { retireUndrawn } from './retained-pool.js';
 
 /**
- * The settler-bubble layer - the decoded `ls_gui_bubbles` thought bubble floating over a settler in a
+ * The settler-bubble layer - the decoded thought bubble floating over a settler in a
  * standing family state (a make-child order, a wedding walk), with a pressing need, or named by a shown
  * notification. The app decides who wears one, this layer draws it in world space above the sprites.
  * Bubbles retire on cull and re-mint on return instead of detaching and retaining like the sprite pool,
@@ -21,7 +21,7 @@ export interface SettlerBubble extends MarkedEntity {
   readonly kind: SettlerBubbleKind;
 }
 
-/** The decoded `ls_gui_bubbles` art the app resolves: the shared atlas page + the frame each kind
+/** The decoded art the app resolves: the shared atlas page + the frame each kind
  *  draws. */
 export interface SettlerBubbleGfx {
   readonly source: TextureSource;
@@ -64,7 +64,7 @@ export class SettlerBubbleLayer {
     return this.gfx !== undefined;
   }
 
-  /** Provide (or clear) the decoded `ls_gui_bubbles` art. Clearing retires every live bubble. */
+  /** Provide (or clear) the decoded art. Clearing retires every live bubble. */
   setGfx(gfx: BubbleGfx | undefined): void {
     this.gfx = gfx;
     if (gfx === undefined) {

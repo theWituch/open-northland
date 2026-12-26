@@ -1,9 +1,11 @@
 import {
   type BobSequenceSet,
   bobSetName,
+  figureLayerRef,
   isHumanBobSet,
   type LandscapeGfx,
   type LandscapeType,
+  SIGNPOST_FIGURE,
   SIGNS_BMD,
   wallFamilyOf,
   wallTakesOwnerPalette,
@@ -36,7 +38,7 @@ export function isCharacterBmd(bmd: string): boolean {
 /** The guidepost bob. Its board-text indices 23-30 sit inside the `playerNN.pcx` player ramp and those
  *  palettes carry the wood ramp at indices 131-141, so the original draws it through the player's own
  *  full palette. */
-const GUIDEPOST_BMD = 'data/engine2d/bin/bobs/ls_guidepost.bmd';
+const GUIDEPOST_BMD = figureLayerRef(SIGNPOST_FIGURE, 'body');
 
 /**
  * The bobs the original draws through their owner's full `playerNN.pcx` palette: the guidepost, and every

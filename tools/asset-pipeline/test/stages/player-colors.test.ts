@@ -20,6 +20,6 @@ describe('ownerPaletteBmds', () => {
         { logicType: TREE, bmd: 'data/engine2d/bin/bobs/ls_trees.bmd' },
       ],
     });
-    expect(bmds).toEqual(['data/engine2d/bin/bobs/ls_guidepost.bmd', 'data/engine2d/bin/bobs/ls_wall.bmd']);
+    expect(bmds).toEqual(['sprites/objects/signpost/body.bmd', 'data/engine2d/bin/bobs/ls_wall.bmd']);
   });
 });

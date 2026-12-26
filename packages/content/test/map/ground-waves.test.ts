@@ -74,8 +74,27 @@ describe('loadAmbientCreatures', () => {
     tribes: [{ typeId: BUTTERFLIES, id: 'butterflies' }],
     animals: [{ tribeType: BUTTERFLIES, hitpointsAdult: 0 }],
     gfxAtomics: [
-      { tribe: BUTTERFLIES, job: ADULT_ANIMAL_JOB, action: 2, dirFrames: [[3]] },
-      { tribe: BUTTERFLIES, job: ADULT_ANIMAL_JOB, action: 3, dirFrames: [[1, 2]], mode: LOOP_MODE },
+      {
+        tribe: BUTTERFLIES,
+        job: ADULT_ANIMAL_JOB,
+        action: 2,
+        bodySeq: 'butterfly/flutter',
+        dirFrames: [[2]],
+      },
+      {
+        tribe: BUTTERFLIES,
+        job: ADULT_ANIMAL_JOB,
+        action: 3,
+        bodySeq: 'butterfly/flutter',
+        dirFrames: [[0, 1]],
+        mode: LOOP_MODE,
+      },
+    ],
+    bobSequences: [
+      {
+        imagelib: 'sprites/animals/butterfly/body.bmd',
+        sequences: [{ name: 'butterfly/flutter', start: 1, length: 3 }],
+      },
     ],
   };
 

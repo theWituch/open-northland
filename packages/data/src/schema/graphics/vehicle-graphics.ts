@@ -18,16 +18,12 @@ export type VehicleClip = z.infer<typeof VehicleClip>;
 export const VehicleGait = z.strictObject({
   goodType: TypeId,
   dirFrames: FacingFrames,
-  /** `gfxturnframelist` per facing when the record authors in-place turns; only the ships do. */
-  turnFrames: FacingFrames.optional(),
 });
 export type VehicleGait = z.infer<typeof VehicleGait>;
 
 /**
  * How one tribe draws one vehicle type: the `[jobgraphics]` body binding of `vehiclestype/jobgraphics.ini`
- * joined with the vehicle job's animation records. The carts and the catapult play `[bobseq]` runs of
- * `sprites/vehicles/cart/body.bmd`; the ships' records carry raw bob ids into `ls_vehicles.bmd` with no
- * `gfxbobseqbody`, which is the source basis for the ship jobs 52 and 53 having no `gfxAtomics` rows.
+ * joined with the vehicle job's animation records, which play clips of the vehicle's figure.
  */
 export const VehicleGraphics = z.strictObject({
   /** `logictribe` - the `TRIBE_TYPE_*` id. The shipped data binds tribes 1..4 only; Egypt has no row. */

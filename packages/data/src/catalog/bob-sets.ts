@@ -28,6 +28,18 @@ export const GOODS_BMD = figureLayerRef('objects/goods', 'body');
 /** The signs, flags and markers a player's colour paints. */
 export const SIGNS_BMD = figureLayerRef('objects/signs', 'body');
 
+/** The signpost a scout sets up, chosen by the engine and named by no rule. */
+export const SIGNPOST_FIGURE = 'objects/signpost';
+
+/** The fish of a swarm, chosen by the engine and named by no rule. */
+export const FISH_FIGURE = 'animals/fish';
+
+/** The pieces and icons of the interface. */
+export const GUI_WINDOW_FIGURE = 'interface/window';
+
+/** The icons over a settler's head. */
+export const GUI_BUBBLES_FIGURE = 'interface/bubbles';
+
 /** The viking homes, which the game also draws in {@link VIKING_HOME_ADDED_PALETTES}. */
 export const VIKING_HOME_FIGURE = 'buildings/viking/home';
 

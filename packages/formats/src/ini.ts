@@ -4,8 +4,6 @@ export type {
   BmdPaletteBinding,
   JobBaseGraphicsBinding,
   PaletteAlias,
-  RawFrameAtomic,
-  RawFrameGait,
   VehicleGraphicsBinding,
 } from './ini/bindings/index.js';
 export {
@@ -20,8 +18,6 @@ export {
   extractLandscapeDrawnBobs,
   extractLandscapeGraphics,
   extractPaletteIndex,
-  extractRawFrameAtomics,
-  extractRawFrameGaits,
   extractVehicleGraphicsBindings,
   paletteAliasMap,
   type RampAlias,

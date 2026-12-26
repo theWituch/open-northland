@@ -8,7 +8,7 @@ import { retireUndrawn } from './retained-pool.js';
  * The life-heart layer - a faction-coloured gauge over a unit whose life the player tracks. The app's
  * life-heart projection decides who wears one and carries that rule's source basis; this layer draws the
  * list. Retained per on-screen unit and re-minted on return, like the settler bubbles. The heart is our
- * own vector shape with a continuous gauge, chosen over the original's art (`ls_gui_bubbles` bobs 11 full
+ * own vector shape with a continuous gauge, chosen over the original's art (`interface/bubbles/life`, 11 full
  * to 21 empty in the owner's player palette), whose dark drained half reads poorly at low life.
  */
 

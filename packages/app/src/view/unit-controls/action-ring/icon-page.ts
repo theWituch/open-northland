@@ -1,5 +1,5 @@
 import { type GuiArt, makeGuiSprite } from '@open-northland/content/gui/art';
-import { type GuiFrameName, guiFrameIndex } from '@open-northland/content/gui/atlas-map';
+import type { GuiFrameName } from '@open-northland/content/gui/atlas-map';
 import { bakeToSprite, oversampleFor } from '@open-northland/render';
 import { type Application, Container } from 'pixi.js';
 
@@ -42,7 +42,7 @@ export function bakeIconPage(
 ): IconPage | null {
   const ss = oversampleFor(scale, app.renderer.resolution, MIN_SUPERSAMPLE, MAX_SUPERSAMPLE);
   const made = [...new Set(frameNames)].flatMap((name) => {
-    const sprite = makeGuiSprite(art, guiFrameIndex(name), { defaultPalette: 'context', colorKey: 'round' });
+    const sprite = makeGuiSprite(art, name, { colorKey: 'round' });
     return sprite === null ? [] : [{ name, ...sprite }];
   });
   if (made.length === 0) return null;

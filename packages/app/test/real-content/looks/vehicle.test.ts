@@ -68,10 +68,10 @@ describe.runIf(hasRealIr())('the vehicle looks over the decoded content', () => 
     }
   });
 
-  it("sails every nation's big ship on the viking empty hull, its loaded hull having no baked frames", () => {
+  it("sails every nation's big ship on the viking empty hull, which has no loaded hull", () => {
     for (const tribe of [VIKING, FRANK, BYZANTINE, SARACEN]) {
       const look = binding?.byTribe[tribe]?.[SHIP_BIG];
-      expect(look?.layer, `${tribe}`).toBe('ve_test_ship.human_ship01');
+      expect(look?.layer, `${tribe}`).toBe('vehicles/longship_large/body.human_ship01');
       expect(look?.moving, `${tribe}`).toBeDefined();
       expect(look?.loadedMoving, `${tribe}`).toBeUndefined();
     }

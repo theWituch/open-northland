@@ -25,7 +25,7 @@ import {
   extractSounds,
   extractTrianglePatternTypes,
 } from '@open-northland/formats/ini';
-import { LANDSCAPE_GRAPHICS_FILE } from '../../data-layout.js';
+import { LANDSCAPE_GRAPHICS_FILE, PARTICLE_FILE } from '../../data-layout.js';
 import type { SourceRoots } from '../../roots.js';
 import { figureSequences, readFigures } from '../clip-sprites.js';
 import { writeJsonFile } from '../content-tree.js';
@@ -76,8 +76,6 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     weapons,
     armor,
     animals,
-    rawFrameAtomics,
-    rawFrameGaits,
     buildingBobs,
     constructionLayers,
     buildingOverlays,
@@ -95,16 +93,15 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
   const jobGraphics = withoutAbsentShadows(looks, figures);
   const humanPalettes = await loadHumanPalettes(roots, jobGraphics, jobChanges, goods);
   const vertexPalette = await loadVertexPalette(roots);
-  const vehicleGraphics = buildVehicleGraphics({
+  const vehicleRows = buildVehicleGraphics({
     bindings: await loadVehicleGraphicsBindings(roots),
     vehicles,
     bobSequences,
     gfxAtomics,
     gfxWalkAtomics,
-    rawAtomics: rawFrameAtomics,
-    rawGaits: rawFrameGaits,
     palettes: await loadIniTable(roots, PALETTES_INI, extractPaletteIndex, []),
   });
+  const vehicleGraphics = withoutAbsentShadows(vehicleRows, figures);
   const maps = await decodeMapTree(roots);
   const patternFile = 'Data/engine2d/inis/patterns/pattern.cif';
   const gfxPatterns = await loadCifTable(roots, patternFile, extractPatterns, []);
@@ -140,8 +137,10 @@ export async function buildIr(roots: SourceRoots): Promise<ContentSet> {
     ],
     landscapeGfx,
   );
-  const particleFile = 'Data/engine2d/inis/particel/particel.cif';
-  const particles = await loadCifTable(roots, particleFile, extractParticles, []);
+  const particles = extractParticles((await readDrawnTable(roots, PARTICLE_FILE)) ?? [], {
+    file: PARTICLE_FILE,
+    layer: 'base',
+  });
   const humanVoices = await loadCifTable(
     roots,
     'Data/engine2d/inis/humans/sounds.cif',

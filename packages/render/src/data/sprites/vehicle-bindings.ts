@@ -13,7 +13,7 @@ export interface VehicleLook {
   /** The wait (`[gfxanimatomic]` action 2), looped on the free tick. */
   readonly idle: SpriteFrameRef;
   /** The wait of a ship lying moored: the second hull (action 4), whose sails are furled and whose
-   *  deck carries cargo (observation of the `ls_vehicles` frames). Sailing and standing at sea play
+   *  deck carries cargo (observation of the decoded frames). Sailing and standing at sea play
    *  {@link idle}, the sails set. */
   readonly mooredIdle?: SpriteFrameRef;
   /** The unloaded drive (`[gfxwalkatomic]` good 0), clocked by the motion track. */

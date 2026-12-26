@@ -1,8 +1,13 @@
 import { readFile } from 'node:fs/promises';
-import { figureLayerRef, VIKING_HOME_ADDED_PALETTES, VIKING_HOME_FIGURE } from '@open-northland/data';
+import {
+  FISH_FIGURE,
+  figureLayerRef,
+  SIGNPOST_FIGURE,
+  VIKING_HOME_ADDED_PALETTES,
+  VIKING_HOME_FIGURE,
+} from '@open-northland/data';
 import {
   type BmdPaletteBinding,
-  cifBytesToSections,
   type DrawnBobs,
   extractBuildingGraphics,
   extractGraphicsBindings,
@@ -22,6 +27,7 @@ import {
   HUMAN_GRAPHICS_FILE,
   LANDSCAPE_GRAPHICS_FILE,
   MAP_HOUSE_GRAPHICS_FILE,
+  PARTICLE_FILE,
   VEHICLE_GRAPHICS_FILE,
 } from '../../data-layout.js';
 import { reportMissing } from '../../report.js';
@@ -98,9 +104,8 @@ export function jobBaseGraphicsToBindings(records: readonly JobBaseGraphicsBindi
 /** One binding skin: where it lives, how its records reach the flat {@link BmdPaletteBinding} shape,
  *  and the per-source handling applied to them. */
 interface GraphicsBindingSource {
-  /** Path under the data root: binary base tables or readable rule tables. */
+  /** Path under the data root of a readable rule table. */
   readonly path: string;
-  readonly encrypted?: true;
   /** Its records name clips of a figure (`readDrawnTable`). */
   readonly drawnClips?: true;
   readonly read: (sections: readonly RuleSection[]) => readonly BmdPaletteBinding[];
@@ -130,10 +135,10 @@ const GRAPHICS_BINDING_SOURCES: readonly GraphicsBindingSource[] = [
     dedupe: true,
     drawnBobs: extractLandscapeDrawnBobs,
   },
-  /** The shots, trails and puffs the engine flies or stages (`Rock` in `ls_smoke` under `rock03`). */
+  /** The shots, trails and puffs the engine flies or stages. */
   {
-    path: `${INIS}/particel/particel.cif`,
-    encrypted: true,
+    path: PARTICLE_FILE,
+    drawnClips: true,
     read: extractParticleGraphics,
     dedupe: true,
   },
@@ -171,13 +176,12 @@ const PALETTE_INDEX_INI = `${INIS}/palettes/palettes.ini`;
 /**
  * The scout's guidepost is bound by the engine, not by any data table: "guidepost" appears in no
  * decodable binding (landscapes.ini and palettes.ini both checked), so it is hand-authored here.
- * Decoded frame layout: bob 0 is the post, bobs 1..18 the direction board in ~20 degree steps around
- * the post top. `bridge01` is a named approximation, the single-colour fallback for the per-player
+ * `bridge01` is a named approximation, the single-colour fallback for the per-player
  * atlases `convertPlayerPaletteAtlases` bakes.
  */
 const GUIDEPOST_BINDING: BmdPaletteBinding = {
-  bmd: 'data/engine2d/bin/bobs/ls_guidepost.bmd',
-  shadowBmd: 'data/engine2d/bin/bobs/ls_guidepost_s.bmd',
+  bmd: figureLayerRef(SIGNPOST_FIGURE, 'body'),
+  shadowBmd: figureLayerRef(SIGNPOST_FIGURE, 'shadow'),
   paletteName: 'bridge01',
   tribeId: undefined,
   jobId: undefined,
@@ -185,7 +189,7 @@ const GUIDEPOST_BINDING: BmdPaletteBinding = {
 
 /** The fish manager chooses this bob set and palette directly; no landscape record binds the pair. */
 const FISH_BINDING: BmdPaletteBinding = {
-  bmd: 'data/engine2d/bin/bobs/ls_fishes.bmd',
+  bmd: figureLayerRef(FISH_FIGURE, 'body'),
   shadowBmd: undefined,
   paletteName: 'fishes',
   tribeId: undefined,
@@ -204,7 +208,7 @@ const VIKING_HOME_BINDINGS: readonly BmdPaletteBinding[] = VIKING_HOME_ADDED_PAL
 /** Decodes one source into sections, or warns and yields nothing so a partial install still converts. */
 async function readSections(
   roots: SourceRoots,
-  { path: relPath, encrypted, drawnClips }: Pick<GraphicsBindingSource, 'path' | 'encrypted' | 'drawnClips'>,
+  { path: relPath, drawnClips }: Pick<GraphicsBindingSource, 'path' | 'drawnClips'>,
 ): Promise<RuleSection[] | undefined> {
   if (drawnClips) {
     const sections = await readDrawnTable(roots, relPath);
@@ -214,8 +218,7 @@ async function readSections(
   try {
     const path = await resolveSourceFile(roots, relPath);
     if (path === undefined) throw new Error('unresolved');
-    const bytes = await readFile(path);
-    return encrypted ? cifBytesToSections(bytes) : iniBytesToSections(bytes);
+    return iniBytesToSections(await readFile(path));
   } catch {
     reportMissing('graphics bindings', relPath, 'not found or corrupt');
     return undefined;

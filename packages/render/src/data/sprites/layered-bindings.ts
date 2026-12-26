@@ -131,7 +131,7 @@ export interface SignpostBinding {
   /** Index = the scene collector's angle bucket. */
   readonly boards: readonly LayeredBobRef[];
   /**
-   * The same frames from that player's baked `ls_guidepost.player_NN` atlas, indexed by owner slot: the
+   * The same frames from that player's baked signpost atlas, indexed by owner slot: the
    * original draws a guidepost through the owner's full palette, and its graded edge alpha rules out
    * the characters' indexed LUT path. A missing slot falls back to this binding's own frames.
    */

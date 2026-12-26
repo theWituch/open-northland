@@ -2,7 +2,7 @@ import type { FamilyEffectsBinding } from '@open-northland/render';
 import type { ContentIr } from '../ir/rows.js';
 import { particleRef } from './particles.js';
 
-/** Names, palettes and frame order from `particel.cif`, also verified in the owned data. */
+/** Names, palettes and frame order from the particle table, also verified in the owned data. */
 export function resolveFamilyEffects(ir: ContentIr | null): FamilyEffectsBinding {
   const named = (name: string) => {
     const record = ir?.particles?.find((p) => p.name === name);

@@ -10,7 +10,8 @@ import {
 
 const ARROW = 1;
 const ROCK = 2;
-const SMOKE_BMD = 'data/engine2d/bin/bobs/ls_smoke.bmd';
+const SMOKE_BMD = 'sprites/effects/smoke/body.bmd';
+const ROCK_BMD = 'sprites/effects/rock/body.bmd';
 
 function particle(index: number, fields: Partial<ParticleGfx> & Pick<ParticleGfx, 'name'>): ParticleGfx {
   return { index, frames: [], loop: false, valencyIsDirection: false, ...fields };
@@ -22,7 +23,7 @@ const ir: ContentIr = {
   particles: [
     particle(0, {
       name: 'arrow',
-      bmd: 'data/engine2d/bin/bobs/test_arrow.bmd',
+      bmd: 'sprites/effects/arrow/body.bmd',
       paletteName: 'rock01',
       frames: [
         { valency: 0, bobIds: [0] },
@@ -41,7 +42,7 @@ const ir: ContentIr = {
     }),
     particle(2, {
       name: 'Rock',
-      bmd: SMOKE_BMD,
+      bmd: ROCK_BMD,
       paletteName: 'rock03',
       frames: [{ valency: 0, bobIds: [212, 213] }],
       loop: true,
@@ -62,12 +63,12 @@ describe('munition sprites', () => {
   it('binds each munition to its particle, its trail to the spawned record and the landing smoke by name', () => {
     const refs = resolveMunitionRefs(ir);
     expect(refs.byMunition[ARROW]).toEqual({
-      layer: 'test_arrow.rock01',
+      layer: 'effects/arrow/body.rock01',
       valencies: [[0], [1]],
       loop: true,
       directional: true,
     });
-    expect(refs.byMunition[ROCK]?.layer).toBe('ls_smoke.rock03');
+    expect(refs.byMunition[ROCK]?.layer).toBe('effects/rock/body.rock03');
     expect(refs.byMunition[3]).toBeUndefined(); // no art
     expect(refs.trailByMunition[ROCK]?.valencies).toEqual([[4, 3]]);
     expect(refs.trailByMunition[ARROW]).toBeUndefined(); // an arrow spawning itself leaves no trail
@@ -77,19 +78,19 @@ describe('munition sprites', () => {
     expect(shuffled.trailByMunition[ROCK]?.valencies).toEqual([[4, 3]]);
     expect(shuffled.trailByMunition[ARROW]).toBeUndefined();
     expect([...munitionAtlasStems(refs)].sort()).toEqual([
-      'ls_smoke.rock03',
-      'ls_smoke.smoke',
-      'test_arrow.rock01',
+      'effects/arrow/body.rock01',
+      'effects/rock/body.rock03',
+      'effects/smoke/body.smoke',
     ]);
   });
 
   it('keeps only the sprites whose atlas loaded, and binds nothing without a shot sprite', () => {
     const refs = resolveMunitionRefs(ir);
-    const binding = buildMunitionBinding(refs, new Set(['ls_smoke.rock03']));
+    const binding = buildMunitionBinding(refs, new Set(['effects/rock/body.rock03']));
     expect(Object.keys(binding?.byMunition ?? {})).toEqual([String(ROCK)]);
     expect(binding?.trailByMunition).toEqual({});
     expect(binding?.impactSmoke).toBeUndefined();
-    expect(buildMunitionBinding(refs, new Set(['ls_smoke.smoke']))).toBeUndefined();
+    expect(buildMunitionBinding(refs, new Set(['effects/smoke/body.smoke']))).toBeUndefined();
     expect(buildMunitionBinding(resolveMunitionRefs(null), new Set())).toBeUndefined();
   });
 });

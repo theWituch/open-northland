@@ -1,10 +1,20 @@
 import { el, mountMessage, pageInnerStyle, pageRootStyle } from '@open-northland/client-shell/overlay';
 import { palettedSheetBitmap } from '@open-northland/content/atlas-sheet/index';
 import { loadAtlasManifest } from '@open-northland/content/bob-atlases';
-import { GUI_FRAMES } from '@open-northland/content/gui/atlas-map';
+import { figureClips } from '@open-northland/content/ir/joins';
+import { loadIr } from '@open-northland/content/ir/load';
 import { fetchJsonOrNull } from '@open-northland/content/net';
 import { atlasImagePath, contentUrl } from '@open-northland/content/url';
-import { BobsIndex, type BobsIndexEntry, bobSetName, GOODS_BMD, isHumanBobSet } from '@open-northland/data';
+import {
+  BobsIndex,
+  type BobsIndexEntry,
+  bobSetName,
+  figureLayerRef,
+  GOODS_BMD,
+  GUI_BUBBLES_FIGURE,
+  GUI_WINDOW_FIGURE,
+  isHumanBobSet,
+} from '@open-northland/data';
 import { formatMessage, messages } from '@open-northland/i18n';
 import { diag } from '@open-northland/platform/log';
 import type { AtlasManifest } from '@open-northland/render';
@@ -25,8 +35,8 @@ export function parseBobsIndex(data: unknown): readonly BobsIndexEntry[] {
   return parsed.success ? parsed.data : [];
 }
 
-/** Frames of this sheet carry human names, so the gallery shows them beside the index. */
-const GUI_BASE = 'ls_gui_window';
+const GUI_BASE = bobSetName(figureLayerRef(GUI_WINDOW_FIGURE, 'body'));
+const BUBBLES_BASE = bobSetName(figureLayerRef(GUI_BUBBLES_FIGURE, 'body'));
 /** Frames rendered at once; a character sheet has thousands. */
 const FRAME_CAP = 800;
 
@@ -99,7 +109,7 @@ async function gallerySheetUrl(atlas: AtlasManifest): Promise<string> {
 function groupLabel(base: string): string {
   const groups = messages().icons.groups;
   if (base === GUI_BASE) return groups.gui;
-  if (base === 'ls_gui_bubbles') return groups.bubbles;
+  if (base === BUBBLES_BASE) return groups.bubbles;
   if (base === bobSetName(GOODS_BMD)) return groups.goods;
   if (base.startsWith('buildings/')) return groups.houses;
   if (base.startsWith('objects/ruins_')) return groups.ruins;
@@ -186,12 +196,24 @@ export function renderIconGallery(_canvas: HTMLCanvasElement, params: URLSearchP
       grid.style.setProperty('--cell', `${52 + Number(zoom.value) * 26}px`);
     };
 
+    /** The clip and frame of every bob of a figure's sheet; empty for any other sheet. */
+    const frameNames = async (stem: string): Promise<ReadonlyMap<number, string>> => {
+      const names = new Map<number, string>();
+      for (const { name, start, length } of figureClips(await loadIr(), stem.replace(/\..*$/, '')).values())
+        for (let i = 0; i < length; i++) names.set(start + i, length === 1 ? name : `${name} ${i}`);
+      return names;
+    };
+
     const showAtlas = async (stem: string): Promise<void> => {
       const shownSelection = ++selection;
       grid.textContent = '';
       selected = null;
       const loaded = await loadAtlasManifest(stem)
-        .then(async (atlas) => (atlas === null ? null : { atlas, sheetUrl: await gallerySheetUrl(atlas) }))
+        .then(async (atlas) =>
+          atlas === null
+            ? null
+            : { atlas, sheetUrl: await gallerySheetUrl(atlas), names: await frameNames(stem) },
+        )
         .catch((err: unknown) => {
           diag.warn('content', `icons: ${stem} could not be shown`, err);
           return null;
@@ -207,11 +229,10 @@ export function renderIconGallery(_canvas: HTMLCanvasElement, params: URLSearchP
       }
       if (colouredSheetUrl !== undefined) URL.revokeObjectURL(colouredSheetUrl);
       colouredSheetUrl = objectUrl;
-      const { atlas } = loaded;
+      const { atlas, names } = loaded;
       grid.style.setProperty('--sheet', `url('${loaded.sheetUrl}')`);
       grid.style.setProperty('--sw', String(atlas.width));
       grid.style.setProperty('--sh', String(atlas.height));
-      const withName = stem.startsWith(`${GUI_BASE}.`);
       const drawable = atlas.frames.filter((f) => f.rect.width > 0 && f.rect.height > 0);
       const shown = drawable.slice(0, FRAME_CAP);
       const capNote =
@@ -223,7 +244,7 @@ export function renderIconGallery(_canvas: HTMLCanvasElement, params: URLSearchP
       });
       const frag = document.createDocumentFragment();
       for (const f of shown) {
-        const name = withName ? (GUI_FRAMES[f.bobId]?.name ?? '') : '';
+        const name = names.get(f.bobId) ?? '';
         const tile = el('div', '');
         tile.className = 'vig-tile';
         tile.dataset.idx = String(f.bobId);

@@ -13,23 +13,23 @@ const base = (layer: string): SignpostBinding => ({
 
 describe('resolveSignpostDraw - per-owner guidepost binding', () => {
   const binding: SignpostBinding = {
-    ...base('ls_guidepost.player_00'),
-    byPlayer: [base('ls_guidepost.player_00'), base('ls_guidepost.player_01'), undefined],
+    ...base('objects/signpost/body.player_00'),
+    byPlayer: [base('objects/signpost/body.player_00'), base('objects/signpost/body.player_01'), undefined],
   };
 
   it('picks the post (no boardIndex) from the owner’s recolour variant', () => {
     const draw = resolveSignpostDraw(binding, drawItem('signpost', { player: 1 }));
-    expect(draw).toEqual({ bob: 0, layer: 'ls_guidepost.player_01' });
+    expect(draw).toEqual({ bob: 0, layer: 'objects/signpost/body.player_01' });
   });
 
   it('picks the angular board frame from the owner’s variant, clamped into the list', () => {
     expect(resolveSignpostDraw(binding, drawItem('signpost', { player: 1, boardIndex: 1 }))).toEqual({
       bob: 2,
-      layer: 'ls_guidepost.player_01',
+      layer: 'objects/signpost/body.player_01',
     });
     expect(resolveSignpostDraw(binding, drawItem('signpost', { player: 1, boardIndex: 9 }))).toEqual({
       bob: 2,
-      layer: 'ls_guidepost.player_01',
+      layer: 'objects/signpost/body.player_01',
     });
   });
 });

@@ -1,4 +1,4 @@
-import { CIVILIZATION_TRIBES, type ContentSet } from '@open-northland/data';
+import { CIVILIZATION_TRIBES, type ContentSet, FISH_FIGURE, figureLayerRef } from '@open-northland/data';
 import type { BmdPaletteBinding } from '@open-northland/formats/ini';
 import { bobAtlasStem } from '../content-tree.js';
 import { GOODS_ATLAS_STEM, resolveGoodIcons } from '../goods/icons.js';
@@ -7,7 +7,7 @@ import { paletteSlug } from './convert.js';
 /** The building whose sprite stands for a civilization in the menus (the tribe emblem). */
 const EMBLEM_BUILDING = 'headquarters';
 /** The swarm fish sheet: the fish good's icon draws it, since the fish has no pile of its own. */
-const SWARM_FISH_STEM = 'ls_fishes.fishes';
+const SWARM_FISH_STEM = bobAtlasStem(figureLayerRef(FISH_FIGURE, 'body'), 'fishes');
 /** The `source.layer` of a row the base game's tables wrote. */
 const BASE_LAYER = 'base';
 

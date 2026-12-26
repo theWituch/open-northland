@@ -9,7 +9,7 @@ import { readPlacedPosition } from './snapshot-readers/index.js';
  * measured in projected screen space, so a board points along the on-screen line to its neighbour.
  */
 
-/** The decoded `ls_guidepost` board frame count: bobs 1..18 sweep a full turn in ~20° steps. */
+/** The decoded signpost's board frame count: its frames sweep a full turn in ~20° steps. */
 export const SIGNPOST_BOARD_FRAMES = 18;
 
 const BOARD_STEP = (2 * Math.PI) / SIGNPOST_BOARD_FRAMES;

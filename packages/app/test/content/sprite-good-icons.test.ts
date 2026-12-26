@@ -29,7 +29,7 @@ const COW_WAIT_START = 100;
 const COW_STANDING_BOB = COW_WAIT_START + 3;
 
 const CART_STEM = 'vehicles/cart/body.goods01';
-const FISH_STEM = 'ls_fishes.fishes';
+const FISH_STEM = 'animals/fish/body.fishes';
 /** The swarm fish side on; the rest of the strip turns it about. */
 const FISH_SIDE_BOB = 4;
 const GOLD_BAR_BOB = 20;

@@ -1,5 +1,6 @@
-import type { GuiArt } from '@open-northland/content/gui/art';
+import { type GuiArt, guiFrames } from '@open-northland/content/gui/art';
 import {
+  type AtlasFrame,
   type Camera,
   type ElevationField,
   halfCellToScreen,
@@ -16,8 +17,7 @@ import { Container, Graphics } from 'pixi.js';
  * The humans a people highlight points at carry the same marker wherever they walk, which is ours.
  */
 
-/** The six GUI sheet bobs the marker cycles through, and the cycle's pace (reading). */
-const GUI_MARKER_FRAMES = [0xba, 0xbb, 0xbc, 0xbd, 0xbe, 0xbf] as const;
+/** The pace of the GUI sheet frames the marker cycles through (reading). */
 const GUI_MARKER_FRAME_MS = 150;
 /** How far (screen px at zoom 1) past the screen edge a marker is still placed, so a bob's own
  *  offsets never pop it in. */
@@ -67,11 +67,11 @@ export function createScriptMarkers(
   /** Whether the flat fallback holds strokes, so an empty frame never dirties it. */
   let drawnFallback = false;
 
-  const spriteAt = (i: number, gfx: number, row: number): PalettedSprite | null => {
-    if (art === null) return null;
+  const cycle = art === null ? [] : guiFrames(art.gui, 'cycle');
+
+  const spriteAt = (i: number, frame: AtlasFrame | undefined, row: number): PalettedSprite | null => {
+    if (art === null || frame === undefined) return null;
     const { layer } = art.gui;
-    const frame = layer.atlas.frames.get(gfx);
-    if (frame === undefined) return null;
     let sprite = sprites[i];
     if (sprite === undefined) {
       // No colour key: the black player's ramp lies in the band the GUI keys as near-black backdrop.
@@ -104,8 +104,7 @@ export function createScriptMarkers(
       )
         return;
       const zoom = camera.scale ?? 1;
-      const phase = Math.floor(nowMs / GUI_MARKER_FRAME_MS) % GUI_MARKER_FRAMES.length;
-      const gfx = GUI_MARKER_FRAMES[phase] ?? GUI_MARKER_FRAMES[0];
+      const frame = cycle[Math.floor(nowMs / GUI_MARKER_FRAME_MS) % cycle.length];
       if (drawnFallback) fallback.clear();
       drawnFallback = false;
       for (const sprite of sprites) sprite.visible = false;
@@ -118,8 +117,7 @@ export function createScriptMarkers(
         const sx = worldX * zoom + camera.offsetX;
         const sy = worldY * zoom + camera.offsetY;
         if (sx < -margin || sy < -margin || sx > screen.width + margin || sy > screen.height + margin) return;
-        const sprite = spriteAt(placed, gfx, row);
-        const frame = art?.gui.layer.atlas.frames.get(gfx);
+        const sprite = spriteAt(placed, frame, row);
         if (sprite !== null && frame !== undefined) {
           placed++;
           sprite.stretchToRect(

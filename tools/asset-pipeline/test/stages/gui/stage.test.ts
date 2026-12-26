@@ -9,7 +9,6 @@ import { buildStringCif } from '../../../../../packages/formats/test/fixtures/ci
 import { rampPalette } from '../../../../../packages/formats/test/fixtures/palette.js';
 import { paletteCarrier } from '../../../../../packages/formats/test/fixtures/pcx.js';
 import { collectReport } from '../../../src/report.js';
-import { DATA_BOBS_DIR } from '../../../src/roots.js';
 import { BOBS_DIR, BobAtlasCatalog } from '../../../src/stages/content-tree.js';
 import {
   convertCursors,
@@ -59,8 +58,8 @@ describe('gui stage', () => {
     // Palettes.
     for (const f of PALETTE_FILES) await writeGame(f, paletteCarrier());
     // Bob sheets.
-    await writeGame(join(DATA_BOBS_DIR, 'ls_gui_window.bmd'), encodeBmd(sampleGlyphBmd()));
-    await writeGame(join(DATA_BOBS_DIR, 'ls_gui_bubbles.bmd'), encodeBmd(sampleGlyphBmd()));
+    await writeGame('sprites/interface/window/bar/plain/body.bmd', encodeBmd(sampleGlyphBmd()));
+    await writeGame('sprites/interface/bubbles/star/body.bmd', encodeBmd(sampleGlyphBmd()));
     // Strings, both languages, in the real `[control]`/`[text]` grammar (`stringn` sets the id, `string`
     // auto-increments). `pol`'s first entry stores raw CP1250 BYTES (0xEA='ę', 0xB3='ł' in CP1250) as a
     // latin1 string, so the fixture round-trips a real Polish string through the stage's CP1250 re-decode.
@@ -131,17 +130,17 @@ describe('gui stage', () => {
     const bobAtlases = new BobAtlasCatalog(out);
     const atlases = await convertGuiAtlases({ data: game }, bobAtlases, byName);
 
-    expect(atlases.map((a) => a.stem).sort()).toEqual(['ls_gui_bubbles', 'ls_gui_window']);
-    const window = atlases.find((a) => a.stem === 'ls_gui_window');
-    expect(window?.indexedStem).toBe('ls_gui_window.indexed');
-    expect(window?.previewStem).toBe('ls_gui_window.iconsleft');
+    expect(atlases.map((a) => a.stem).sort()).toEqual(['interface/bubbles/body', 'interface/window/body']);
+    const window = atlases.find((a) => a.stem === 'interface/window/body');
+    expect(window?.indexedStem).toBe('interface/window/body.indexed');
+    expect(window?.previewStem).toBe('interface/window/body.iconsleft');
     expect(window?.frames).toBe(2);
 
     // Both the indexed atlas and the colour preview decode as valid RGBA sheets, and share the packing.
-    const indexed = await readServedSheet(bobAtlases, 'ls_gui_window.indexed');
-    const preview = await readServedSheet(bobAtlases, 'ls_gui_window.iconsleft');
+    const indexed = await readServedSheet(bobAtlases, 'interface/window/body.indexed');
+    const preview = await readServedSheet(bobAtlases, 'interface/window/body.iconsleft');
     expect(indexed.width).toBe(preview.width);
-    expect((await readServedManifest(bobAtlases, 'ls_gui_window.indexed')).frames).toHaveLength(2);
+    expect((await readServedManifest(bobAtlases, 'interface/window/body.indexed')).frames).toHaveLength(2);
   });
 
   it('decodes the eight ingamegui tables per language, id→text, CP1250-decoded', async () => {
@@ -294,12 +293,14 @@ describe('gui stage', () => {
   });
 
   it('skips and reports a missing bob sheet instead of aborting', async () => {
-    await rm(join(game, DATA_BOBS_DIR, 'ls_gui_bubbles.bmd'));
+    await rm(join(game, 'sprites/interface/bubbles/star/body.bmd'));
     const { byName } = await convertGuiPaletteLut({ data: game }, out);
     const { result: atlases, report } = await collectReport(() =>
       convertGuiAtlases({ data: game }, new BobAtlasCatalog(out), byName),
     );
-    expect(atlases.map((a) => a.stem)).toEqual(['ls_gui_window']); // the good one still converts
-    expect(report.missing).toEqual([{ stage: 'gui', subject: 'ls_gui_bubbles', reason: expect.any(String) }]);
+    expect(atlases.map((a) => a.stem)).toEqual(['interface/window/body']); // the good one still converts
+    expect(report.missing).toEqual([
+      { stage: 'gui', subject: 'interface/bubbles/body', reason: expect.any(String) },
+    ]);
   });
 });

@@ -49,7 +49,7 @@ const cart: VehicleLook = {
 /** A cart with a wait but no drive, the shipped byzantine data. */
 const waitOnly: VehicleLook = { layer: 'cr_veh_body_00.oxcart', idle: oneFrame(5000) };
 const ship: VehicleLook = {
-  layer: 'ls_vehicles.human_ship01',
+  layer: 'vehicles/dhow/body.human_ship01',
   idle: oneFrame(6000),
   mooredIdle: oneFrame(7000),
   moving: oneFrame(6000),

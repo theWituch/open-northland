@@ -3,8 +3,6 @@ import {
   extractGfxAnimAtomics,
   extractGfxWalkAtomics,
   extractPaletteIndex,
-  extractRawFrameAtomics,
-  extractRawFrameGaits,
   extractVehicleGraphicsBindings,
   parseIniSections,
 } from '@open-northland/formats/ini';
@@ -20,7 +18,7 @@ const ANIM_SRC = { file: 'animations.ini', layer: 'mod' as const };
 const BODY = 'sprites/vehicles/cart/body.bmd';
 
 // The real vehicle rows, trimmed to two facings: the handcart's wait is a clip of one
-// frame and its drive reuses the ox cart's walk, while the ship's rows carry bob ids directly.
+// frame and its drive reuses the ox cart's walk, while the ship has a figure of its own.
 const ANIMATIONS_INI = [
   '[gfxanimatomic]',
   'logictribe 1',
@@ -42,23 +40,24 @@ const ANIMATIONS_INI = [
   'logicjob 52',
   'logicatomicaction 4',
   'gfxanimmode 0',
-  'gfxanimframelistdir 0 74',
-  'gfxanimframelistdir 1 78',
+  'clip "longship/moored"',
+  'gfxanimframelistdir 0 8',
+  'gfxanimframelistdir 1 12',
   '[gfxanimatomic]',
   'logictribe 1',
   'logicjob 52',
   'logicatomicaction 2',
   'gfxanimmode 0',
+  'clip "longship/sail"',
   'gfxanimframelistdir 0 8',
   'gfxanimframelistdir 1 12',
   '[gfxwalkatomic]',
   'logictribe 1',
   'logicjob 52',
   'logicgoodtype 0',
+  'clip "longship/sail"',
   'gfxwalkframelist 0 8',
   'gfxwalkframelist 1 12',
-  'gfxturnframelist 0 8 9',
-  'gfxturnframelist 1 12 13',
   '[gfxanimatomic]', // another tribe's ship: not this tribe's row
   'logictribe 2',
   'logicjob 52',
@@ -76,7 +75,7 @@ const VEHICLE_JOBGRAPHICS_INI = [
   '[jobgraphics]',
   'logictribe 1',
   'logicvehicle 3',
-  'gfxbobmanagerbody "Data\\Engine2D\\Bin\\Bobs\\LS_vehicles.bmd" "Data\\Engine2D\\Bin\\Bobs\\LS_vehicles_s.bmd"',
+  'figure "vehicles/longship_small"',
   'gfxpalettebody "human_Ship01"',
   '[jobgraphics]', // a type the vehicle table lacks: no row
   'logictribe 1',
@@ -121,11 +120,16 @@ function input() {
           { name: 'cart/handcart_wait', start: 305, length: 1 },
         ],
       },
+      {
+        imagelib: 'sprites/vehicles/longship_small/body.bmd',
+        sequences: [
+          { name: 'longship/moored', start: 0, length: 32 },
+          { name: 'longship/sail', start: 32, length: 32 },
+        ],
+      },
     ],
     gfxAtomics: extractGfxAnimAtomics(anim, ANIM_SRC),
     gfxWalkAtomics: extractGfxWalkAtomics(anim, ANIM_SRC),
-    rawAtomics: extractRawFrameAtomics(anim),
-    rawGaits: extractRawFrameGaits(anim),
     palettes: extractPaletteIndex(parseIniSections(PALETTES_INI)),
   };
 }
@@ -154,7 +158,7 @@ describe('buildVehicleGraphics', () => {
     });
   });
 
-  it('keeps the raw ship rows as they are, sorted by action, with turns and the player palettes', () => {
+  it('resolves the ship rows, sorted by action, with the player palettes', () => {
     const rows = buildVehicleGraphics(input());
     expect(rows).toHaveLength(2); // the unknown type 9 yields no row
     const [, ship] = rows;
@@ -162,21 +166,17 @@ describe('buildVehicleGraphics', () => {
       tribe: 1,
       vehicleType: 3,
       job: 52,
-      body: 'data/engine2d/bin/bobs/ls_vehicles.bmd',
+      body: 'sprites/vehicles/longship_small/body.bmd',
       bodyPalette: 'human_ship01',
       playerPalettes: ['human_ship01', 'human_ship02', 'human_ship03'],
       clips: [
-        { action: 2, dirFrames: [[8], [12]] },
-        { action: 4, dirFrames: [[74], [78]] },
+        { action: 2, dirFrames: [[40], [44]] },
+        { action: 4, dirFrames: [[8], [12]] },
       ],
       gaits: [
         {
           goodType: 0,
-          dirFrames: [[8], [12]],
-          turnFrames: [
-            [8, 9],
-            [12, 13],
-          ],
+          dirFrames: [[40], [44]],
         },
       ],
     });
@@ -201,7 +201,7 @@ describe('buildVehicleGraphics', () => {
     const shipRow = {
       stage: 'ir',
       subject: 'vehicle ship_small tribe 1',
-      reason: 'data/engine2d/bin/bobs/ls_vehicles.bmd has no sequence vehicles_missing',
+      reason: 'sprites/vehicles/longship_small/body.bmd has no sequence vehicles_missing',
     };
     // One report per dropped row: the handcart's and both of the ship's.
     expect(report.missing).toEqual([handcartRow, shipRow, shipRow]);

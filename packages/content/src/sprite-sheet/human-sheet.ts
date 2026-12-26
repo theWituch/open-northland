@@ -197,9 +197,9 @@ export async function loadGrowingHumanSpriteSheet(
   const stumpRef = resolveStumpRef(ir);
   const berryBushRefs = resolveBerryBushRefs(ir);
   const chestRefs = resolveChestRefs(ir);
-  // The effects the in-house programs stage (`ls_smoke` fire and smoke) load as families too.
+  // The effects the in-house programs stage (fire and smoke) load as families too.
   const craftFxRefs = resolveCraftFxRefs(ir, [HOLY_FIRE_EFFECT_NAME]);
-  // The shots in flight, their trails and landing smoke (`ls_smoke`, `test_arrow` under their palettes).
+  // The shots in flight, their trails and landing smoke (`effects/*` under their palettes).
   const munitionRefs = resolveMunitionRefs(ir);
   const familyEffects = resolveFamilyEffects(ir);
   const footfall = resolveFootfall(ir);
@@ -239,11 +239,11 @@ export async function loadGrowingHumanSpriteSheet(
   const craftFxBinding = buildCraftFxBinding(craftFxRefs, gatheringLoaded);
   const palisadeBinding = buildPalisadeBinding(palisadeRefs, gatheringLoaded);
   const munitionBinding = buildMunitionBinding(munitionRefs, gatheringLoaded);
-  // The carts, ships and catapults: their own `vehicles/` / `ls_vehicles` pages, bound for every
+  // The carts, ships and catapults: their own `vehicles/` pages, bound for every
   // tribe the IR rows cover with the base tribe standing in for the rest.
   const vehicles = await loadVehicleSheet(ir, tribes[0]);
   // The building, gathering and vehicle families merge into one map: their served stems are disjoint
-  // (`buildings/*` vs `objects/*` vs `vehicles/*`/`ls_vehicles`), so the merge never collides.
+  // (`buildings/*` vs `objects/*` vs `vehicles/*`), so the merge never collides.
   const families: Record<string, SpriteLayer> = {
     ...buildings.families,
     ...gatheringFamilies,

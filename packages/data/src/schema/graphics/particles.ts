@@ -9,7 +9,7 @@ export const ParticleFrames = z.strictObject({
 export type ParticleFrames = z.infer<typeof ParticleFrames>;
 
 /**
- * One `[particel]` record from `Data/engine2d/inis/particel/particel.cif`: a render-only sprite the
+ * One `[particel]` record from `rules/particles/particles.ini`: a render-only sprite the
  * engine flies or stages (a shot in flight, its trail, dust, smoke). Positional: `spawnParticle` and
  * the engine's own references name a record by its {@link ParticleGfx.index}. A record with no
  * `bobmanager` (`snow ball`) has no art and keeps its slot.

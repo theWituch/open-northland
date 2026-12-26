@@ -6,7 +6,6 @@ import { walkFiles } from './files.js';
 
 /** The data subtrees the stages read by name; the on-disk spelling varies, so resolve them through
  *  `resolveSourceFile` or match them lower-cased. */
-export const DATA_BOBS_DIR = 'Data/engine2d/bin/bobs';
 export const DATA_TEXTURES_DIR = 'Data/engine2d/bin/textures';
 export const DATA_SOUNDS_DIR = 'Data/engine2d/bin/sounds';
 /** The pack's own attack alert pools; served under the same name inside `sounds/`. */

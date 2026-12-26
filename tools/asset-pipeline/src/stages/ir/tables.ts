@@ -24,8 +24,6 @@ import {
   extractJobExperience,
   extractJobs,
   extractLandscape,
-  extractRawFrameAtomics,
-  extractRawFrameGaits,
   extractTribes,
   extractUpgradeTargets,
   extractVehicles,
@@ -73,8 +71,6 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
   const gfxAtomics = [];
   const gfxWalkAtomics = [];
   const gfxInHousePrograms = [];
-  const rawFrameAtomics = [];
-  const rawFrameGaits = [];
   const buildingBobs: ReturnType<typeof extractBuildingBobs> = [];
   const constructionLayers: ReturnType<typeof extractConstructionLayers> = [];
   const buildingOverlays: ReturnType<typeof extractBuildingOverlays> = [];
@@ -121,8 +117,6 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     gfxAtomics.push(...extractGfxAnimAtomics(sections, src));
     gfxWalkAtomics.push(...extractGfxWalkAtomics(sections, src));
     gfxInHousePrograms.push(...extractGfxInHousePrograms(sections, src));
-    rawFrameAtomics.push(...extractRawFrameAtomics(sections));
-    rawFrameGaits.push(...extractRawFrameGaits(sections));
     pushHouseVisuals(sections, src);
     foldOverlay(buildingGraphicsOverlays.constructionCosts, extractConstructionCosts(sections));
     foldOverlay(buildingGraphicsOverlays.upgradeTargets, extractUpgradeTargets(sections));
@@ -153,8 +147,6 @@ export async function extractIniTables(roots: SourceRoots, sources: readonly Ini
     gfxAtomics,
     gfxWalkAtomics,
     gfxInHousePrograms,
-    rawFrameAtomics,
-    rawFrameGaits,
     buildingBobs,
     constructionLayers,
     buildingOverlays,

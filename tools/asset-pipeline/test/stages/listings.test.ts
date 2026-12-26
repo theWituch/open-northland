@@ -98,12 +98,17 @@ describe('bobsIndexEntries', () => {
       {
         'ls_trees.tree_cypress01': 'a.webp',
         'ls_trees.tree_cypress02': 'a.webp',
-        'ls_gui_window.iconsleft': 'b.webp',
+        'interface/window/body.iconsleft': 'b.webp',
       },
       ['a.webp', 'b.webp'],
     );
     expect(await bobsIndexEntries(out)).toEqual([
-      { stem: 'ls_gui_window.iconsleft', image: 'b.webp', base: 'ls_gui_window', variant: 'iconsleft' },
+      {
+        stem: 'interface/window/body.iconsleft',
+        image: 'b.webp',
+        base: 'interface/window/body',
+        variant: 'iconsleft',
+      },
       { stem: 'ls_trees.tree_cypress01', image: 'a.webp', base: 'ls_trees', variant: 'tree_cypress01' },
       { stem: 'ls_trees.tree_cypress02', image: 'a.webp', base: 'ls_trees', variant: 'tree_cypress02' },
     ]);

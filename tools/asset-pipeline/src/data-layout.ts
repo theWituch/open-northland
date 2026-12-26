@@ -5,3 +5,5 @@ export const BUILDING_GRAPHICS_FILE = 'rules/buildings/houses.ini';
 export const MAP_HOUSE_GRAPHICS_FILE = 'rules/buildings/map-houses.ini';
 export const LANDSCAPE_GRAPHICS_FILE = 'rules/objects/landscapes.ini';
 export const BUILDING_SETS_FILE = 'rules/buildings/building-sets.json';
+/** The shots, trails and puffs the engine flies or stages. */
+export const PARTICLE_FILE = 'rules/particles/particles.ini';

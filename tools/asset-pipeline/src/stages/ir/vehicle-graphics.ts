@@ -11,8 +11,6 @@ import {
   iniBytesToSections,
   makeSource,
   type PaletteAlias,
-  type RawFrameAtomic,
-  type RawFrameGait,
   type SourceRef,
   type VehicleGraphicsBinding,
 } from '@open-northland/formats/ini';
@@ -47,8 +45,6 @@ export interface VehicleGraphicsInput {
   readonly bobSequences: readonly BobSequenceSet[];
   readonly gfxAtomics: readonly GfxAnimAtomic[];
   readonly gfxWalkAtomics: readonly GfxWalkAtomic[];
-  readonly rawAtomics: readonly RawFrameAtomic[];
-  readonly rawGaits: readonly RawFrameGait[];
   readonly palettes: readonly PaletteAlias[];
 }
 
@@ -64,10 +60,6 @@ function sequenceStarts(sets: readonly BobSequenceSet[], body: string): Readonly
 
 function offsetFrames(dirFrames: readonly (readonly number[])[], start: number): number[][] {
   return dirFrames.map((list) => list.map((idx) => start + idx));
-}
-
-function copyFrames(dirFrames: readonly (readonly number[])[]): number[][] {
-  return dirFrames.map((list) => [...list]);
 }
 
 const FIRST_FAMILY_MEMBER = 1;
@@ -120,28 +112,15 @@ export function buildVehicleGraphics(input: VehicleGraphicsInput): VehicleGraphi
     };
     const clips: VehicleGraphics['clips'] = [];
     for (const row of input.gfxAtomics) {
-      // A row without a body sequence carries raw bob ids; the raw-frame rows below own those.
       if (row.tribe !== tribe || row.job !== job || row.bodySeq === undefined) continue;
       const dirFrames = resolve(row.bodySeq, row.dirFrames);
       if (dirFrames !== undefined) clips.push({ action: row.action, dirFrames });
-    }
-    for (const row of input.rawAtomics) {
-      if (row.tribe !== tribe || row.job !== job) continue;
-      clips.push({ action: row.action, dirFrames: copyFrames(row.dirFrames) });
     }
     const gaits: VehicleGraphics['gaits'] = [];
     for (const row of input.gfxWalkAtomics) {
       if (row.tribe !== tribe || row.job !== job || row.dirFrames === undefined) continue;
       const dirFrames = resolve(row.bodySeq, row.dirFrames);
       if (dirFrames !== undefined) gaits.push({ goodType: row.goodType, dirFrames });
-    }
-    for (const row of input.rawGaits) {
-      if (row.tribe !== tribe || row.job !== job) continue;
-      gaits.push({
-        goodType: row.goodType,
-        dirFrames: copyFrames(row.dirFrames),
-        ...(row.turnFrames !== undefined ? { turnFrames: copyFrames(row.turnFrames) } : {}),
-      });
     }
     clips.sort((a, b) => a.action - b.action);
     gaits.sort((a, b) => a.goodType - b.goodType);

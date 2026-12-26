@@ -33,7 +33,7 @@ The base tree has these source namespaces:
 - `rules/buildings/houses.ini`: the houses; `rules/buildings/map-houses.ini`: the houses of the original
   game that only maps place. No name stands in both.
 - `rules/objects/landscapes.ini`: the landscape objects maps place.
-- `sprites/`: the people, animals, vehicles, buildings and landscape objects, one file per clip. See
+- `sprites/`: every sprite, one file per clip. See
   [Sprites, one file per clip](#sprites-one-file-per-clip).
 - `Data/` and `DataX/`: binary resources and base tables; their internal paths are also stored in
   resource references, so these namespaces retain their source spelling.
@@ -304,10 +304,13 @@ base/sprites/vehicles/cart/walk/body.bmd
 base/sprites/buildings/viking/home/level_2/finished/body.bmd
 base/sprites/buildings/frank/mill/sails/moving/body.bmd
 base/sprites/objects/trees/yew_01/state_3/body.bmd
+base/sprites/effects/smoke/rise/body.bmd
+base/sprites/interface/window/order_icon/attack/body.bmd
 ```
 
-- `people/<nation>/<figure>`, `animals/<species>`, `vehicles/<vehicle>`, `buildings/<nation>/<building>`
-  and `objects/<group>` are figures; the folders below one name a clip. A file anywhere else under `sprites/` fails the build.
+- `people/<nation>/<figure>`, `animals/<species>`, `vehicles/<vehicle>`, `buildings/<nation>/<building>`,
+  `objects/<group>`, `effects/<effect>` and `interface/<set>` are figures; the folders below one name a
+  clip. A file anywhere else under `sprites/` fails the build.
 - A clip's layers hold the same frames in the same order, so frame 12 of `head_bald.bmd` lies on frame 12 of
   `body.bmd`. Layers of different length fail the build. A layer may be absent from a clip, which
   then draws nothing there. An empty frame draws nothing either.
@@ -346,6 +349,18 @@ A clip's name in the records of people, animals and vehicles leads with the kind
 draws nothing. Frame lists count from the clip's first frame. A figure needs no `[bobseq]` table: its folders are the table. The build joins the
 clips of each layer into one bob set, in name order, and serves its atlases under the figure's path
 (`people/frank/man/body.indexed`).
+
+The effects are the `[particel]` records of `rules/particles/particles.ini`: `figure "effects/smoke"` and
+`gfxframes <valency> "rise"`, with the same frame numbers after the clip as `GfxFrames`.
+
+The game itself, not a rule, names these figures and their clips:
+
+| Figure | Clips |
+| --- | --- |
+| `interface/window` | `<role>/<name>` of each window part, icon and marker |
+| `interface/bubbles` | `bubble/<name>`, `star`, `life` and `spark`, drawn over people |
+| `objects/signpost` | `board`, 18 headings, and `post` |
+| `animals/fish` | `swim` |
 
 A `[jobchangegraphics]` record names only its `gfxpaletterandom` recipes. The game reads people from these rule files
 alone, not from the original's `humans/jobgraphics.cif`. Vehicles likewise come only from

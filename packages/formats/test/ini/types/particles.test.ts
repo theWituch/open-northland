@@ -6,7 +6,7 @@ import {
   parseIniSections,
 } from '../../../src/ini.js';
 
-// Mirrors `particel.cif`: both header spellings, a looped munition with a trail, the trail itself, a
+// Mirrors the particle table: both header spellings, a looped munition with a trail, the trail itself, a
 // one-shot puff, and an artless record that still holds its slot.
 const PARTICLES_INI = `[Particel]
 name "Smoke.org"
@@ -39,7 +39,7 @@ gfxframes 0 1
 valencyisdirection 1
 `;
 
-const SRC = { file: 'Data/engine2d/inis/particel/particel.cif', layer: 'base' } as const;
+const SRC = { file: 'rules/particles/particles.ini', layer: 'base' } as const;
 
 describe('extractParticles', () => {
   it('keeps every record in its slot, with frames, loop, munition and trail', () => {

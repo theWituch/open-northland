@@ -11,8 +11,6 @@ import {
   extractJobChangeGraphics,
   extractLandscapeGraphics,
   extractPaletteIndex,
-  extractRawFrameAtomics,
-  extractRawFrameGaits,
   extractVehicleGraphicsBindings,
   parseIniSections,
 } from '../../src/ini.js';
@@ -347,77 +345,6 @@ describe('extractGfxWalkAtomics', () => {
         bodySeq: 'animal_bear_walk',
         source: { file: 'animations.ini', block: 'gfxwalkatomic', layer: 'mod' },
       },
-    ]);
-  });
-});
-
-describe('extractRawFrameAtomics / extractRawFrameGaits', () => {
-  // The ship rows of the real animations.ini: no `gfxbobseqbody`, so every list is a bob id of the
-  // vehicle body itself, and the walk rows author in-place turns. The sequence-bound cart row and the
-  // in-house program belong to the other extractors.
-  const sections = parseIniSections(
-    [
-      '[gfxanimatomic]',
-      'logictribe 1',
-      'logicjob 52',
-      'logicatomicaction 2',
-      'gfxanimmode 0',
-      'gfxanimframelistdir 0 8 // 8',
-      'gfxanimframelistdir 1 12',
-      '[gfxanimatomic]', // sequence-bound: not a raw row
-      'logictribe 1',
-      'logicjob 50',
-      'logicatomicaction 2',
-      'gfxbobseqbody "vehicles_handcart_wait"',
-      'gfxanimframelistdir 0 0',
-      '[gfxanimatomic]', // an in-house program without a body: not a raw row either
-      'logictribe 1',
-      'logicjob 9',
-      'logicatomicaction 47',
-      'gfxanimmode 2',
-      'gfxinhouseanim 47 1 0 0 100',
-      '[gfxanimatomic]', // no action -> dropped
-      'logictribe 1',
-      'logicjob 52',
-      'gfxanimframelistdir 0 8',
-      '[gfxwalkatomic]',
-      'logictribe 1',
-      'logicjob 52',
-      'logicgoodtype 5',
-      'gfxwalkframelist 0 74',
-      'gfxwalkframelist 1 78',
-      'gfxturnframelist 0 74 75 76 77',
-      'gfxturnframelist 1 78 79 80 81',
-      '[gfxwalkatomic]', // no turns
-      'logictribe 2',
-      'logicjob 53',
-      'logicgoodtype 0',
-      'gfxwalkframelist 0 8',
-      '[gfxwalkatomic]', // sequence-bound: not a raw row
-      'logictribe 1',
-      'logicjob 50',
-      'logicgoodtype 0',
-      'gfxbobseqbody "vehicles_bullcart_walk"',
-      'gfxwalkframelist 0 48 49',
-    ].join('\n'),
-  );
-
-  it('keeps only the body-less records, with their lists verbatim', () => {
-    expect(extractRawFrameAtomics(sections)).toEqual([
-      { tribe: 1, job: 52, action: 2, dirFrames: [[8], [12]] },
-    ]);
-    expect(extractRawFrameGaits(sections)).toEqual([
-      {
-        tribe: 1,
-        job: 52,
-        goodType: 5,
-        dirFrames: [[74], [78]],
-        turnFrames: [
-          [74, 75, 76, 77],
-          [78, 79, 80, 81],
-        ],
-      },
-      { tribe: 2, job: 53, goodType: 0, dirFrames: [[8]] },
     ]);
   });
 });

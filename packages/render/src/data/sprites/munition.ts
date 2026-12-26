@@ -41,7 +41,7 @@ export function particleFrame(ref: ParticleRef, age: number, valency = 0): numbe
 
 /**
  * The valency a directional particle shows flying along screen angle `rotation` (radians, y down, 0 =
- * screen-east). Source basis: the served `test_arrow` frames, whose pale head points screen-down at
+ * screen-east). Source basis: the served arrow frames, whose pale head points screen-down at
  * valency 0 and turns counter-clockwise, a quarter of the lists per quarter turn (8 of 32 points east).
  */
 export function headingValency(rotation: number, count: number): number {

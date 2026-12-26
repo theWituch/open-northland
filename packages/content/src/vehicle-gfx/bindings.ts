@@ -19,28 +19,29 @@ import { frameListsByFacing } from '../settler-gfx/index.js';
 
 /** The vehicle job's standing wait (`[gfxanimatomic]` action 2): a ship with its sails set. */
 const WAIT_ACTION = 2;
-/** The ships' second hull (action 4): sails furled, crates on deck (observation of the `ls_vehicles`
+/** The ships' second hull (action 4): sails furled, crates on deck (observation of the decoded
  *  frames, docs/formats/VEHICLES.md "Graphics"), drawn while the ship lies moored. */
 const MOORED_WAIT_ACTION = 4;
 /** The pipeline's suffix for an indexed body atlas (`stages/vehicle-colors.ts`). */
 const INDEXED_SUFFIX = 'indexed';
 /**
- * The palette indices the `ls_vehicles` hulls paint their sails with: the cream ramp, then the 32-entry
+ * The palette indices the small longship and the dhow paint their sails with: the cream ramp, then the 32-entry
  * band the `human_shipNN` palettes differ in. Observation of the decoded frames, where no other part of
  * a hull draws from either range.
  */
 const SAIL_CREAM_RAMP = [104, 111] as const;
 const SHIP_OWNER_BAND = [128, 159] as const;
 /**
- * The grey-cream ramp the viking big ship's `ve_test_ship` paints its sail with (observation of the
+ * The grey-cream ramp the viking big ship paints its sail with (observation of the
  * decoded frames). The deck awning shares it and ripples along; no owner band is painted, so the sail
  * shows no owner colour.
  */
 const BIG_SHIP_SAIL_RAMP = [192, 207] as const;
 /** The sail ranges by served indexed atlas stem, both ranges of a single-ramp sail being the ramp. */
 export const SHIP_SAIL_INDEX_RANGES: Readonly<Record<string, ClothIndexRanges>> = {
-  [`ls_vehicles.${INDEXED_SUFFIX}`]: [...SAIL_CREAM_RAMP, ...SHIP_OWNER_BAND],
-  [`ve_test_ship.${INDEXED_SUFFIX}`]: [...BIG_SHIP_SAIL_RAMP, ...BIG_SHIP_SAIL_RAMP],
+  [`vehicles/longship_small/body.${INDEXED_SUFFIX}`]: [...SAIL_CREAM_RAMP, ...SHIP_OWNER_BAND],
+  [`vehicles/dhow/body.${INDEXED_SUFFIX}`]: [...SAIL_CREAM_RAMP, ...SHIP_OWNER_BAND],
+  [`vehicles/longship_large/body.${INDEXED_SUFFIX}`]: [...BIG_SHIP_SAIL_RAMP, ...BIG_SHIP_SAIL_RAMP],
 };
 
 /** Whether `row` draws per owner: its body palette starts the family whose LUT loaded. */
@@ -50,7 +51,7 @@ function drawsPerOwner(row: VehicleGraphics, ownerFamily: string | undefined): b
 
 /**
  * The served atlas stem of a row's body: baked under its palette (`vehicles/cart/body.goods01`), or the
- * indexed body (`ls_vehicles.indexed`) when the row draws per owner through `ownerFamily`'s LUT.
+ * indexed body (`vehicles/dhow/body.indexed`) when the row draws per owner through `ownerFamily`'s LUT.
  */
 export function vehicleAtlasStem(row: VehicleGraphics, ownerFamily?: string): string {
   return `${bobSetName(row.body)}.${drawsPerOwner(row, ownerFamily) ? INDEXED_SUFFIX : row.bodyPalette}`;
@@ -87,10 +88,8 @@ export type DrawableFrames = ReadonlyMap<string, ReadonlySet<number>>;
 
 /**
  * A clip as a per-facing frame list in the atlas's own id space, looping unless it names the `ticks` one
- * play spans, or `undefined` when the atlas lacks any frame it names: the row indexes a larger layout than
- * the baked body (the viking big ship's loaded hull addresses `ls_vehicles` bobs its 32-frame
- * `ve_test_ship` never had), and drawing it would put up the placeholder. Dropping it lets the state fall
- * back down the look's chain.
+ * play spans, or `undefined` when the atlas lacks any frame it names, since drawing it would put up the placeholder.
+ * Dropping it lets the state fall back down the look's chain.
  */
 function clipAnim(
   dirFrames: readonly (readonly number[])[],

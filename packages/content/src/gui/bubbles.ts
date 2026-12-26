@@ -1,4 +1,4 @@
-import type { JobType } from '@open-northland/data';
+import { bobSetName, figureLayerRef, GUI_BUBBLES_FIGURE, type JobType } from '@open-northland/data';
 import {
   type AtlasFrame,
   type ExperienceStarGfx,
@@ -6,32 +6,34 @@ import {
   type SettlerBubbleGfx,
   type SettlerBubbleKind,
   STAR_TIERS,
+  type TextureSource,
 } from '@open-northland/render';
 import type { ImportMarkerExemption } from '@open-northland/render/data';
 import { isFrankishHeroineSlot } from '../catalog/jobs.js';
-import { loadLayer, MissingAtlasError } from '../ir/load.js';
+import { figureClips } from '../ir/joins.js';
+import { loadIr, loadLayer, MissingAtlasError } from '../ir/load.js';
 
-/** The served stem of the `ls_gui_bubbles` over-head icon sheet: the RGBA preview in the sheet's own
- *  `gui_bubbles` palette, since none of its icons is team-coloured. */
-const BUBBLE_ATLAS_STEM = 'ls_gui_bubbles.gui_bubbles';
+/** The bob set of the over-head icons. */
+const BUBBLE_BOB_SET = bobSetName(figureLayerRef(GUI_BUBBLES_FIGURE, 'body'));
+/** The served stem of the icon sheet: the RGBA preview in the sheet's own `gui_bubbles` palette, since none
+ *  of its icons is team-coloured. */
+const BUBBLE_ATLAS_STEM = `${BUBBLE_BOB_SET}.gui_bubbles`;
 
-/** The `ls_gui_bubbles` bob the scripted import marker draws. Original behavior (reading, unconfirmed
- *  against the running original): icon 10 of the sheet, between the stars (6 to 9) and the life bars
- *  (11 to 21). */
-const IMPORT_MARKER_FRAME_ID = 10;
+/** The clip the scripted import marker draws. Original behavior (reading, unconfirmed against the running
+ *  original). */
+const IMPORT_MARKER_CLIP = 'bubble/import';
 
-/** The `ls_gui_bubbles` bob of the smallest experience star; each larger tier is the bob before it, so
- *  the largest is bob 6. Original behavior (reading, unconfirmed against the running original). */
-const SMALLEST_STAR_FRAME_ID = 9;
+/** The clip of the experience stars, one frame per size, the largest first. Original behavior (reading,
+ *  unconfirmed against the running original). */
+const STAR_CLIP = 'star';
 
-/** The `ls_gui_bubbles` bob index each bubble kind draws. Source basis: observation, since no readable
- *  ini names the frames. */
-const BUBBLE_FRAME_ID: Readonly<Record<SettlerBubbleKind, number>> = {
-  child: 2,
-  partner: 2,
-  sleepy: 0,
-  hungry: 4,
-  attention: 5,
+/** The clip each bubble kind draws. Source basis: observation, since no readable ini names the frames. */
+const BUBBLE_CLIP: Readonly<Record<SettlerBubbleKind, string>> = {
+  child: 'bubble/heart',
+  partner: 'bubble/heart',
+  sleepy: 'bubble/sleepy',
+  hungry: 'bubble/hungry',
+  attention: 'bubble/attention',
 };
 
 /** Returns `null` when the bubble atlas is absent (a checkout without `content/`), so the renderer draws
@@ -39,11 +41,11 @@ const BUBBLE_FRAME_ID: Readonly<Record<SettlerBubbleKind, number>> = {
 export async function loadSettlerBubbleGfx(): Promise<SettlerBubbleGfx | null> {
   const layer = await loadIconSheet();
   if (layer === null) return null;
-  const child = layer.atlas.frames.get(BUBBLE_FRAME_ID.child);
-  const partner = layer.atlas.frames.get(BUBBLE_FRAME_ID.partner);
-  const sleepy = layer.atlas.frames.get(BUBBLE_FRAME_ID.sleepy);
-  const hungry = layer.atlas.frames.get(BUBBLE_FRAME_ID.hungry);
-  const attention = layer.atlas.frames.get(BUBBLE_FRAME_ID.attention);
+  const child = layer.frame(BUBBLE_CLIP.child);
+  const partner = layer.frame(BUBBLE_CLIP.partner);
+  const sleepy = layer.frame(BUBBLE_CLIP.sleepy);
+  const hungry = layer.frame(BUBBLE_CLIP.hungry);
+  const attention = layer.frame(BUBBLE_CLIP.attention);
   if (
     child === undefined ||
     partner === undefined ||
@@ -62,7 +64,7 @@ export async function loadExperienceStarGfx(): Promise<ExperienceStarGfx | null>
   if (layer === null) return null;
   const frameByTier: AtlasFrame[] = [];
   for (let tier = 1; tier <= STAR_TIERS; tier++) {
-    const frame = layer.atlas.frames.get(SMALLEST_STAR_FRAME_ID + 1 - tier);
+    const frame = layer.frame(STAR_CLIP, STAR_TIERS - tier);
     if (frame === undefined) return null;
     frameByTier.push(frame);
   }
@@ -74,7 +76,7 @@ export async function loadImportMarkerGfx(
   jobs: readonly Pick<JobType, 'typeId' | 'plays'>[],
 ): Promise<ImportMarkerGfx | null> {
   const layer = await loadIconSheet();
-  const frame = layer?.atlas.frames.get(IMPORT_MARKER_FRAME_ID);
+  const frame = layer?.frame(IMPORT_MARKER_CLIP);
   if (layer === null || frame === undefined) return null;
   return { source: layer.source, frame, exempt: importMarkerExemption(jobs) };
 }
@@ -93,9 +95,23 @@ export function importMarkerExemption(
   };
 }
 
-async function loadIconSheet(): Promise<Awaited<ReturnType<typeof loadLayer>> | null> {
+interface IconSheet {
+  readonly source: TextureSource;
+  /** One frame of a clip of the icons, the first by default. */
+  readonly frame: (clip: string, at?: number) => AtlasFrame | undefined;
+}
+
+async function loadIconSheet(): Promise<IconSheet | null> {
   try {
-    return await loadLayer(BUBBLE_ATLAS_STEM);
+    const [{ source, atlas }, ir] = await Promise.all([loadLayer(BUBBLE_ATLAS_STEM), loadIr()]);
+    const clips = figureClips(ir, BUBBLE_BOB_SET);
+    return {
+      source,
+      frame: (clip, at = 0) => {
+        const row = clips.get(`bubbles/${clip}`);
+        return row === undefined || at >= row.length ? undefined : atlas.frames.get(row.start + at);
+      },
+    };
   } catch (err) {
     if (err instanceof MissingAtlasError) return null;
     throw err;

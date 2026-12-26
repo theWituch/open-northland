@@ -2,7 +2,7 @@ import { defineComponent, type Entity } from '../ecs/world.js';
 import type { NodeId } from '../nav/terrain/index.js';
 
 /**
- * A standing signpost (the original's guidepost, `ls_guidepost.bmd`) - the scout-erected navigation marker.
+ * A standing signpost (the original's guidepost) - the scout-erected navigation marker.
  * It stands on one half-cell node and moves only when its owner's building covers it, by a re-add of this
  * component. It blocks a work flag and a rival's building zone on its cell, never movement. `links` are
  * the same-player posts it is connected to, symmetric and in ascending entity order; they are settled when

@@ -2,7 +2,7 @@ import { contentJoins, type TerrainEntities } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import { type ElevationField, halfCellToScreen, type MapObjectSprite } from '@open-northland/render';
 import { AMBIENT_LOOK_BY_TRIBE, animalBodyStem, animalShadowStem } from '../catalog/animal-roster.js';
-import { GFX_ANIM_MODE_LOOP } from '../ir/joins.js';
+import { figureClips, GFX_ANIM_MODE_LOOP } from '../ir/joins.js';
 import { loadLayer, MissingAtlasError } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';
 import { pairedStateFrames } from '../object-gfx/objects.js';
@@ -14,15 +14,17 @@ type AuthoredAnimals = TerrainEntities['animals'];
 type AmbientLoop = Pick<MapObjectSprite, 'source' | 'frames' | 'shadow'>;
 
 /**
- * The adult swarm loop: the tribe's sequence-less `[gfxanimatomic]` record, the `gfxanimmode 1` looping
- * base wait first. Its list holds bob ids of the figure's one clip. The original rolls its fidgets between
- * loops; playing the base loop alone is a named approximation.
+ * The bob ids of the adult swarm loop: the tribe's `[gfxanimatomic]` record, the `gfxanimmode 1` looping
+ * base wait first. The original rolls its fidgets between loops; playing the base loop alone is a named
+ * approximation.
  */
-function swarmLoopBobIds(ir: ContentIr, tribe: number): readonly number[] | undefined {
+function swarmLoopBobIds(ir: ContentIr, tribe: number, body: string): readonly number[] | undefined {
+  const clips = figureClips(ir, body);
   let first: readonly number[] | undefined;
   for (const row of ir.gfxAtomics ?? []) {
-    if (row.tribe !== tribe || row.job !== ADULT_ANIMAL_JOB || row.bodySeq !== undefined) continue;
-    const list = row.dirFrames[0];
+    if (row.tribe !== tribe || row.job !== ADULT_ANIMAL_JOB || row.bodySeq === undefined) continue;
+    const start = clips.get(row.bodySeq)?.start;
+    const list = start === undefined ? undefined : row.dirFrames[0]?.map((frame) => start + frame);
     if (list === undefined || list.length === 0) continue;
     if (row.mode === GFX_ANIM_MODE_LOOP) return list;
     first ??= list;
@@ -32,8 +34,9 @@ function swarmLoopBobIds(ir: ContentIr, tribe: number): readonly number[] | unde
 
 async function loadAmbientLoop(ir: ContentIr, tribe: number): Promise<AmbientLoop | null> {
   const look = AMBIENT_LOOK_BY_TRIBE.get(tribe);
-  const bobIds = swarmLoopBobIds(ir, tribe);
-  if (look === undefined || bobIds === undefined) return null;
+  if (look === undefined) return null;
+  const bobIds = swarmLoopBobIds(ir, tribe, look.body);
+  if (bobIds === undefined) return null;
   let layer: Awaited<ReturnType<typeof loadLayer>>;
   try {
     layer = await loadLayer(animalBodyStem(look), animalShadowStem(look));

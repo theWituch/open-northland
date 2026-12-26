@@ -6,8 +6,8 @@ import { jobBaseGraphicsToBindings, resolveGraphicsBindings } from '../../../src
 import { makeTempDir } from '../../support/game-tree.js';
 
 /** Engine-owned bindings appended on every resolve; no ordinary graphics record names these pairs. */
-const FISH_BINDING = ['data/engine2d/bin/bobs/ls_fishes.bmd', 'fishes'];
-const GUIDEPOST_BINDING = ['data/engine2d/bin/bobs/ls_guidepost.bmd', 'bridge01'];
+const FISH_BINDING = ['sprites/animals/fish/body.bmd', 'fishes'];
+const GUIDEPOST_BINDING = ['sprites/objects/signpost/body.bmd', 'bridge01'];
 /** The homes in the palette the game adds, which no record names. */
 const HOME_BINDING = ['sprites/buildings/viking/home/body.bmd', 'house02'];
 
