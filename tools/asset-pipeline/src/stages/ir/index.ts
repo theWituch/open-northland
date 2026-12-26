@@ -12,6 +12,7 @@ import {
   parseContentSet,
   type VehicleType,
 } from '@open-northland/data';
+import { figureSequences } from '@open-northland/formats/figures';
 import {
   extractAnimalCalls,
   extractHumanVoices,
@@ -27,7 +28,7 @@ import {
 } from '@open-northland/formats/ini';
 import { LANDSCAPE_GRAPHICS_FILE, PARTICLE_FILE } from '../../data-layout.js';
 import type { SourceRoots } from '../../roots.js';
-import { figureSequences, readFigures } from '../clip-sprites.js';
+import { readFigures } from '../clip-sprites.js';
 import { writeJsonFile } from '../content-tree.js';
 import { readDrawnTable } from '../drawn-clips.js';
 import { decodeMapTree } from '../maps/index.js';

@@ -173,7 +173,6 @@ const GRAPHICS_BINDING_SOURCES: readonly GraphicsBindingSource[] = [
   { table: 'mapHouses', read: extractBuildingGraphics, dedupe: true, buildTime: true },
 ];
 
-
 /**
  * The scout's guidepost is bound by the engine, not by any data table: "guidepost" appears in no
  * decodable binding (landscapes.ini and palettes.ini both checked), so it is hand-authored here.

@@ -102,6 +102,19 @@ export interface Bmd {
   readonly lineControl: Uint32Array;
 }
 
+/** The bytes {@link bobCountOf} needs from the start of a `.bmd`. */
+export const BMD_COUNT_BYTES = 16;
+
+/** The number of bobs a `.bmd` declares, from its first {@link BMD_COUNT_BYTES} bytes. Throws on another file. */
+export function bobCountOf(head: Uint8Array): number {
+  const r = new ByteCursor(head, 'bmd');
+  const id = r.u32();
+  if (id !== BMD_ID) throw new Error(`bmd: root is not a CBobManager (0x3F4); got 0x${id.toString(16)}`);
+  r.u32();
+  r.u32();
+  return r.u32();
+}
+
 /**
  * Decodes a `.bmd` (CBobManager) container into its header, typed bob records, and the two raw blocks.
  * Throws a `bmd:`-prefixed error on a wrong root id or a structurally short buffer.
