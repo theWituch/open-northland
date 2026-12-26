@@ -5,7 +5,7 @@ import { PLACED_GARRISON_MASTS, TOWER_FIRING_POSTS } from '@open-northland/conte
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { resolveFamilyEffects } from '@open-northland/content/object-gfx/family-effects';
 import { WARRIOR_SPEC_BY_WEAPON_GOOD_SLUG } from '@open-northland/content/settler-gfx/index';
-import { defaultLook, hasFieldFarmAtomics } from '@open-northland/data';
+import { bobSetName, defaultLook, hasFieldFarmAtomics } from '@open-northland/data';
 import { systems } from '@open-northland/sim';
 import { ARMED } from '@open-northland/world/game/sandbox/index';
 import { describe, expect, it } from 'vitest';
@@ -140,7 +140,7 @@ describe.runIf(hasRealIr())('real IR invariants', () => {
     expect(rows.length).toBeGreaterThan(0);
     const overruns = new Set<string>();
     for (const row of rows) {
-      const stem = row.body.slice(row.body.lastIndexOf('/') + 1).replace(/\.bmd$/i, '');
+      const stem = bobSetName(row.body);
       const atlas = servedAtlasManifest(`${stem}.${row.bodyPalette}`);
       const bobIds = new Set(atlas?.frames.map((f) => f.bobId));
       const frames = [

@@ -1,13 +1,8 @@
 import { diag } from '@open-northland/platform/log';
 import type { SettlerCharacter, SettlerCharacterSet } from '@open-northland/render';
 import { ANIMAL_EXTRA_ANIMATIONS } from '../catalog/animal-animation-extras.js';
-import {
-  ANIMAL_BODY_IMAGELIB,
-  ANIMAL_PALETTE_BY_TRIBE,
-  ANIMAL_SHADOW_STEM,
-  animalBodyStem,
-} from '../catalog/animal-roster.js';
-import { sequencesFor } from '../ir/joins.js';
+import { ANIMAL_LOOK_BY_TRIBE, animalBodyStem, animalShadowStem } from '../catalog/animal-roster.js';
+import { figureClips } from '../ir/joins.js';
 import { loadLayer, MissingAtlasError } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';
 import { animalBinding } from './bindings.js';
@@ -28,15 +23,15 @@ export async function loadAnimalCharacters(
   }
   if (tribes.size === 0) return undefined;
 
-  // One load per distinct recolour: bear01 serves bears and camels. A missing atlas drops the palette's
+  // One load per distinct recolour of a figure: hares and rabbits share one. A missing atlas drops its
   // tribes to unbound; a real decode failure still propagates.
   const stems = new Map<string, Promise<Awaited<ReturnType<typeof loadLayer>> | undefined>>();
   for (const tribe of tribes) {
-    const palette = ANIMAL_PALETTE_BY_TRIBE.get(tribe);
-    if (palette === undefined || stems.has(animalBodyStem(palette))) continue;
+    const look = ANIMAL_LOOK_BY_TRIBE.get(tribe);
+    if (look === undefined || stems.has(animalBodyStem(look))) continue;
     stems.set(
-      animalBodyStem(palette),
-      loadLayer(animalBodyStem(palette), ANIMAL_SHADOW_STEM).catch((err: unknown) => {
+      animalBodyStem(look),
+      loadLayer(animalBodyStem(look), animalShadowStem(look)).catch((err: unknown) => {
         if (err instanceof MissingAtlasError) return undefined;
         throw err;
       }),
@@ -46,17 +41,17 @@ export async function loadAnimalCharacters(
     await Promise.all([...stems].map(async ([stem, load]) => [stem, await load] as const)),
   );
 
-  const seqByName = sequencesFor(ir, ANIMAL_BODY_IMAGELIB);
   const byTribe: Record<number, SettlerCharacter> = {};
   const unbound: number[] = [];
   for (const tribe of [...tribes].sort((a, b) => a - b)) {
-    const palette = ANIMAL_PALETTE_BY_TRIBE.get(tribe);
-    const body = palette !== undefined ? layersByStem.get(animalBodyStem(palette)) : undefined;
+    const look = ANIMAL_LOOK_BY_TRIBE.get(tribe);
+    const body = look !== undefined ? layersByStem.get(animalBodyStem(look)) : undefined;
+    const seqByName = figureClips(ir, look?.body ?? '');
     const binding = body !== undefined ? animalBinding(ir, tribe, seqByName) : null;
     if (body === undefined || binding === null) {
       // A species the source gives no roster look draws as nothing by design; only a look that failed
       // to resolve is a content fault.
-      if (palette !== undefined) unbound.push(tribe);
+      if (look !== undefined) unbound.push(tribe);
       continue;
     }
     const variants = animalWalkVariants(tribe, binding, seqByName);

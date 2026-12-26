@@ -1,10 +1,9 @@
 import { NO_PEOPLE_TRIBE } from '@open-northland/data';
 import type { ByJobTable, SettlerCharacter, SettlerCharacterSet } from '@open-northland/render';
-import { ANIMAL_BODY_IMAGELIB } from '../catalog/animal-roster.js';
 import type { WorldTribes } from '../catalog/civilizations.js';
-import { figureClips, gfxAtomicProgramsByAction, playableSequences, sequencesFor } from '../ir/joins.js';
+import { figureClips, gfxAtomicProgramsByAction, playableSequences } from '../ir/joins.js';
 import type { ContentIr } from '../ir/rows.js';
-import { type GoodRef, isAnimalBody } from '../settler-gfx/index.js';
+import type { GoodRef } from '../settler-gfx/index.js';
 import {
   type LoadedLook,
   loadLookLayers,
@@ -41,8 +40,6 @@ export async function loadCharacters(
 ): Promise<GrowingCharacters | undefined> {
   if (ir?.bobSequences === undefined || ir.bobSequences.length === 0) return undefined;
 
-  // An animal body plays the animal bob set's own table.
-  const animalSequences = sequencesFor(ir, ANIMAL_BODY_IMAGELIB);
   const layersByBody = new Map<string, LoadedLook>();
   const sequencesByBody = new Map<string, ReturnType<typeof playableSequences>>();
   /** Each body's load in flight, which a load of the same body waits for before it asks again. */
@@ -64,10 +61,7 @@ export async function loadCharacters(
       layersByBody.set(stem, layers);
       sequencesByBody.set(
         stem,
-        playableSequences(
-          isAnimalBody(stem) ? animalSequences : figureClips(ir, looks[0]?.bodyBmd ?? stem),
-          layers.body.atlas,
-        ),
+        playableSequences(figureClips(ir, looks[0]?.bodyBmd ?? stem), layers.body.atlas),
       );
     });
     bodyLoads.set(stem, load);

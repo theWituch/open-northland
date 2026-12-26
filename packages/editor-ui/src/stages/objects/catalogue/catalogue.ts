@@ -1,4 +1,4 @@
-import { ANIMAL_PALETTE_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
+import { ANIMAL_LOOK_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
 import type { UiString } from '@open-northland/content/gui/gfx';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { chestName, creatureName, goodLabel, resourceName } from '@open-northland/content/labels';
@@ -329,7 +329,7 @@ function withAlikes(
  * The animal species of the content that live and that the game draws, each once as the game names it
  * and ordered by that name, and the fish shoal: what „Zwierzęta” and „Ławice ryb” offer. A species
  * without a living record, as the butterflies, the game never simulates, and one without a look,
- * as the dromedaries (`ANIMAL_PALETTE_BY_TRIBE`), would stand on the map unseen, so the catalogue leaves
+ * as the dromedaries (`ANIMAL_LOOK_BY_TRIBE`), would stand on the map unseen, so the catalogue leaves
  * both out.
  */
 export function unitEntries(
@@ -341,7 +341,7 @@ export function unitEntries(
   const herds = new Map<string, HerdEntry>();
   for (const animal of content.animals) {
     const species = slugs.get(animal.tribeType);
-    const lives = (animal.hitpointsAdult ?? 0) > 0 && ANIMAL_PALETTE_BY_TRIBE.has(animal.tribeType);
+    const lives = (animal.hitpointsAdult ?? 0) > 0 && ANIMAL_LOOK_BY_TRIBE.has(animal.tribeType);
     if (species === undefined || herds.has(species) || !lives) continue;
     const label = creatureName(content, animal.tribeType);
     herds.set(species, {

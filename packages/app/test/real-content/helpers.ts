@@ -1,15 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
-import { ANIMAL_BODY_IMAGELIB } from '@open-northland/content/catalog/animal-roster';
 import type { WorldTribes } from '@open-northland/content/catalog/civilizations';
 import { INDEXED_CHARACTER_PALETTE } from '@open-northland/content/catalog/roster';
 import { TERRAIN_OPEN } from '@open-northland/content/catalog/terrain';
-import {
-  figureClips,
-  gfxAtomicProgramsByAction,
-  playableSequences,
-  sequencesFor,
-} from '@open-northland/content/ir/joins';
+import { figureClips, gfxAtomicProgramsByAction, playableSequences } from '@open-northland/content/ir/joins';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { decodeTerrainDocument, lowerMapTerrain } from '@open-northland/content/map/ground';
 import {
@@ -17,7 +11,6 @@ import {
   mergeRealContent,
   type RealContentMerge,
 } from '@open-northland/content/real-content';
-import { isAnimalBody } from '@open-northland/content/settler-gfx/index';
 import { resolveAnimalJobLooks, resolveLooks } from '@open-northland/content/sprite-sheet/character-looks';
 import { tribeCharacters } from '@open-northland/content/sprite-sheet/tribe-characters';
 import {
@@ -237,19 +230,17 @@ export function characterTablesUnderTest(
   for (const byJob of animalJobsByTribe.values()) {
     for (const look of [...byJob.values()].flat()) {
       const body = layerFor(look.bodyStem);
-      if (body !== undefined) layersByBody.set(look.bodyStem, { body, headsByStem: new Map() });
+      if (body === undefined) continue;
+      bmdByStem.set(look.bodyStem, look.bodyBmd);
+      layersByBody.set(look.bodyStem, { body, headsByStem: new Map() });
     }
   }
-  const animalSequences = sequencesFor(ir, ANIMAL_BODY_IMAGELIB);
   // The IR's own goods stand in for the running set's, so the per-good carry gaits bind as they would.
   const goods = (ir.goods ?? []).map(({ typeId, id }) => ({ typeId, id }));
   const sequencesByBody = new Map(
     [...layersByBody].map(([stem, layers]) => [
       stem,
-      playableSequences(
-        isAnimalBody(stem) ? animalSequences : figureClips(ir, bmdByStem.get(stem) ?? stem),
-        layers.body.atlas,
-      ),
+      playableSequences(figureClips(ir, bmdByStem.get(stem) ?? stem), layers.body.atlas),
     ]),
   );
   // As the sheet does, the first civilization is the base every other one fills its missing looks from.

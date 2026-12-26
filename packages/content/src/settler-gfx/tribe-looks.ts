@@ -30,7 +30,7 @@ export interface TribeLook {
 export const DEFAULT_PALETTE = 'test_human_00';
 
 /** The bob-set prefix of the animal body libraries. Some monster jobs draw a person on an animal body. */
-const ANIMAL_BODY_PREFIX = 'cr_ani_';
+const ANIMAL_BODY_PREFIX = 'animals/';
 
 /** Whether a bob stem, or a served atlas stem, is an animal body. The pipeline decodes the recolourable
  *  `.indexed` atlas for the human bobs alone, so an animal body is served in its baked skins only. */

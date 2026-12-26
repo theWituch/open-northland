@@ -13,7 +13,7 @@ import { eightDirAnim, frameListsByFacing, IDLE_ACTIONS } from '../settler-gfx/i
 import { animalExtraIdle } from './extras.js';
 
 // The pure animal-look binding: one tribe's `[gfxwalkatomic]` / `[gfxanimatomic]` rows at the animal jobs
-// become a SettlerStateBinding over the shared `cr_ani` body sequences.
+// become a SettlerStateBinding over the clips of the animal's figure.
 
 /** The animal pseudo-jobs (`jobtypes.ini` / `logicdefines.inc`: `baby_animal` 48, `adult_animal` 49). Rows
  *  are read at the adult job first, the baby lane as a defensive fallback. The lanes bind the same

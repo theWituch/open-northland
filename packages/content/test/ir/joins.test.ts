@@ -288,6 +288,6 @@ describe('figureClips', () => {
       bobSequences: [table('people/north/soldier', 4), table('people/north/soldier_spear', 0)],
     };
     expect(figureClips(ir, 'people/north/soldier_spear/body').get('soldier/spear/walk')?.start).toBe(0);
-    expect(figureClips(ir, 'cr_ani_body_00').size).toBe(0);
+    expect(figureClips(ir, 'animals/bear/body').size).toBe(0);
   });
 });

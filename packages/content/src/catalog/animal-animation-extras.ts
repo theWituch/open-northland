@@ -4,9 +4,9 @@ export const ANIMAL_EXTRA_ANIMATIONS: ReadonlyMap<
   number,
   { readonly idle?: string; readonly alternateWalk?: string; readonly swimming?: string }
 > = new Map([
-  [11, { idle: 'animal_deer_male_wait_1' }],
-  [19, { idle: 'animal_sheep_wait' }],
-  [20, { idle: 'animal_wolf_wait_normal' }],
-  [25, { alternateWalk: 'animal_lion_male_walk_bak' }],
-  [31, { swimming: 'animal_duck_swim' }],
+  [11, { idle: 'stag/wait_2' }],
+  [19, { idle: 'sheep/wait' }],
+  [20, { idle: 'wolf/wait' }],
+  [25, { alternateWalk: 'lion/walk_2' }],
+  [31, { swimming: 'duck/swim' }],
 ]);

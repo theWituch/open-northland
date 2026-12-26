@@ -119,13 +119,6 @@ const readHumanJobGraphics = (sections: readonly RuleSection[]): BmdPaletteBindi
 /** The binding skins, in the order their records enter the binding list. */
 const GRAPHICS_BINDING_SOURCES: readonly GraphicsBindingSource[] = [
   { path: `${INIS}/animals/jobgraphics.ini`, read: extractGraphicsBindings },
-  /** Carts and ships. Same flat `[jobgraphics]` grammar as the animals `.ini`, differing only in
-   *  cross-ref key (`logicvehicle`, which leaves `jobId` undefined). */
-  {
-    path: `${INIS}/vehicles/jobgraphics.cif`,
-    encrypted: true,
-    read: extractGraphicsBindings,
-  },
   /** The map's pre-placed landscape-object bobs (trees, bushes, signs, wonders, harbours). The ~99 tree
    *  species share a dozen palettes, so records repeat a `(bmd, palette)` pair. */
   {
@@ -144,8 +137,8 @@ const GRAPHICS_BINDING_SOURCES: readonly GraphicsBindingSource[] = [
   },
   /** The human body and head bob sets. */
   { path: HUMAN_GRAPHICS_FILE, read: readHumanJobGraphics },
-  /** The readable per-tribe cart/ship set (22 records across tribes 1..4 against the base `.cif`'s
-   *  6 across tribes 1 and 4); the base pairs are a strict subset and dedup at conversion. */
+  /** Carts and ships of each tribe. Same flat `[jobgraphics]` grammar as the animals, differing only in
+   *  cross-ref key (`logicvehicle`, which leaves `jobId` undefined). */
   {
     path: VEHICLE_GRAPHICS_FILE,
     read: extractGraphicsBindings,

@@ -3,10 +3,10 @@ import { type AtlasManifest, DEFAULT_FACING, frameOf, type SpriteFrameRef } from
 import { systems } from '@open-northland/sim';
 import { animalBinding } from './animal-gfx/bindings.js';
 import { loadAtlasManifest } from './bob-atlases.js';
-import { ANIMAL_BODY_IMAGELIB, ANIMAL_PALETTE_BY_TRIBE, animalBodyStem } from './catalog/animal-roster.js';
+import { ANIMAL_LOOK_BY_TRIBE, animalBodyStem } from './catalog/animal-roster.js';
 import { ANIMAL_TRIBE_HARES } from './catalog/animal-tribes.js';
 import { FISH_ATLAS } from './fish-gfx.js';
-import { sequencesFor } from './ir/joins.js';
+import { figureClips } from './ir/joins.js';
 import { loadIr } from './ir/load.js';
 import type { ContentIr } from './ir/rows.js';
 import { vehicleAtlasStem, vehicleGraphicsRows, vehicleLook } from './vehicle-gfx/bindings.js';
@@ -128,11 +128,11 @@ export function animalIconBob(
   ir: ContentIr,
   tribe: number,
 ): { readonly stem: string; readonly bobId: number } | null {
-  const palette = ANIMAL_PALETTE_BY_TRIBE.get(tribe);
-  const binding = animalBinding(ir, tribe, sequencesFor(ir, ANIMAL_BODY_IMAGELIB));
-  if (palette === undefined || binding === null) return null;
+  const look = ANIMAL_LOOK_BY_TRIBE.get(tribe);
+  const binding = animalBinding(ir, tribe, figureClips(ir, look?.body ?? ''));
+  if (look === undefined || binding === null) return null;
   const idle: SpriteFrameRef = binding.idle;
-  return { stem: animalBodyStem(palette), bobId: frameOf(idle, ANIMAL_ICON_FACING, 0) };
+  return { stem: animalBodyStem(look), bobId: frameOf(idle, ANIMAL_ICON_FACING, 0) };
 }
 
 /** The stem and bob of a species in side view, walking: a resting pose can face the reader and shrink
@@ -141,11 +141,11 @@ export function animalPictureBob(
   ir: ContentIr,
   tribe: number,
 ): { readonly stem: string; readonly bobId: number } | null {
-  const palette = ANIMAL_PALETTE_BY_TRIBE.get(tribe);
-  const binding = animalBinding(ir, tribe, sequencesFor(ir, ANIMAL_BODY_IMAGELIB));
-  if (palette === undefined || binding === null) return null;
+  const look = ANIMAL_LOOK_BY_TRIBE.get(tribe);
+  const binding = animalBinding(ir, tribe, figureClips(ir, look?.body ?? ''));
+  if (look === undefined || binding === null) return null;
   return {
-    stem: animalBodyStem(palette),
+    stem: animalBodyStem(look),
     bobId: frameOf(binding.moving ?? binding.idle, ANIMAL_SIDE_FACING, 0),
   };
 }

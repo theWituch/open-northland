@@ -1,6 +1,5 @@
 import { VehicleType } from '@open-northland/data';
 import {
-  extractBobSequences,
   extractGfxAnimAtomics,
   extractGfxWalkAtomics,
   extractPaletteIndex,
@@ -13,36 +12,29 @@ import { describe, expect, it } from 'vitest';
 import { collectReport } from '../../../src/report.js';
 import {
   buildVehicleGraphics,
-  mergeVehicleBindings,
+  firstPerVehicle,
   paletteFamily,
-  type SourcedVehicleBinding,
 } from '../../../src/stages/ir/vehicle-graphics.js';
 
 const ANIM_SRC = { file: 'animations.ini', layer: 'mod' as const };
-const MOD_SRC = { file: 'rules/types/vehiclestype/jobgraphics.ini', layer: 'mod' as const };
-const BASE_SRC = { file: 'Data/engine2d/inis/vehicles/jobgraphics.cif', layer: 'base' as const };
+const BODY = 'sprites/vehicles/cart/body.bmd';
 
-// The real vehicle rows, trimmed to two facings: the handcart's wait is one frame of a one-frame
-// `[bobseq]` run and its drive reuses the bullcart walk, while the ship's rows carry bob ids directly.
+// The real vehicle rows, trimmed to two facings: the handcart's wait is a clip of one
+// frame and its drive reuses the ox cart's walk, while the ship's rows carry bob ids directly.
 const ANIMATIONS_INI = [
-  '[bobseq]',
-  'imagelib "CR_Veh_Body_00.bmd"',
-  'shadowlib "CR_Veh_Body_00_S.bmd"',
-  'seq "vehicles_bullcart_walk" 48 96',
-  'seq "vehicles_handcart_wait" 305 1',
   '[gfxanimatomic]',
   'logictribe 1',
   'logicjob 50',
   'logicatomicaction 2',
   'gfxanimmode 0',
-  'gfxbobseqbody "vehicles_handcart_wait"',
+  'clip "cart/handcart_wait"',
   'gfxanimframelistdir 0 0',
   'gfxanimframelistdir 1 0',
   '[gfxwalkatomic]',
   'logictribe 1',
   'logicjob 50',
   'logicgoodtype 0',
-  'gfxbobseqbody "vehicles_bullcart_walk"',
+  'clip "cart/walk"',
   'gfxwalkframelist 0 48 49',
   'gfxwalkframelist 1 60 61',
   '[gfxanimatomic]',
@@ -79,7 +71,7 @@ const VEHICLE_JOBGRAPHICS_INI = [
   '[jobgraphics]',
   'logictribe 1',
   'logicvehicle 1',
-  'gfxbobmanagerbody "Data\\Engine2D\\Bin\\Bobs\\CR_Veh_Body_00.bmd" "Data\\Engine2D\\Bin\\Bobs\\CR_Veh_Body_00_s.bmd"',
+  'figure "vehicles/cart"',
   'gfxpalettebody "goods01"',
   '[jobgraphics]',
   'logictribe 1',
@@ -89,7 +81,7 @@ const VEHICLE_JOBGRAPHICS_INI = [
   '[jobgraphics]', // a type the vehicle table lacks: no row
   'logictribe 1',
   'logicvehicle 9',
-  'gfxbobmanagerbody "Data\\Engine2D\\Bin\\Bobs\\CR_Veh_Body_00.bmd"',
+  'figure "vehicles/cart"',
   'gfxpalettebody "goods01"',
 ].join('\n');
 
@@ -119,12 +111,17 @@ const VEHICLES = [
 function input() {
   const anim = parseIniSections(ANIMATIONS_INI);
   return {
-    bindings: extractVehicleGraphicsBindings(parseIniSections(VEHICLE_JOBGRAPHICS_INI)).map((binding) => ({
-      binding,
-      src: MOD_SRC,
-    })),
+    bindings: extractVehicleGraphicsBindings(parseIniSections(VEHICLE_JOBGRAPHICS_INI)),
     vehicles: VEHICLES,
-    bobSequences: extractBobSequences(anim, ANIM_SRC),
+    bobSequences: [
+      {
+        imagelib: BODY,
+        sequences: [
+          { name: 'cart/walk', start: 48, length: 96 },
+          { name: 'cart/handcart_wait', start: 305, length: 1 },
+        ],
+      },
+    ],
     gfxAtomics: extractGfxAnimAtomics(anim, ANIM_SRC),
     gfxWalkAtomics: extractGfxWalkAtomics(anim, ANIM_SRC),
     rawAtomics: extractRawFrameAtomics(anim),
@@ -140,8 +137,8 @@ describe('buildVehicleGraphics', () => {
       tribe: 1,
       vehicleType: 1,
       job: 50,
-      body: 'data/engine2d/bin/bobs/cr_veh_body_00.bmd',
-      shadowBody: 'data/engine2d/bin/bobs/cr_veh_body_00_s.bmd',
+      body: BODY,
+      shadowBody: 'sprites/vehicles/cart/shadow.bmd',
       bodyPalette: 'goods01',
       clips: [{ action: 2, dirFrames: [[305], [305]] }], // seq start 305 + local 0
       gaits: [
@@ -153,7 +150,7 @@ describe('buildVehicleGraphics', () => {
           ],
         },
       ],
-      source: { file: MOD_SRC.file, block: 'jobgraphics', layer: 'mod' },
+      source: { file: 'rules/types/vehiclestype/jobgraphics.ini', block: 'jobgraphics', layer: 'mod' },
     });
   });
 
@@ -199,7 +196,7 @@ describe('buildVehicleGraphics', () => {
     const handcartRow = {
       stage: 'ir',
       subject: 'vehicle handcart tribe 1',
-      reason: 'data/engine2d/bin/bobs/cr_veh_body_00.bmd has no sequence vehicles_missing',
+      reason: 'sprites/vehicles/cart/body.bmd has no sequence vehicles_missing',
     };
     const shipRow = {
       stage: 'ir',
@@ -219,30 +216,17 @@ describe('paletteFamily', () => {
   });
 });
 
-describe('mergeVehicleBindings', () => {
-  it('keeps the first layer`s binding per (tribe, vehicle) and adds the rest', () => {
+describe('firstPerVehicle', () => {
+  it('keeps the first binding per (tribe, vehicle)', () => {
     const binding = (tribeId: number, vehicleType: number, paletteName: string) => ({
       tribeId,
       vehicleType,
-      bmd: 'data/engine2d/bin/bobs/cr_veh_body_00.bmd',
+      bmd: BODY,
       shadowBmd: undefined,
       paletteName,
     });
-    const mod: SourcedVehicleBinding[] = [{ binding: binding(1, 2, 'oxcart'), src: MOD_SRC }];
-    const base: SourcedVehicleBinding[] = [
-      { binding: binding(1, 2, 'goods01'), src: BASE_SRC },
-      { binding: binding(4, 3, 'human_ship01'), src: BASE_SRC },
-    ];
-    expect(
-      mergeVehicleBindings([mod, base]).map((r) => [
-        r.binding.tribeId,
-        r.binding.vehicleType,
-        r.binding.paletteName,
-        r.src.layer,
-      ]),
-    ).toEqual([
-      [1, 2, 'oxcart', 'mod'],
-      [4, 3, 'human_ship01', 'base'],
-    ]);
+    const first = binding(1, 2, 'oxcart');
+    const other = binding(4, 3, 'human_ship01');
+    expect(firstPerVehicle([first, binding(1, 2, 'goods01'), other])).toEqual([first, other]);
   });
 });

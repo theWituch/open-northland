@@ -17,9 +17,9 @@ export const BobSequence = z.strictObject({
 export type BobSequence = z.infer<typeof BobSequence>;
 
 /**
- * The `[bobseq]` table for one bob set (`imagelib`) from `animations.ini`. A sequence joins to a decoded
- * atlas by the `imagelib` stem (`cr_ani_body_00.bmd` → the `cr_ani_body_00.<palette>` atlas), the same
- * id space the bob ids address.
+ * The named frame runs of one bob set (`imagelib`): the clips of a figure, or a `[bobseq]` table of
+ * `animations.ini`. A sequence joins to a decoded atlas by the bob set's name (`sprites/animals/bear/body.bmd` →
+ * the `animals/bear/body.<palette>` atlas), the same id space the bob ids address.
  */
 export const BobSequenceSet = z.strictObject({
   /** The bob set this table indexes, normalized to lower-case with forward slashes. */

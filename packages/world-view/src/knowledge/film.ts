@@ -1,10 +1,6 @@
 import { animalBinding } from '@open-northland/content/animal-gfx/bindings';
 import { VIKING_TRIBE } from '@open-northland/content/building-gfx/index';
-import {
-  ANIMAL_BODY_IMAGELIB,
-  ANIMAL_PALETTE_BY_TRIBE,
-  animalBodyStem,
-} from '@open-northland/content/catalog/animal-roster';
+import { ANIMAL_LOOK_BY_TRIBE, animalBodyStem } from '@open-northland/content/catalog/animal-roster';
 import {
   ATTACK_ATOMIC,
   CHEER_ATOMIC,
@@ -28,12 +24,7 @@ import {
   JOB_HEROINE_BOW,
   JOB_WOMAN,
 } from '@open-northland/content/catalog/jobs';
-import {
-  clipLookupChain,
-  figureClips,
-  gfxAtomicProgramsByAction,
-  sequencesFor,
-} from '@open-northland/content/ir/joins';
+import { clipLookupChain, figureClips, gfxAtomicProgramsByAction } from '@open-northland/content/ir/joins';
 import type {
   BobSeqRow,
   ContentIr,
@@ -265,7 +256,7 @@ function jobFilm(ir: ContentIr, book: HumanPaletteBook | undefined, clip: JobCli
   if (found === null) return null;
   const { look, jobs } = found;
   const animal = isAnimalBody(look.bodyBmd);
-  const table = animal ? sequencesFor(ir, ANIMAL_BODY_IMAGELIB) : figureClips(ir, look.bodyBmd);
+  const table = figureClips(ir, look.bodyBmd);
   const record = jobRecord(ir, table, clip.tribe, jobs, clip.action);
   if (record === null) return null;
   const bobs = filmBobs(record.ref, FILM_FACING);
@@ -305,9 +296,9 @@ function headRef(
 }
 
 function animalFilm(ir: ContentIr, clip: AnimalClip): KnowledgeFilm | null {
-  const palette = ANIMAL_PALETTE_BY_TRIBE.get(clip.animalTribe);
-  if (palette === undefined) return null;
-  const binding = animalBinding(ir, clip.animalTribe, sequencesFor(ir, ANIMAL_BODY_IMAGELIB));
+  const look = ANIMAL_LOOK_BY_TRIBE.get(clip.animalTribe);
+  if (look === undefined) return null;
+  const binding = animalBinding(ir, clip.animalTribe, figureClips(ir, look.body));
   const ref = clip.action === 'walk' ? binding?.moving : binding?.byAtomic?.[ATTACK_ATOMIC];
   if (ref === undefined) return null;
   const bobs = filmBobs(ref, FILM_FACING);
@@ -317,7 +308,7 @@ function animalFilm(ir: ContentIr, clip: AnimalClip): KnowledgeFilm | null {
       ? []
       : (gfxAtomicProgramsByAction(ir, clip.animalTribe).get(ATTACK_ATOMIC)?.values() ?? []);
   return {
-    layers: [{ stems: [animalBodyStem(palette)], bobs }],
+    layers: [{ stems: [animalBodyStem(look)], bobs }],
     stepMs: filmStepMs(bobs.length, program?.ticks),
   };
 }

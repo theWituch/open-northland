@@ -30,7 +30,7 @@ The base tree has these source namespaces:
   [Maps in the map format](#maps-in-the-map-format).
 - `maps/replacements/`: optional; fixed copies of shipped maps, one map editor export per map it
   replaces. See [Fixed copies of shipped maps](#fixed-copies-of-shipped-maps).
-- `sprites/`: the people the pack keeps as one file per clip. See
+- `sprites/`: the people, animals and vehicles the pack keeps as one file per clip. See
   [Sprites, one file per clip](#sprites-one-file-per-clip).
 - `Data/` and `DataX/`: binary resources and base tables; their internal paths are also stored in
   resource references, so these namespaces retain their source spelling.
@@ -296,10 +296,12 @@ base/sprites/people/<nation>/<figure>/[<trade or weapon>/]<clip>/
 base/sprites/people/frank/man/farmer/reap/body.bmd         for example
 base/sprites/people/frank/soldier_spear/spear/attack/body.bmd
 base/sprites/people/shared/woman/walk_food/body.bmd
+base/sprites/animals/bear/walk/body.bmd
+base/sprites/vehicles/cart/walk/body.bmd
 ```
 
-- `people/<nation>/<figure>` is the figure; the folders below it name a clip. A file anywhere else
-  under `sprites/` fails the build.
+- `people/<nation>/<figure>`, `animals/<species>` and `vehicles/<vehicle>` are figures; the folders below
+  one name a clip. A file anywhere else under `sprites/` fails the build.
 - A clip's layers hold the same frames in the same order, so frame 12 of `head_bald.bmd` lies on frame 12 of
   `body.bmd`. Layers of different length fail the build. A layer may be absent from a clip, which
   then draws nothing there. An empty frame draws nothing either.
@@ -314,6 +316,7 @@ The rule files name a figure and its clips, never a file or a frame number:
 | --- | --- | --- |
 | `jobgraphics.ini` `[jobbasegraphics]` | `figure "people/frank/man"` | `gfxbobmanagerbody` with its shadow |
 | | `heads "long_hair" "bald"`, the heads a person may get, one drawn per person; a name listed twice comes up twice as often | the `gfxbobmanagerhead` lines |
+| `jobgraphics.ini` `[jobgraphics]` of the animals and of the vehicles | `figure "animals/bear"`, `figure "vehicles/cart"` | `gfxbobmanagerbody` with its shadow |
 | `animations.ini` `[gfxanimatomic]`, `[gfxwalkatomic]` | `clip "man/farmer/reap"` | `gfxbobseqbody` |
 | | `headclip "man/common/walk"`, for a head read from another clip than the body's | `gfxbobseqhead` |
 
@@ -324,7 +327,8 @@ clips of each layer into one bob set, in name order, and serves its atlases unde
 (`people/frank/man/body.indexed`).
 
 A `[jobchangegraphics]` record names only its `gfxpaletterandom` recipes. The game reads people from these rule files
-alone, not from the original's `humans/jobgraphics.cif`.
+alone, not from the original's `humans/jobgraphics.cif`. Vehicles likewise come only from
+`rules/types/vehiclestype/jobgraphics.ini`.
 
 ## Attack alerts
 

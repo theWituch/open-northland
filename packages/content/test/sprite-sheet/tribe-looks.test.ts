@@ -91,16 +91,16 @@ describe('tribeLooks', () => {
       tribes: [{ typeId: 5, ownSkin: true }],
       jobGraphics: [
         row(5, JOB_SOLDIER_UNARMED, 'people/monsters/weresnake/body', { bodyPalette: 'house_byzantine01' }),
-        row(5, 35, 'cr_ani_body_00', { bodyPalette: 'bear01' }),
+        row(5, 35, 'animals/bear/body', { bodyPalette: 'bear01' }),
       ],
     };
     const monster = tribeLooks(monsterIr, 5);
     expect(monster.get('warrior-broadsword')?.[0]).toMatchObject({
-      bodyBmd: 'cr_ani_body_00',
+      bodyBmd: 'animals/bear/body',
       bodyPalette: 'bear01',
     });
     const looks = resolveLooks(monsterIr, [5], 'indexed');
-    expect(looks.get(5)?.get('warrior-broadsword')?.[0]?.bodyStem).toBe('cr_ani_body_00.bear01');
+    expect(looks.get(5)?.get('warrior-broadsword')?.[0]?.bodyStem).toBe('animals/bear/body.bear01');
     expect(looks.get(5)?.get('warrior')?.[0]?.bodyStem).toBe(
       'people/monsters/weresnake/body.house_byzantine01',
     );
@@ -116,7 +116,7 @@ describe('tribeLooks', () => {
           headPalette: 'human_special',
         }),
         // An animal body under human heads, which only its baked skins can draw.
-        row(FRANK, JOB_SOLDIER_UNARMED, 'cr_ani_body_00', {
+        row(FRANK, JOB_SOLDIER_UNARMED, 'animals/bear/body', {
           heads: [`${BOBS}/people/byzantine/soldier_spear/head_round_helmet.bmd`],
           bodyPalette: 'bear01',
           headPalette: 'test_human_00',
@@ -130,7 +130,7 @@ describe('tribeLooks', () => {
       indexed: true,
     });
     expect(looks?.get('warrior')?.[0]).toMatchObject({
-      bodyStem: 'cr_ani_body_00.bear01',
+      bodyStem: 'animals/bear/body.bear01',
       headStems: ['people/byzantine/soldier_spear/head_round_helmet.test_human_00'],
       indexed: false,
     });

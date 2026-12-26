@@ -5,7 +5,11 @@ import { makeSource } from '@open-northland/formats/ini';
 import { collectSourceFiles, type SourceRoots } from '../roots.js';
 
 /** How many folders below `sprites/` name a figure, by the first of them. The folders after them name a clip. */
-const FIGURE_DEPTH: Readonly<Record<string, number>> = { people: 3 };
+const FIGURE_DEPTH: Readonly<Record<string, number>> = {
+  animals: 2,
+  people: 3,
+  vehicles: 2,
+};
 
 interface FigureClip {
   /** Below the figure's folder, as `baker/knead`. */

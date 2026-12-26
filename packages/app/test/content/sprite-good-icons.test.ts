@@ -28,15 +28,15 @@ const CART_OTHER_BOB = 14;
 const COW_WAIT_START = 100;
 const COW_STANDING_BOB = COW_WAIT_START + 3;
 
-const CART_STEM = 'cr_veh_body_00.goods01';
+const CART_STEM = 'vehicles/cart/body.goods01';
 const FISH_STEM = 'ls_fishes.fishes';
 /** The swarm fish side on; the rest of the strip turns it about. */
 const FISH_SIDE_BOB = 4;
 const GOLD_BAR_BOB = 20;
 const FOOD_PILE_BOB = 80;
-const OXCART_STEM = 'cr_veh_body_00.oxcart';
-const COW_STEM = 'cr_ani_body_00.cattle01';
-const HARE_STEM = 'cr_ani_body_00.house01';
+const OXCART_STEM = 'vehicles/cart/body.oxcart';
+const COW_STEM = 'animals/bull/body.cattle01';
+const HARE_STEM = 'animals/rabbit/body.house01';
 const HARE_WAIT_START = 200;
 const HARE_STANDING_BOB = HARE_WAIT_START + 2;
 
@@ -46,7 +46,7 @@ const ir = {
       tribe: VIKING,
       vehicleType: HANDCART,
       job: 1,
-      body: 'data/engine2d/bin/bobs/cr_veh_body_00.bmd',
+      body: 'sprites/vehicles/cart/body.bmd',
       bodyPalette: 'goods01',
       clips: [{ action: WAIT_ACTION, dirFrames: Array.from({ length: FACINGS }, () => [CART_STANDING_BOB]) }],
       gaits: [],
@@ -56,7 +56,7 @@ const ir = {
       tribe: VIKING,
       vehicleType: OXCART,
       job: 1,
-      body: 'data/engine2d/bin/bobs/cr_veh_body_00.bmd',
+      body: 'sprites/vehicles/cart/body.bmd',
       bodyPalette: 'unserved',
       clips: [{ action: WAIT_ACTION, dirFrames: Array.from({ length: FACINGS }, () => [CART_STANDING_BOB]) }],
       gaits: [],
@@ -65,7 +65,7 @@ const ir = {
       tribe: SECOND_TRIBE,
       vehicleType: OXCART,
       job: 1,
-      body: 'data/engine2d/bin/bobs/cr_veh_body_00.bmd',
+      body: 'sprites/vehicles/cart/body.bmd',
       bodyPalette: 'oxcart',
       clips: [{ action: WAIT_ACTION, dirFrames: Array.from({ length: FACINGS }, () => [CART_STANDING_BOB]) }],
       gaits: [],
@@ -91,11 +91,12 @@ const ir = {
   ],
   bobSequences: [
     {
-      imagelib: 'cr_ani_body_00.bmd',
-      sequences: [
-        { name: 'cow_wait', start: COW_WAIT_START, length: 16 },
-        { name: 'hare_wait', start: HARE_WAIT_START, length: 16 },
-      ],
+      imagelib: 'sprites/animals/bull/body.bmd',
+      sequences: [{ name: 'cow_wait', start: COW_WAIT_START, length: 16 }],
+    },
+    {
+      imagelib: 'sprites/animals/rabbit/body.bmd',
+      sequences: [{ name: 'hare_wait', start: HARE_WAIT_START, length: 16 }],
     },
   ],
 };

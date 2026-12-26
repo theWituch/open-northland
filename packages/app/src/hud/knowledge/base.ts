@@ -1,4 +1,4 @@
-import { ANIMAL_PALETTE_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
+import { ANIMAL_LOOK_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
 import { ATTACK_ATOMIC } from '@open-northland/content/catalog/atomics';
 import {
   JOB_CIVILIST,
@@ -467,7 +467,7 @@ function animalRows({ content }: Joins): KnowledgeAnimal[] {
   // A species with no body look draws nothing, and neither a map, a script nor a chest places one.
   const species = new Map(
     content.animals
-      .filter((a) => a.hitpointsAdult > 0 && ANIMAL_PALETTE_BY_TRIBE.has(a.tribeType))
+      .filter((a) => a.hitpointsAdult > 0 && ANIMAL_LOOK_BY_TRIBE.has(a.tribeType))
       .map((a) => [a.tribeType, a]),
   );
   return [...species.values()].map((a) => {

@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import { basename } from 'node:path';
 import {
   type BobSequenceSet,
   type GfxAnimAtomic,
@@ -8,7 +7,6 @@ import {
   type VehicleType,
 } from '@open-northland/data';
 import {
-  cifBytesToSections,
   extractVehicleGraphicsBindings,
   iniBytesToSections,
   makeSource,
@@ -22,61 +20,29 @@ import { VEHICLE_GRAPHICS_FILE } from '../../data-layout.js';
 import { reportMissing } from '../../report.js';
 import { resolveSourceFile, type SourceRoots } from '../../roots.js';
 
-const RULES_FILE = VEHICLE_GRAPHICS_FILE;
-const BASE_FILE = 'Data/engine2d/inis/vehicles/jobgraphics.cif';
+const SOURCE: SourceRef = { file: VEHICLE_GRAPHICS_FILE, layer: 'mod' };
 
-/** A vehicle body binding with the file it was read from. */
-export interface SourcedVehicleBinding {
-  readonly binding: VehicleGraphicsBinding;
-  readonly src: SourceRef;
+/** The vehicle `[jobgraphics]` table, the first record per tribe and vehicle type; empty when the pack has none. */
+export async function loadVehicleGraphicsBindings(roots: SourceRoots): Promise<VehicleGraphicsBinding[]> {
+  const path = await resolveSourceFile(roots, VEHICLE_GRAPHICS_FILE);
+  if (path === undefined) return [];
+  return firstPerVehicle(extractVehicleGraphicsBindings(iniBytesToSections(await readFile(path))));
 }
 
-/** Folds the layers highest precedence first: the first binding per `(tribe, vehicleType)` wins. */
-export function mergeVehicleBindings(
-  layers: readonly (readonly SourcedVehicleBinding[])[],
-): SourcedVehicleBinding[] {
+/** The first binding per `(tribe, vehicleType)`. */
+export function firstPerVehicle(bindings: readonly VehicleGraphicsBinding[]): VehicleGraphicsBinding[] {
   const seen = new Set<string>();
-  const out: SourcedVehicleBinding[] = [];
-  for (const layer of layers) {
-    for (const row of layer) {
-      const key = `${row.binding.tribeId}:${row.binding.vehicleType}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push(row);
-    }
-  }
-  return out;
-}
-
-/** The vehicle `[jobgraphics]` table, readable rules over base `.cif`; an absent source contributes nothing. */
-export async function loadVehicleGraphicsBindings(roots: SourceRoots): Promise<SourcedVehicleBinding[]> {
-  const layers: SourcedVehicleBinding[][] = [];
-  const rulesPath = await resolveSourceFile(roots, RULES_FILE);
-  if (rulesPath !== undefined) {
-    const src: SourceRef = { file: RULES_FILE, layer: 'mod' };
-    layers.push(
-      extractVehicleGraphicsBindings(iniBytesToSections(await readFile(rulesPath))).map((binding) => ({
-        binding,
-        src,
-      })),
-    );
-  }
-  const basePath = await resolveSourceFile(roots, BASE_FILE);
-  if (basePath !== undefined) {
-    const src: SourceRef = { file: BASE_FILE, layer: 'base' };
-    layers.push(
-      extractVehicleGraphicsBindings(cifBytesToSections(await readFile(basePath))).map((binding) => ({
-        binding,
-        src,
-      })),
-    );
-  }
-  return mergeVehicleBindings(layers);
+  return bindings.filter(({ tribeId, vehicleType }) => {
+    const key = `${tribeId}:${vehicleType}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /** The tables one vehicle graphics row joins over. */
 export interface VehicleGraphicsInput {
-  readonly bindings: readonly SourcedVehicleBinding[];
+  readonly bindings: readonly VehicleGraphicsBinding[];
   readonly vehicles: readonly VehicleType[];
   readonly bobSequences: readonly BobSequenceSet[];
   readonly gfxAtomics: readonly GfxAnimAtomic[];
@@ -89,9 +55,8 @@ export interface VehicleGraphicsInput {
 /** A `[bobseq]` run's first bob id, keyed by sequence name, for the sequences of one bob set. */
 function sequenceStarts(sets: readonly BobSequenceSet[], body: string): ReadonlyMap<string, number> {
   const starts = new Map<string, number>();
-  const stem = basename(body);
   for (const set of sets) {
-    if (basename(set.imagelib) !== stem) continue;
+    if (set.imagelib !== body) continue;
     for (const seq of set.sequences) if (!starts.has(seq.name)) starts.set(seq.name, seq.start);
   }
   return starts;
@@ -135,7 +100,7 @@ export function paletteFamily(bodyPalette: string, palettes: readonly PaletteAli
 export function buildVehicleGraphics(input: VehicleGraphicsInput): VehicleGraphics[] {
   const vehicleByType = new Map(input.vehicles.map((v) => [v.typeId, v]));
   const rows: VehicleGraphics[] = [];
-  for (const { binding, src } of input.bindings) {
+  for (const binding of input.bindings) {
     const vehicle = vehicleByType.get(binding.vehicleType);
     if (vehicle === undefined) continue;
     const { tribeId: tribe } = binding;
@@ -192,7 +157,7 @@ export function buildVehicleGraphics(input: VehicleGraphicsInput): VehicleGraphi
         ...(playerPalettes !== undefined ? { playerPalettes } : {}),
         clips,
         gaits,
-        source: makeSource(src, 'jobgraphics'),
+        source: makeSource(SOURCE, 'jobgraphics'),
       }),
     );
   }

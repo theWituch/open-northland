@@ -3,12 +3,12 @@ import { bobSetName, figureLayerRef, isHumanBobSet } from '../src/index.js';
 
 describe('bobSetName', () => {
   it('is the file name of a library and the path of a figure layer', () => {
-    expect(bobSetName('data/engine2d/bin/bobs/cr_hum_body_00.bmd')).toBe('cr_hum_body_00');
+    expect(bobSetName('data/engine2d/bin/bobs/ls_trees.bmd')).toBe('ls_trees');
     expect(bobSetName(figureLayerRef('people/north/cook', 'head_hat'))).toBe('people/north/cook/head_hat');
   });
 
   it('tells people from animals and vehicles', () => {
-    expect(['cr_hum_body_00', 'people/north/cook/body.indexed'].every(isHumanBobSet)).toBe(true);
-    expect(['cr_ani_body_00', 'ls_trees'].some(isHumanBobSet)).toBe(false);
+    expect(isHumanBobSet('people/north/cook/body.indexed')).toBe(true);
+    expect(['animals/bear/body', 'vehicles/cart/body', 'ls_trees'].some(isHumanBobSet)).toBe(false);
   });
 });

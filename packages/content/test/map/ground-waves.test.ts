@@ -8,7 +8,7 @@ import type { ContentIr } from '../../src/ir/rows.js';
  */
 
 const WAVE_STEM = 'test_effect.indexed';
-const BUTTERFLY_STEM = 'cr_ani_body_01.butterfly01';
+const BUTTERFLY_STEM = 'animals/butterfly/body.butterfly01';
 const BUTTERFLIES = 35;
 const ADULT_ANIMAL_JOB = 49;
 const LOOP_MODE = 1;

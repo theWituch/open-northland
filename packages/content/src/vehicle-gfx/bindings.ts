@@ -1,4 +1,4 @@
-import { UNLOADED_GOOD_TYPE, type VehicleGraphics } from '@open-northland/data';
+import { bobSetName, UNLOADED_GOOD_TYPE, type VehicleGraphics } from '@open-northland/data';
 import {
   type ClothIndexRanges,
   type FrameListAnim,
@@ -49,12 +49,11 @@ function drawsPerOwner(row: VehicleGraphics, ownerFamily: string | undefined): b
 }
 
 /**
- * The served atlas stem of a row's body: baked under its palette (`cr_veh_body_00.goods01`), or the
+ * The served atlas stem of a row's body: baked under its palette (`vehicles/cart/body.goods01`), or the
  * indexed body (`ls_vehicles.indexed`) when the row draws per owner through `ownerFamily`'s LUT.
  */
 export function vehicleAtlasStem(row: VehicleGraphics, ownerFamily?: string): string {
-  const body = row.body.slice(row.body.lastIndexOf('/') + 1).replace(/\.bmd$/i, '');
-  return `${body}.${drawsPerOwner(row, ownerFamily) ? INDEXED_SUFFIX : row.bodyPalette}`;
+  return `${bobSetName(row.body)}.${drawsPerOwner(row, ownerFamily) ? INDEXED_SUFFIX : row.bodyPalette}`;
 }
 
 /** The first palette family the rows name (the ships' `human_ship01`): the one family a sheet's single

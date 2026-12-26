@@ -1,7 +1,7 @@
 import { contentJoins, type TerrainEntities } from '@open-northland/data';
 import { diag } from '@open-northland/platform/log';
 import { type ElevationField, halfCellToScreen, type MapObjectSprite } from '@open-northland/render';
-import { AMBIENT_LOOK_BY_TRIBE } from '../catalog/animal-roster.js';
+import { AMBIENT_LOOK_BY_TRIBE, animalBodyStem, animalShadowStem } from '../catalog/animal-roster.js';
 import { GFX_ANIM_MODE_LOOP } from '../ir/joins.js';
 import { loadLayer, MissingAtlasError } from '../ir/load.js';
 import type { ContentIr } from '../ir/rows.js';
@@ -15,7 +15,7 @@ type AmbientLoop = Pick<MapObjectSprite, 'source' | 'frames' | 'shadow'>;
 
 /**
  * The adult swarm loop: the tribe's sequence-less `[gfxanimatomic]` record, the `gfxanimmode 1` looping
- * base wait first. Its list holds bob ids of the whole body set. The original rolls its fidgets between
+ * base wait first. Its list holds bob ids of the figure's one clip. The original rolls its fidgets between
  * loops; playing the base loop alone is a named approximation.
  */
 function swarmLoopBobIds(ir: ContentIr, tribe: number): readonly number[] | undefined {
@@ -36,7 +36,7 @@ async function loadAmbientLoop(ir: ContentIr, tribe: number): Promise<AmbientLoo
   if (look === undefined || bobIds === undefined) return null;
   let layer: Awaited<ReturnType<typeof loadLayer>>;
   try {
-    layer = await loadLayer(`${look.bodyStem}.${look.palette}`, `${look.bodyStem}_s.shadow`);
+    layer = await loadLayer(animalBodyStem(look), animalShadowStem(look));
   } catch (err) {
     if (err instanceof MissingAtlasError) return null;
     throw err;

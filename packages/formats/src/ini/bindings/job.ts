@@ -14,15 +14,27 @@ import {
 import { findProp, findProps, getInt, getStr } from '../props.js';
 import { type BmdPaletteBinding, readBmdPaletteBindings } from './bmd-palette.js';
 
-/**
- * Extracts the readable `[jobgraphics]` records (`.../animals/jobgraphics.ini`, the one binding file
- * shipped as plain `.ini`): `gfxbobmanagerbody "<body>.bmd" ["<shadow>.bmd"]` plus
- * `gfxpalettebody "<editname>"`.
- */
+/** The bindings of one flat `[jobgraphics]` record: `figure "animals/bear"`, or the library
+ *  `gfxbobmanagerbody "<body>.bmd" ["<shadow>.bmd"]`, coloured by `gfxpalettebody "<editname>"`. */
+function readJobGraphics(sec: RuleSection): BmdPaletteBinding[] {
+  const figure = getStr(sec, 'figure');
+  if (figure === undefined) return readBmdPaletteBindings(sec, 'gfxbobmanagerbody', 'gfxpalettebody');
+  const paletteName = getPaletteName(sec, 'gfxpalettebody');
+  if (paletteName === undefined) return [];
+  return [
+    {
+      bmd: figureLayerRef(figure, 'body'),
+      shadowBmd: figureLayerRef(figure, 'shadow'),
+      paletteName,
+      tribeId: getInt(sec, 'logictribe'),
+      jobId: getInt(sec, 'logicjob'),
+    },
+  ];
+}
+
+/** Extracts the flat `[jobgraphics]` records of the animals and the vehicles. */
 export function extractGraphicsBindings(sections: readonly RuleSection[]): BmdPaletteBinding[] {
-  return sections.flatMap((sec) =>
-    sec.name === 'jobgraphics' ? readBmdPaletteBindings(sec, 'gfxbobmanagerbody', 'gfxpalettebody') : [],
-  );
+  return sections.flatMap((sec) => (sec.name === 'jobgraphics' ? readJobGraphics(sec) : []));
 }
 
 /** One `[jobgraphics]` record of `vehiclestype/jobgraphics.ini`: the body bob a tribe draws a vehicle
@@ -43,7 +55,7 @@ export function extractVehicleGraphicsBindings(sections: readonly RuleSection[])
     if (sec.name !== 'jobgraphics') continue;
     const tribeId = getInt(sec, 'logictribe');
     const vehicleType = getInt(sec, 'logicvehicle');
-    const [binding] = readBmdPaletteBindings(sec, 'gfxbobmanagerbody', 'gfxpalettebody');
+    const [binding] = readJobGraphics(sec);
     if (tribeId === undefined || vehicleType === undefined || binding === undefined) continue;
     out.push({
       tribeId,

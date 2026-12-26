@@ -14,7 +14,7 @@ export function bobSetName(bmd: string): string {
 
 /** Whether a bob set, or a served atlas stem, is a human body or head, as opposed to an animal or a vehicle. */
 export function isHumanBobSet(name: string): boolean {
-  return /^(cr_hum_|people\/)/i.test(name);
+  return name.startsWith('people/');
 }
 
 /** The reference of one layer of a figure (`people/frank/man`): `body`, `shadow` or `head_<name>`. */

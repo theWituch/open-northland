@@ -1,5 +1,5 @@
 import { replaceEntryUrl } from '@open-northland/client-shell/page/navigation-guard';
-import { ANIMAL_PALETTE_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
+import { ANIMAL_LOOK_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
 import { buildingLabelsFromContent } from '@open-northland/content/labels';
 import { BUILDING_KIND } from '@open-northland/data';
 import { bcp47Tag, compareLabels, currentLocale } from '@open-northland/i18n';
@@ -200,7 +200,7 @@ function mountAdminPanel(
       .filter(
         (a, i) =>
           a.hitpointsAdult > 0 &&
-          ANIMAL_PALETTE_BY_TRIBE.has(a.tribeType) &&
+          ANIMAL_LOOK_BY_TRIBE.has(a.tribeType) &&
           host.content.animals.findIndex((b) => b.tribeType === a.tribeType) === i,
       )
       .map((a) => ({

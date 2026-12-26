@@ -128,7 +128,7 @@ async function convert(args: Args): Promise<void> {
     return 0;
   });
   const vehicleColors = await convertVehiclePaletteFamilies(
-    (await loadVehicleGraphicsBindings(roots)).map((row) => row.binding),
+    await loadVehicleGraphicsBindings(roots),
     palettes,
     bobAtlases,
     assets,

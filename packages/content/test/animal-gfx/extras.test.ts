@@ -4,11 +4,11 @@ import { animalBinding } from '../../src/animal-gfx/bindings.js';
 import { animalExtraIdle, animalWalkVariants } from '../../src/animal-gfx/extras.js';
 
 const sequences = new Map([
-  ['animal_deer_male_wait_1', { name: 'animal_deer_male_wait_1', start: 100, length: 36 }],
-  ['animal_sheep_wait', { name: 'animal_sheep_wait', start: 200, length: 21 }],
-  ['animal_wolf_wait_normal', { name: 'animal_wolf_wait_normal', start: 300, length: 12 }],
-  ['animal_lion_male_walk_bak', { name: 'animal_lion_male_walk_bak', start: 400, length: 96 }],
-  ['animal_duck_swim', { name: 'animal_duck_swim', start: 500, length: 72 }],
+  ['stag/wait_2', { name: 'stag/wait_2', start: 100, length: 36 }],
+  ['sheep/wait', { name: 'sheep/wait', start: 200, length: 21 }],
+  ['wolf/wait', { name: 'wolf/wait', start: 300, length: 12 }],
+  ['lion/walk_2', { name: 'lion/walk_2', start: 400, length: 96 }],
+  ['duck/swim', { name: 'duck/swim', start: 500, length: 72 }],
 ]);
 const item = { kind: 'settler', ref: 0, x: 0, y: 0, depth: 0, facing: 0, state: 'idle' } as const;
 
@@ -59,7 +59,7 @@ describe('additional wildlife clips', () => {
 
   it('replaces the erroneous duck bull program with a swim loop and held floating pose', () => {
     const binding = animalBinding(
-      { gfxAtomics: [{ tribe: 31, job: 49, action: 5, bodySeq: 'animal_bull_wait', dirFrames: [[195]] }] },
+      { gfxAtomics: [{ tribe: 31, job: 49, action: 5, bodySeq: 'bull/wait', dirFrames: [[195]] }] },
       31,
       sequences,
     );

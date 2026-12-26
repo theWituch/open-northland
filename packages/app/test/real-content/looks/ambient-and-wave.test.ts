@@ -1,5 +1,5 @@
 import { ADULT_ANIMAL_JOB } from '@open-northland/content/animal-gfx/bindings';
-import { AMBIENT_LOOK_BY_TRIBE } from '@open-northland/content/catalog/animal-roster';
+import { AMBIENT_LOOK_BY_TRIBE, animalBodyStem } from '@open-northland/content/catalog/animal-roster';
 import type { ContentIr } from '@open-northland/content/ir/rows';
 import { describe, expect, it } from 'vitest';
 import { hasRealIr, rawIrUnderTest, servedAtlasManifest } from '../helpers.js';
@@ -20,7 +20,7 @@ describe.runIf(hasRealIr())('ambient creature and ground-wave looks', () => {
       );
       const bobIds = loop?.dirFrames[0] ?? [];
       expect(bobIds.length, `tribe ${tribe} has no sequence-less adult loop`).toBeGreaterThan(0);
-      const drawable = drawableBobIds(`${look.bodyStem}.${look.palette}`);
+      const drawable = drawableBobIds(animalBodyStem(look));
       expect(drawable, `tribe ${tribe} atlas is not served`).not.toBeNull();
       expect(bobIds.filter((id) => drawable?.has(id) !== true)).toEqual([]);
     }
