@@ -6,10 +6,9 @@ import { walkFiles } from './files.js';
 
 /** The data subtrees the stages read by name; the on-disk spelling varies, so resolve them through
  *  `resolveSourceFile` or match them lower-cased. */
-export const DATA_TEXTURES_DIR = 'Data/engine2d/bin/textures';
-export const DATA_SOUNDS_DIR = 'Data/engine2d/bin/sounds';
-/** The pack's own attack alert pools; served under the same name inside `sounds/`. */
-export const DATA_ATTACK_ALERTS_DIR = 'attack-alerts';
+export const DATA_TEXTURES_DIR = 'textures';
+export const DATA_SOUNDS_DIR = 'sounds';
+export const DATA_MUSIC_DIR = 'music';
 /** The pack's maps in the map format, one zip of the map editor's export per map. */
 export const DATA_FORMAT_MAPS_DIR = 'maps/format';
 /** The pack's fixed copies of shipped maps, one zip of the map editor's export per map it replaces. */

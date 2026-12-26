@@ -37,9 +37,9 @@ content/
                           one is opaque, palette index in red, coverage in green, blue 0, except a
                           shore wave's, which holds the lift in red and the written mask in alpha
   textures/               ground pages and transition overlays
-  sounds/                 the mod's sound clips, each as FLAC and Ogg Opus, alone and packed into
+  sounds/                 the pack's sound clips, each as FLAC and Ogg Opus, alone and packed into
                           banks/ by folder; banks.json indexes both
-  music/                  rendered tracks and their manifest
+  music/                  the soundtrack and its manifest
   gui/                    decoded interface assets
   goods/                  decoded goods art
   campaigns/<id>/         the files campaigns-index.json names: map backgrounds, title logos, route
@@ -83,12 +83,10 @@ English-locale conversion of CnMod 1.3.2; state a different input beside any cla
 | `.pcx` | palette-indexed pictures and palette carriers | [`formats/GRAPHICS.md`](formats/GRAPHICS.md) |
 | `.fnt` | bitmap-font wrapper around a bob container; documented only, no stage reads it | [`formats/GRAPHICS.md`](formats/GRAPHICS.md) |
 | `.cur` | Windows cursor resource | `packages/formats/src/cur.ts` and its tests |
-| `.wav` | sound effects and voices | the pipeline re-encodes them as FLAC and Ogg Opus (`stages/sounds/`, `packages/formats/src/audio/`); a map's briefing voices become its Ogg Opus recordings at conversion (`packages/map-import/src/voices.ts`) |
-| `.sgt` / `.dls` | DirectMusic soundtrack | `packages/formats/src/audio/sgt.ts`, `dls.ts`, performed by the pipeline's `stages/music/interpret.ts` |
+| `.wav` | a player's own map's briefing voices | become its Ogg Opus recordings at conversion (`packages/map-import/src/voices.ts`) |
 
-The music interpreter follows the MIT [libdmusic](https://github.com/frabert/libdmusic) player, with
-music-value resolution as documented by the MIT [GothicKit dmusic](https://github.com/GothicKit/dmusic)
-project. Tracks publish at the 44.1 kHz synth rate, since most bank samples are 44.1 kHz.
+The pack holds sounds, music, voices and ground pages in the formats the game serves
+([DATA-PACK.md](DATA-PACK.md#sounds-music-and-ground-pages)).
 
 ## `ir.json`
 

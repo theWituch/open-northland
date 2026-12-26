@@ -13,6 +13,7 @@ const SILENCE_8_BIT = 128;
 /** A rate whose ratio to 48 kHz needs more resampling phases than the resampler builds. */
 const ODD_RATE = 22051;
 const PLAIN_RATE = 22050;
+const VOICE_BITRATE = 32_000;
 /** The lowest rate a wav decodes at, so a long clip stays a small file. */
 const LOW_RATE = 3000;
 
@@ -65,6 +66,24 @@ describe('convertBriefingVoices', () => {
       expect.stringContaining('sfx/pol/0001.wav has 3 channels'),
       expect.stringContaining('sfx/pol/0002.wav runs at 96000 Hz'),
     ]);
+  });
+
+  it('takes a clip that is a recording already as it is, before a wav of the same number', async () => {
+    const encode = await testOpus();
+    const voice = encode([new Float32Array(PLAIN_RATE)], PLAIN_RATE, VOICE_BITRATE);
+    const stereo = encode(
+      [new Float32Array(PLAIN_RATE), new Float32Array(PLAIN_RATE)],
+      PLAIN_RATE,
+      VOICE_BITRATE,
+    );
+    const dir = testFolder();
+    dir.write('sfx/pol/0001.ogg', voice);
+    dir.write('sfx/pol/0001.wav', silentWav(PLAIN_RATE, PLAIN_RATE));
+    dir.write('sfx/pol/0002.ogg', stereo);
+    const recordings = await convertBriefingVoices(dir.folder, speaking(1, 2), testOpus);
+    expect([...recordings.keys()]).toEqual(['pol:1']);
+    expect(recordings.get('pol:1')).toEqual(voice);
+    expect(dir.warnings).toEqual([expect.stringContaining('sfx/pol/0002.ogg is not a voice recording')]);
   });
 
   it('leaves out a clip longer than a recording holds before decoding it', async () => {

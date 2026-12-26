@@ -4,11 +4,13 @@ import {
   callbackVoice,
   MAP_TEXT_LANGUAGES,
 } from '@open-northland/data';
+import { MAX_OPUS_PACKET_SECONDS, oggOpusLength } from '@open-northland/formats/audio/ogg-opus';
 import type { OggOpusEncoder } from '@open-northland/formats/audio/opus';
 import { decodeWav, inspectWav, WavDecodeError } from '@open-northland/formats/audio/wav';
+import { maxRecordingSeconds, RECORDING_PROFILES } from '@open-northland/map-format';
 import type { RenderedPages } from './briefing.js';
 import type { MapFolder } from './folder.js';
-import { VOICE_DIR, voiceClipFile } from './layout.js';
+import { VOICE_DIR, voiceClipFile, voiceRecordingFile } from './layout.js';
 import {
   encodeRecording,
   MAX_RECORDING_CHANNELS,
@@ -19,7 +21,7 @@ import {
 
 /**
  * The clips the pages speak that the folder ships under `sfx/<lang>/`, each converted once to an Ogg
- * Opus recording, by `briefingVoiceKey`. A clip the folder lacks is left out, and so, with a warning,
+ * Opus recording, by `briefingVoiceKey`; one the folder holds as such a recording is taken as it is. A clip the folder lacks is left out, and so, with a warning,
  * is one that holds no sound a wav decodes to, runs longer than a recording may, or does not
  * convert: its callback stays silent and the rest of the map converts.
  */
@@ -30,6 +32,13 @@ export async function convertBriefingVoices(
 ): Promise<Map<string, Uint8Array>> {
   const recordings = new Map<string, Uint8Array>();
   for (const voice of spokenClips(pages).values()) {
+    const recordingFile = voiceRecordingFile(voice.id);
+    const recording = folder.read([VOICE_DIR, voice.lang, recordingFile]);
+    if (recording !== undefined) {
+      if (isVoiceRecording(recording)) recordings.set(briefingVoiceKey(voice), recording);
+      else folder.warn(`${VOICE_DIR}/${voice.lang}/${recordingFile} is not a voice recording`);
+      continue;
+    }
     const file = voiceClipFile(voice.id);
     const bytes = folder.read([VOICE_DIR, voice.lang, file]);
     if (bytes === undefined) continue;
@@ -46,6 +55,16 @@ export async function convertBriefingVoices(
     }
   }
   return recordings;
+}
+
+/** Whether `bytes` are what {@link encodeRecording} makes of a voice: Ogg Opus of its profile's
+ *  channels, no longer than a recording holds. */
+function isVoiceRecording(bytes: Uint8Array): boolean {
+  const length = oggOpusLength(bytes);
+  return (
+    length?.channels === RECORDING_PROFILES.voice.channels &&
+    length.seconds <= maxRecordingSeconds('voice') + MAX_OPUS_PACKET_SECONDS
+  );
 }
 
 /** Every clip the pages speak once, by `briefingVoiceKey`, in language then page order. */

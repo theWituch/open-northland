@@ -25,7 +25,7 @@ The base tree has these source namespaces:
   `[rndGfxLandscapes]` records like those of the original's
   `Data/edit/randomgroups/random_groups_landscapes_edit_external.cif`. The map editor offers both lists.
 - `maps/community/`: bundled community maps, including any narration the pack adds to their
-  briefings as `sfx/<language>/NNNN.wav` clips.
+  briefings as `sfx/<language>/NNNN.ogg` recordings.
 - `maps/format/`: optional; ready maps in the map format, one map editor export per map. See
   [Maps in the map format](#maps-in-the-map-format).
 - `maps/replacements/`: optional; fixed copies of shipped maps, one map editor export per map it
@@ -38,8 +38,8 @@ The base tree has these source namespaces:
 - `Data/` and `DataX/`: binary resources and base tables; their internal paths are also stored in
   resource references, so these namespaces retain their source spelling.
 - `Usermaps/`: bundled user maps; `extras/`: supplementary source pictures and legacy scenario files.
-- `attack-alerts/`: optional; the shouted attack alert takes, an addition the original does not
-  have. See [Attack alerts](#attack-alerts).
+- `sounds/`, `music/`, `textures/`: every sound clip, the soundtrack and the ground pages, ready to
+  serve. See [Sounds, music and ground pages](#sounds-music-and-ground-pages).
 - `rules/buildings/building-sets.json`: required; the building sets and the looks a map can place.
   See [Building sets](#building-sets).
 
@@ -185,7 +185,7 @@ and the campaign screen's `campaigns-index.json` ([DATA-FORMAT.md](DATA-FORMAT.m
     "id": "campaign_03_01",
     "shared": { "map.dat": "world/map.dat", "mission.inc": "mission/mission.inc" },
     "locales": {
-      "pol": { "text/pol/strings.ini": "locales/pol/strings.ini", "sfx/pol/0001.wav": "locales/pol/0001.wav" },
+      "pol": { "text/pol/strings.ini": "locales/pol/strings.ini", "sfx/pol/0001.ogg": "locales/pol/0001.ogg" },
       "eng": { "text/eng/strings.ini": "locales/eng/strings.ini" }
     }
   }]
@@ -366,10 +366,27 @@ A `[jobchangegraphics]` record names only its `gfxpaletterandom` recipes. The ga
 alone, not from the original's `humans/jobgraphics.cif`. Vehicles likewise come only from
 `rules/types/vehiclestype/jobgraphics.ini`.
 
+## Sounds, music and ground pages
+
+The pipeline copies these files as they are; it converts none of them.
+
+- `base/sounds/<folder>/<clip>.flac` and `<clip>.ogg`: each clip lossless and as compact Ogg Opus. A clip
+  needs both. Rules name it by its original path, `<folder>/<clip>.wav`. The pipeline packs the clips
+  into banks for the web.
+- `base/music/<track>.ogg` and `base/music/tracks.json`:
+  `{ "version": 1, "tracks": { "<track>": { … } } }`, each row as `MusicManifestTrack` in
+  `packages/data/src/schema/audio/music-manifest.ts` describes it. A track holds two passes; the second
+  is the loop. A pack without the list has no music.
+- `base/textures/<page>.png`: the ground pages, and `<overlay>.masked.png`, a transition overlay with its
+  mask in alpha. Patterns and transitions name both by the original's `.pcx` path, of which only the
+  file name counts.
+- `sfx/<language>/NNNN.ogg` in a map: a spoken line as mono Ogg Opus. A player's own map may hold
+  `NNNN.wav` instead, which its import converts.
+
 ## Attack alerts
 
-`base/attack-alerts/alerts.json` lists the alert pools; the takes sit beside it as
-`<nation>/<take>.wav`. The pipeline adds each group to the sound bank as a static group and binds
+`base/sounds/attack-alerts/alerts.json`, optional, lists the shouted alert pools, an addition the original
+does not have; the takes sit beside it as `<nation>/<take>.flac` and `.ogg`. The pipeline adds each group to the sound bank as a static group and binds
 each tribe's two fronts to groups in the IR's `sounds.attackAlerts`. Without the folder the alert
 stays silent.
 
@@ -387,7 +404,7 @@ stays silent.
 ```
 
 - `groups`: unique names that no `soundfx.cif` group uses; `volume` 0-100 as for a bank static
-  group; `files` lower-case `.wav` paths under `attack-alerts/`, one take allowed in several groups.
+  group; `files` lower-case `.wav` paths under `sounds/attack-alerts/`, as rules name clips, one take allowed in several groups.
 - `tribes`: a settler tribe as `rules/tribes/tribetypes.ini` names it (the IR `tribes[].id`), at most
   once, with the group for an attack on its settlement (`base`) and on its people in the field
   (`units`). A tribe without a row has no alert.

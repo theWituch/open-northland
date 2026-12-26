@@ -14,17 +14,10 @@ import {
   soundClipPath,
 } from '@open-northland/data';
 import { writeFileWithParents } from '../../files.js';
-import {
-  collectSourceFiles,
-  DATA_ATTACK_ALERTS_DIR,
-  DATA_SOUNDS_DIR,
-  type SourceRoots,
-} from '../../roots.js';
+import { collectSourceFiles, DATA_SOUNDS_DIR, type SourceRoots } from '../../roots.js';
 import { SOUNDS_DIR } from '../content-tree.js';
-import { encodeSound, type SoundEncoder } from './encode.js';
 
-const SOUNDS_SOURCE_PREFIX = `${DATA_SOUNDS_DIR.toLowerCase()}/`;
-const ATTACK_ALERTS_SOURCE_PREFIX = `${DATA_ATTACK_ALERTS_DIR}/`;
+const SOUNDS_SOURCE_PREFIX = `${DATA_SOUNDS_DIR}/`;
 
 /** A bank closes before its lossless copy passes this size, so one fetch stays short on a slow link
  *  and a few banks still cover the whole tree. */
@@ -46,8 +39,9 @@ interface EncodedClip {
   readonly encoded: Readonly<Record<SoundQuality, Uint8Array>>;
 }
 
-/** The clips a terrain bed loops: every wav of an ambient that covers pattern groups. These stay
- *  lossless in every quality (see `encodeSound`). */
+/** The clips a terrain bed loops: every clip of an ambient that covers pattern groups. These stay
+ *  lossless in every quality: a lossy encode does not keep the seam where the loop's end meets its
+ *  start clean. */
 export function loopedBedClips(sounds: SoundBank): Set<string> {
   return new Set(
     sounds.ambient.filter((a) => a.patternGroups.length > 0).flatMap((a) => a.sfx.map((s) => s.file)),
@@ -55,35 +49,20 @@ export function loopedBedClips(sounds: SoundBank): Set<string> {
 }
 
 /**
- * Encodes the mod's loose `.wav` tree, and the pack's attack alert takes under `attack-alerts/`, into
- * `sounds/`: each clip alone in every encoding, the same clips
+ * Copies the pack's clips, each a `.flac` and an `.ogg` of one name, into `sounds/`: each clip alone in
+ * every encoding, the same clips
  * packed into per-folder banks per quality, and the `banks.json` index naming each clip's span (see
  * `SoundBanksDocument`). A clip in `losslessOnly` fills its compact span with its lossless bytes. The
  * directory is rebuilt from scratch, so no clip of an earlier run survives.
  */
-export async function convertSoundTree(
+export async function copySounds(
   roots: SourceRoots,
   outDir: string,
   losslessOnly: ReadonlySet<string>,
-  encode: SoundEncoder = encodeSound,
 ): Promise<SoundStageReport> {
   const root = join(outDir, SOUNDS_DIR);
   await rm(root, { recursive: true, force: true });
-  const sources = await collectSourceFiles(
-    roots,
-    (rel) =>
-      (rel.startsWith(SOUNDS_SOURCE_PREFIX) || rel.startsWith(ATTACK_ALERTS_SOURCE_PREFIX)) &&
-      rel.endsWith('.wav'),
-  );
-  // The encoders run synchronously on this thread, so clips encode one after another.
-  const clips: EncodedClip[] = [];
-  for (const { rel, path } of sources) {
-    const wav = new Uint8Array(await readFile(path));
-    const encoded = { lossless: await encode(wav, 'lossless'), compact: await encode(wav, 'compact') };
-    const lower = rel.toLowerCase();
-    const file = lower.startsWith(SOUNDS_SOURCE_PREFIX) ? lower.slice(SOUNDS_SOURCE_PREFIX.length) : lower;
-    clips.push({ file, encoded });
-  }
+  const clips = await readClips(roots);
   const document: SoundBanksDocument = {
     version: SOUND_BANKS_VERSION,
     losslessOnly: clips.map((clip) => clip.file).filter((file) => losslessOnly.has(file)),
@@ -113,6 +92,35 @@ export async function convertSoundTree(
   }
   await writeFileWithParents(join(root, SOUND_BANKS_FILE), `${JSON.stringify(document)}\n`);
   return { clips: clips.length, banks: banks.size, bytes };
+}
+
+/** Every clip of the pack, in path order. A clip that lacks one of its encodings fails the run. */
+async function readClips(roots: SourceRoots): Promise<EncodedClip[]> {
+  const paths = new Map(
+    (await collectSourceFiles(roots, (rel) => rel.startsWith(SOUNDS_SOURCE_PREFIX))).map(
+      ({ rel, path }) => [rel.slice(SOUNDS_SOURCE_PREFIX.length).toLowerCase(), path] as const,
+    ),
+  );
+  const endings = Object.values(SOUND_EXTENSIONS);
+  const files = new Set<string>();
+  for (const name of paths.keys()) {
+    const dot = name.lastIndexOf('.');
+    if (endings.some((ending) => ending === name.slice(dot + 1))) files.add(`${name.slice(0, dot)}.wav`);
+  }
+  const read = async (file: string, quality: SoundQuality): Promise<Uint8Array> => {
+    const name = soundClipPath(file, SOUND_EXTENSIONS[quality]);
+    const path = paths.get(name);
+    if (path === undefined) throw new Error(`the pack has no ${SOUNDS_SOURCE_PREFIX}${name}`);
+    return new Uint8Array(await readFile(path));
+  };
+  const clips: EncodedClip[] = [];
+  for (const file of [...files].sort()) {
+    clips.push({
+      file,
+      encoded: { lossless: await read(file, 'lossless'), compact: await read(file, 'compact') },
+    });
+  }
+  return clips;
 }
 
 /** Writes `members` back to back as `bank`'s copy in `quality`, each in the encoding `index` serves it

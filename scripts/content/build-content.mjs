@@ -372,8 +372,6 @@ async function replaceContent(outDir, fill) {
 export async function buildContent(zip, log, stamp, { outDir, dataRootOptions, convert = runPipeline }) {
   const dataRoot = await obtainPinnedDataRoot(zip, log, dataRootOptions);
   await replaceContent(outDir, async (staging) => {
-    if (existsSync(join(outDir, 'music')))
-      await cp(join(outDir, 'music'), join(staging, 'music'), { recursive: true });
     log(`running asset pipeline into ${staging}`);
     await convert(dataRoot, staging);
     await writeFile(join(staging, BUILD_STAMP_NAME), `${JSON.stringify(stamp, null, 2)}\n`);

@@ -135,9 +135,8 @@ the pin. Published packs stay available under their hash, so any checkout builds
 whose pack is not published yet fails before downloading anything: publish first, then commit the pin.
 
 Conversion runs in a temporary tree and replaces `content/` only after success; a conversion that
-skipped an output (`[pipeline] incomplete`) fails, so a partial tree never replaces it. Existing rendered
-music is reused when its own source fingerprint and render version still match. To run the pipeline
-against an already unpacked pack:
+skipped an output (`[pipeline] incomplete`) fails, so a partial tree never replaces it. To run the
+pipeline against an already unpacked pack:
 
 ```bash
 npm run pipeline -- --data-root .cache/data/unpacked --out content
@@ -149,14 +148,9 @@ built and versioned independently. Its initial base derives from CnMod 1.3.2;
 readable rules and community maps use the pack layout documented in the contract. Pack construction
 removes tools and unrelated files before publication.
 
-The sound stage encodes every clip twice, losslessly as FLAC (the encoder in
-`packages/formats/src/audio/`) and compactly as Ogg Opus (libopus's WebAssembly build from npm,
-muxed by the same package); like the music stage below, it needs nothing beyond Node and npm.
-
-The music stage renders the DirectMusic soundtrack (`DataX/DM2`, included in the pack) to one ogg
-track per segment entirely in Node: segment interpretation, DLS synthesis, reverb, and ogg encoding
-all run from npm dependencies, with no native toolchain. Without `DataX/DM2` the stage is skipped
-with a note and the game simply has no music.
+Sounds, music and ground pages come ready from the pack and are only copied, so a conversion needs
+nothing beyond Node and npm. A pack without a soundtrack gives a game without music, and the run
+reports it.
 
 Local content gates:
 

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { emptySoundBank, SOUND_BANKS_FILE, type SoundBank, type TribeRecord } from '@open-northland/data';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ATTACK_ALERTS_FILE, addAttackAlerts } from '../../../src/stages/ir/attack-alerts.js';
-import { convertSoundTree } from '../../../src/stages/sounds/index.js';
+import { copySounds } from '../../../src/stages/sounds/index.js';
 import { type GameOutTemp, makeGameOutTemp } from '../../support/game-tree.js';
 
 const VIKING = 1;
@@ -47,7 +47,8 @@ describe('attack alert pools', () => {
   beforeEach(async () => {
     temp = await makeGameOutTemp('attack-alerts');
     for (const [i, rel] of ['viking/a.wav', 'viking/b.wav', 'saracen/a.wav'].entries()) {
-      await temp.write(`attack-alerts/${rel}`, Uint8Array.of(i + 1));
+      for (const ending of ['flac', 'ogg'])
+        await temp.write(`sounds/attack-alerts/${rel.replace('wav', ending)}`, Uint8Array.of(i + 1));
     }
   });
 
@@ -83,8 +84,8 @@ describe('attack alert pools', () => {
     ]);
   });
 
-  it('encodes the takes into the sound banks under the path the groups name', async () => {
-    const report = await convertSoundTree({ data: temp.game }, temp.out, new Set(), async (wav) => wav);
+  it('copies the takes into the sound banks under the path the groups name', async () => {
+    const report = await copySounds({ data: temp.game }, temp.out, new Set());
     expect(report.clips).toBe(3);
     const index = JSON.parse(await readFile(join(temp.out, 'sounds', SOUND_BANKS_FILE), 'utf8'));
     expect(Object.keys(index.clips).sort()).toEqual([
@@ -118,7 +119,7 @@ describe('attack alert pools', () => {
     [{ groups: [{ ...settlement, files: ['viking/A.wav'] }] }, /must be a lower-case \.wav path/],
     [
       { groups: [{ ...settlement, files: ['viking/c.wav'] }] },
-      /"viking\/c.wav" is not under attack-alerts\//,
+      /"viking\/c.wav" is not under sounds\/attack-alerts\//,
     ],
     [{ tribes: [{ ...vikingRow, tribe: 'teuton' }] }, /unknown settler tribe "teuton"/],
     [{ tribes: [{ ...vikingRow, units: 'Attack Alert Absent' }] }, /tribes\[0\]\.units names unknown group/],

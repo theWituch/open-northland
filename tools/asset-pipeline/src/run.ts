@@ -18,7 +18,14 @@ import {
   resolveGraphicsBindings,
 } from './stages/bmd/index.js';
 import { CAMPAIGNS_DIR, convertCampaignMaps, writeCampaignIndex } from './stages/campaigns.js';
-import { BOBS_DIR, BobAtlasCatalog, MAPS_DIR, SOUNDS_DIR, TEXTURES_DIR } from './stages/content-tree.js';
+import {
+  BOBS_DIR,
+  BobAtlasCatalog,
+  MAPS_DIR,
+  MUSIC_DIR,
+  SOUNDS_DIR,
+  TEXTURES_DIR,
+} from './stages/content-tree.js';
 import { convertGoodsStage } from './stages/goods/index.js';
 import { convertGuiStage } from './stages/gui/index.js';
 import { writeIr } from './stages/ir/index.js';
@@ -41,17 +48,17 @@ import {
   summarizeMapOverlays,
 } from './stages/maps/index.js';
 import { createMinimapSynthesizer } from './stages/maps/synth-minimap.js';
-import { renderMusicStage } from './stages/music/index.js';
-import { composeMaskedTransitionPages, convertPcxTree } from './stages/pcx.js';
+import { copyMusic } from './stages/music.js';
 import {
   convertIndexedCharacterAtlases,
   convertPlayerPaletteAtlases,
   convertSignPlayerAtlases,
   ownerPaletteBmds,
 } from './stages/player-colors.js';
-import { convertSoundTree, loopedBedClips } from './stages/sounds/index.js';
+import { copySounds, loopedBedClips } from './stages/sounds/index.js';
 import { indexSourceAssets } from './stages/source-files.js';
 import { writeShippedMaps } from './stages/sub-maps.js';
+import { copyTextures, reportAbsentOverlays } from './stages/textures.js';
 import { convertVehiclePaletteFamilies } from './stages/vehicle-colors.js';
 
 /** Runs the full conversion of the base data root into the IR under `args.out`, and reports what it left
@@ -75,9 +82,10 @@ async function convert(args: Args): Promise<void> {
 
   // Stages run in dependency order. Sources resolve mod .ini over base .cif; docs/DATA-FORMAT.md carries
   // the format-to-decoder map.
-  const pictures = await convertPcxTree(roots, args.out);
-  console.log(`[pipeline] pcx -> png: converted ${pictures.length} picture(s) into ${args.out}`);
+  const pages = await copyTextures(roots, args.out);
+  console.log(`[pipeline] textures: ${pages.size} page(s) into ${join(args.out, TEXTURES_DIR)}`);
   const ir = await writeIr(roots, args.out);
+  reportAbsentOverlays(ir.gfxPatternTransitions, pages);
   console.log(
     `[pipeline] ini -> ir: ${ir.goods.length} goods, ${ir.jobs.length} jobs, ${ir.jobExperience.length} job-xp tracks, ` +
       `${ir.buildings.length} buildings, ` +
@@ -155,7 +163,7 @@ async function convert(args: Args): Promise<void> {
       `${goods.icons} good icon(s) into ${join(args.out, 'goods')}`,
   );
 
-  const sounds = await convertSoundTree(roots, args.out, loopedBedClips(ir.sounds));
+  const sounds = await copySounds(roots, args.out, loopedBedClips(ir.sounds));
   console.log(
     `[pipeline] sounds: ${sounds.clips} clip(s) in ${sounds.banks} bank(s), ` +
       `${sounds.bytes.lossless} lossless / ${sounds.bytes.compact} compact byte(s) into ${join(args.out, SOUNDS_DIR)}`,
@@ -167,19 +175,7 @@ async function convert(args: Args): Promise<void> {
   await bobAtlases.writeDocument();
   console.log(`[pipeline] atlas manifests -> ${join(args.out, BOB_ATLASES_PATH)}`);
 
-  // Needs the extracted `[transition]` table, hence after writeIr.
-  const maskedPairs = ir.gfxPatternTransitions.flatMap((t) =>
-    t.texture !== undefined && t.textureAlpha !== undefined
-      ? [{ texture: t.texture, textureAlpha: t.textureAlpha }]
-      : [],
-  );
-  const masked = await composeMaskedTransitionPages(roots, args.out, maskedPairs);
-  console.log(
-    `[pipeline] transitions: ${ir.gfxPatternTransitions.length} record(s) -> ` +
-      `${masked.length} masked overlay page(s) into ${args.out}`,
-  );
-
-  // Synthesizing a minimap reads back the `text_NNN` pages the pictures stage emitted above.
+  // Synthesizing a minimap reads back the `text_NNN` pages copied above.
   const texturesDir = join(args.out, TEXTURES_DIR);
   const synthesizeMinimap = createMinimapSynthesizer({
     gfxPatterns: ir.gfxPatterns,
@@ -258,13 +254,8 @@ async function convert(args: Args): Promise<void> {
       `${shipped.joined.size} joined as sub-maps`,
   );
 
-  const music = await renderMusicStage(roots, args.out);
-  console.log(
-    music.skipped !== undefined
-      ? `[pipeline] music skipped: ${music.skipped}`
-      : `[pipeline] music: ${music.rendered} rendered, ${music.kept} kept, ${music.failed} failed ` +
-          `into ${join(args.out, 'music')}`,
-  );
+  const tracks = await copyMusic(roots, args.out);
+  console.log(`[pipeline] music: ${tracks} track(s) into ${join(args.out, MUSIC_DIR)}`);
 
   // Last, so the bobs listing sees every sheet the stages above wrote.
   await writeListings(

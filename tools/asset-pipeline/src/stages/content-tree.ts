@@ -33,6 +33,8 @@ export const BOBS_DIR = 'bobs';
 export const TEXTURES_DIR = 'textures';
 /** Sound clips as FLAC and Ogg Opus, their per-folder banks and the bank index. */
 export const SOUNDS_DIR = 'sounds';
+/** The soundtrack, one ogg per track, and its manifest. */
+export const MUSIC_DIR = 'music';
 /** Decoded map grids and their sidecars. */
 export const MAPS_DIR = 'maps';
 

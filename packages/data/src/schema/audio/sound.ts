@@ -104,7 +104,7 @@ export type AttackFront = z.infer<typeof AttackFront>;
 
 /**
  * The pool a tribe's attack alert shouts from on one front: a {@link SoundStaticGroup} the data pack's
- * `attack-alerts/alerts.json` adds to the bank. An authored addition; the original sounds no attack
+ * `sounds/attack-alerts/alerts.json` adds to the bank. An authored addition; the original sounds no attack
  * alert. A tribe without a row stays silent.
  */
 export const AttackAlertVoice = z.strictObject({

@@ -6,7 +6,7 @@
 // unpacked data pack (`ON_DATA_ROOT`, default `.cache/data/unpacked`). On failure the output
 // directory is kept for inspection.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { repoRoot } from '../content/dir.mjs';
@@ -42,30 +42,14 @@ if (pipeline.status !== 0) {
   process.exit(pipeline.status ?? 1);
 }
 
-// Case-insensitive like the stage's own lookup, so the guard arms on any cased copy.
-const childCaseInsensitive = (base, name) =>
-  existsSync(base) ? readdirSync(base).find((entry) => entry.toLowerCase() === name) : undefined;
-const dm2Under = (root) => {
-  const dataX = childCaseInsensitive(root, 'datax');
-  const dm2Name = dataX === undefined ? undefined : childCaseInsensitive(join(root, dataX), 'dm2');
-  return dm2Name === undefined ? undefined : join(root, dataX, dm2Name);
-};
-const dm2 = dm2Under(join(dataRoot, 'base'));
-if (dm2 !== undefined) {
-  const expected = readdirSync(dm2).filter((file) => file.toLowerCase().endsWith('.sgt')).length;
-  const manifestPath = join(outDir, 'music', 'manifest.json');
-  const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : undefined;
-  const actual =
-    typeof manifest === 'object' &&
-    manifest !== null &&
-    typeof manifest.tracks === 'object' &&
-    manifest.tracks !== null
-      ? Object.keys(manifest.tracks).length
-      : 0;
-  if (actual !== expected) {
-    console.error(`music pipeline emitted ${actual} of ${expected} tracks; output kept at ${outDir}`);
-    process.exit(1);
-  }
+// The stage reports a track without its file and carries on; here it fails the run.
+const trackCount = (path) =>
+  existsSync(path) ? Object.keys(JSON.parse(readFileSync(path, 'utf8')).tracks).length : 0;
+const expected = trackCount(join(dataRoot, 'base', 'music', 'tracks.json'));
+const actual = trackCount(join(outDir, 'music', 'manifest.json'));
+if (actual !== expected) {
+  console.error(`the pipeline served ${actual} of ${expected} music tracks; output kept at ${outDir}`);
+  process.exit(1);
 }
 
 // The pack goes along so the checks against the original's map files run too.

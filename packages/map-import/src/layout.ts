@@ -41,11 +41,15 @@ export const HYPERTEXT_GRAPHICS_DIR = 'graphics';
 /** The window opens cutscene `id` as the page `%4.4d.hlt`, which includes its text from `briefings.txt`. */
 const HLT_PAGE_DIGITS = 4;
 const HLT_EXTENSION = '.hlt';
-/** A briefing's spoken lines, `sfx/<lang>/NNNN.wav` beside `text/`. */
+/** A briefing's spoken lines beside `text/`: `sfx/<lang>/NNNN.wav`, or `NNNN.ogg` where the pack has
+ *  the recording ready. */
 export const VOICE_DIR = 'sfx';
 const VOICE_FILE_DIGITS = 4;
 const VOICE_EXTENSION = '.wav';
-const VOICE_FILE = new RegExp(`^\\d{${VOICE_FILE_DIGITS},}\\${VOICE_EXTENSION}$`);
+const VOICE_RECORDING_EXTENSION = '.ogg';
+const VOICE_FILE = new RegExp(
+  `^\\d{${VOICE_FILE_DIGITS},}(\\${VOICE_EXTENSION}|\\${VOICE_RECORDING_EXTENSION})$`,
+);
 
 /** The `NNNN.hlt` page file name of one cutscene id. */
 export function hltPageFile(id: number): string {
@@ -54,7 +58,16 @@ export function hltPageFile(id: number): string {
 
 /** The `NNNN.wav` file name of one clip inside `sfx/<lang>/`. */
 export function voiceClipFile(clip: number): string {
-  return `${String(clip).padStart(VOICE_FILE_DIGITS, '0')}${VOICE_EXTENSION}`;
+  return `${voiceStem(clip)}${VOICE_EXTENSION}`;
+}
+
+/** The `NNNN.ogg` file name of one clip that is a recording already. */
+export function voiceRecordingFile(clip: number): string {
+  return `${voiceStem(clip)}${VOICE_RECORDING_EXTENSION}`;
+}
+
+function voiceStem(clip: number): string {
+  return String(clip).padStart(VOICE_FILE_DIGITS, '0');
 }
 
 const MAP_FOLDER_FILES: ReadonlySet<string> = new Set([

@@ -9,23 +9,23 @@ import {
 } from '@open-northland/data';
 import { z } from 'zod';
 import { errorMessage } from '../../errors.js';
-import {
-  collectSourceFiles,
-  DATA_ATTACK_ALERTS_DIR,
-  resolveSourceFile,
-  type SourceRoots,
-} from '../../roots.js';
+import { collectSourceFiles, DATA_SOUNDS_DIR, resolveSourceFile, type SourceRoots } from '../../roots.js';
 
-/** The pools' manifest inside the pack's optional attack alert namespace (docs/DATA-PACK.md). */
-export const ATTACK_ALERTS_FILE = `${DATA_ATTACK_ALERTS_DIR}/alerts.json`;
+/** The pack's attack alert takes inside its sounds folder; clip paths of the IR open with it. */
+const ATTACK_ALERTS_DIR = 'attack-alerts';
+const TAKES_PREFIX = `${DATA_SOUNDS_DIR}/${ATTACK_ALERTS_DIR}/`;
+/** The pools' manifest beside the takes (docs/DATA-PACK.md). */
+export const ATTACK_ALERTS_FILE = `${TAKES_PREFIX}alerts.json`;
 const ATTACK_ALERTS_VERSION = 1;
 const MAX_VOLUME = 100;
+/** Rules name a clip by its `.wav`; the pack holds the encoded copies. */
 const WAV_SUFFIX = '.wav';
+const TAKE_SUFFIX = '.flac';
 
 /**
- * Appends the pack's attack alert pools to `bank`: each group as a static group whose wavs are served
+ * Appends the pack's attack alert pools to `bank`: each group as a static group whose takes are served
  * under `sounds/attack-alerts/`, and each tribe's two fronts as `attackAlerts` rows. An authored
- * addition; the original sounds no attack alert. A pack without the namespace adds nothing.
+ * addition; the original sounds no attack alert. A pack without them adds nothing.
  */
 export async function addAttackAlerts(
   roots: SourceRoots,
@@ -42,13 +42,15 @@ export async function addAttackAlerts(
   } catch (err) {
     throw new Error(`${ATTACK_ALERTS_FILE}: invalid JSON: ${errorMessage(err)}`);
   }
-  const wavs = await collectSourceFiles(
+  const takes = await collectSourceFiles(
     roots,
-    (rel) => rel.startsWith(`${DATA_ATTACK_ALERTS_DIR}/`) && rel.endsWith(WAV_SUFFIX),
+    (rel) => rel.startsWith(TAKES_PREFIX) && rel.endsWith(TAKE_SUFFIX),
   );
   const pools = parseAttackAlerts(json, {
     bankGroups: new Set(bank.staticGroups.map((group) => group.name)),
-    wavs: new Set(wavs.map(({ rel }) => rel.slice(DATA_ATTACK_ALERTS_DIR.length + 1))),
+    wavs: new Set(
+      takes.map(({ rel }) => `${rel.slice(TAKES_PREFIX.length, -TAKE_SUFFIX.length)}${WAV_SUFFIX}`),
+    ),
     settlerTribes: settlerTribeIds(tribes, animals),
   });
   return {
@@ -71,7 +73,7 @@ function settlerTribeIds(
 
 interface AttackAlertContext {
   readonly bankGroups: ReadonlySet<string>;
-  /** Wav paths relative to the namespace, spelled as on disk. */
+  /** The takes by the `.wav` path a group names, relative to their folder and spelled as on disk. */
   readonly wavs: ReadonlySet<string>;
   readonly settlerTribes: ReadonlyMap<string, number>;
 }
@@ -146,8 +148,8 @@ function toStaticGroup(
       if (file !== file.toLowerCase() || !file.endsWith(WAV_SUFFIX)) {
         fail(`${where}.files[${i}] "${file}" must be a lower-case ${WAV_SUFFIX} path`);
       }
-      if (!wavs.has(file)) fail(`${where}.files[${i}] "${file}" is not under ${DATA_ATTACK_ALERTS_DIR}/`);
-      return { file: `${DATA_ATTACK_ALERTS_DIR}/${file}`, params: [volume] };
+      if (!wavs.has(file)) fail(`${where}.files[${i}] "${file}" is not under ${TAKES_PREFIX}`);
+      return { file: `${ATTACK_ALERTS_DIR}/${file}`, params: [volume] };
     }),
   };
 }
