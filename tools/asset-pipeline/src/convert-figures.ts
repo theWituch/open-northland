@@ -1,11 +1,15 @@
 import { copyFile, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import {
   BOB_ATLASES_PATH,
   BobAtlasSet,
   bobAtlasSet,
+  bobSetName,
   type ContentSet,
+  GOODS_BMD,
+  isFigureLayer,
   type ServedBobAtlas,
+  SIGNS_BMD,
   servedBobAtlas,
 } from '@open-northland/data';
 import { statIfExists } from './files.js';
@@ -28,78 +32,80 @@ import {
   convertPlayerPaletteAtlases,
   convertSignPlayerAtlases,
   ownerPaletteBmds,
-  SIGN_BMD,
 } from './stages/player-colors.js';
 import { indexSourceAssets } from './stages/source-files.js';
 import { convertVehiclePaletteFamilies } from './stages/vehicle-colors.js';
 
 /** The IR tables the atlas stages read. */
-export type LibraryIr = Pick<ContentSet, 'landscape' | 'landscapeGfx' | 'bobSequences'> &
+export type FigureIr = Pick<ContentSet, 'landscape' | 'landscapeGfx' | 'bobSequences'> &
   Parameters<typeof domPictureStems>[0];
 
-const BMD_RE = /\.bmd$/i;
-
-/** The served stems of a library all start with its lower-cased basename and a dot. */
-function stemPrefix(bmd: string): string {
-  return `${basename(bmd).replace(BMD_RE, '').toLowerCase()}.`;
-}
+/** The served stems of a figure's layer all start with its name and a dot. */
+const stemPrefix = (layer: string): string => `${bobSetName(layer)}.`;
 
 /**
- * The normalized references `names` pick among `known`: a library's file name, with or without `.bmd`,
- * or a longer end of its path where two folders hold the same name.
+ * The layers `names` pick among the asset references `known`: every layer of a figure (`people/frank/man`), or a
+ * single one (`people/frank/man/body`). The end of a path is enough where one figure alone has it.
  */
-export function pickLibraries(names: readonly string[], known: Iterable<string>): string[] {
-  const libraries = [...known].filter((ref) => BMD_RE.test(ref));
-  const picked = names.map((name) => {
-    const wanted = `/${name.replaceAll('\\', '/').toLowerCase().replace(BMD_RE, '')}.bmd`;
-    const matches = libraries.filter((ref) => `/${ref}`.endsWith(wanted));
-    const [match] = matches;
-    if (match === undefined) throw new Error(`the pack has no sprite library "${name}"`);
-    if (matches.length > 1)
-      throw new Error(`"${name}" names ${matches.join(' and ')}; give more of the path`);
-    return match;
+export function pickLayers(names: readonly string[], known: Iterable<string>): string[] {
+  const layers = [...known].filter(isFigureLayer);
+  const picked = names.flatMap((name) => {
+    const wanted = `/${name
+      .replaceAll('\\', '/')
+      .toLowerCase()
+      .replace(/^\/+|\/+$|\.bmd$/g, '')}`;
+    const figureOf = (layer: string): string => layer.slice(0, layer.lastIndexOf('/'));
+    const matches = layers.filter((layer) =>
+      [figureOf(layer), bobSetName(layer)].some((path) => `/${path}`.endsWith(wanted)),
+    );
+    const figures = [...new Set(matches.map(figureOf))];
+    if (figures.length === 0) throw new Error(`the pack has no sprites of "${name}"`);
+    if (figures.length > 1)
+      throw new Error(`"${name}" names ${figures.join(' and ')}; give more of the path`);
+    return matches;
   });
   return [...new Set(picked)];
 }
 
 /**
- * Converts the atlases of the named libraries alone into `outDir`, by the stages and in the order of a
+ * Converts the atlases of the named figures or layers alone into `outDir`, by the stages and in the order of a
  * full run, so a stem two stages write ends as the full run leaves it.
  */
-export async function convertLibraries(
+export async function convertFigures(
   roots: SourceRoots,
   names: readonly string[],
-  ir: LibraryIr,
+  ir: FigureIr,
   outDir: string,
 ): Promise<ReadonlyMap<string, ServedBobAtlas>> {
   const assets = await indexSourceAssets(roots);
-  const libraries = new Set(pickLibraries(names, assets.keys()));
+  const layers = new Set(pickLayers(names, assets.keys()));
   const graphics = await resolveGraphicsBindings(roots);
   const atlases = new BobAtlasCatalog(outDir);
-  const bodies = { ...graphics, bindings: graphics.bindings.filter((b) => libraries.has(b.bmd)) };
+  const bodies = { ...graphics, bindings: graphics.bindings.filter((b) => layers.has(b.bmd)) };
   const shadows = {
     ...graphics,
-    bindings: graphics.bindings.filter((b) => b.shadowBmd !== undefined && libraries.has(b.shadowBmd)),
+    bindings: graphics.bindings.filter((b) => b.shadowBmd !== undefined && layers.has(b.shadowBmd)),
   };
   await convertBmdTree(bodies, atlases, assets, domPictureStems(ir, graphics.bindings), ir.bobSequences);
   await convertShadowBmdTree(shadows, atlases, assets);
   await convertIndexedCharacterAtlases(bodies.bindings, atlases, assets, ir.bobSequences);
-  const owned = ownerPaletteBmds(ir).filter((bmd) => libraries.has(bmd));
+  const owned = ownerPaletteBmds(ir).filter((bmd) => layers.has(bmd));
   if (owned.length > 0) await convertPlayerPaletteAtlases(owned, atlases, assets);
-  if (libraries.has(SIGN_BMD)) await convertSignPlayerAtlases(atlases, assets);
-  const vehicles = (await loadVehicleGraphicsBindings(roots)).map((row) => row.binding);
+  if (layers.has(SIGNS_BMD)) await convertSignPlayerAtlases(atlases, assets);
+  const vehicles = await loadVehicleGraphicsBindings(roots);
   await convertVehiclePaletteFamilies(
-    vehicles.filter((b) => libraries.has(b.bmd)),
+    vehicles.filter((b) => layers.has(b.bmd)),
     graphics.palettes,
     atlases,
     assets,
   );
-  const prefixes = [...libraries].map(stemPrefix);
+  const prefixes = [...layers].map(stemPrefix);
   // These two stages convert fixed lists of sheets; the stems of the unnamed ones are dropped below.
-  if (prefixes.some((prefix) => prefix.startsWith('ls_gui_'))) await convertGuiStage(roots, outDir, atlases);
-  if (prefixes.includes('ls_goods.')) await convertGoodsStage(roots, outDir, atlases);
+  if (prefixes.some((prefix) => prefix.startsWith('interface/')))
+    await convertGuiStage(roots, outDir, atlases);
+  if (layers.has(GOODS_BMD)) await convertGoodsStage(roots, outDir, atlases, assets);
   await convertEffectBmdTree(
-    ir.landscapeGfx.filter((row) => row.bmd !== undefined && libraries.has(row.bmd)),
+    ir.landscapeGfx.filter((row) => row.bmd !== undefined && layers.has(row.bmd)),
     atlases,
     assets,
   );
@@ -110,9 +116,9 @@ export async function convertLibraries(
     const served = servedBobAtlas(set, stem);
     if (served !== undefined && prefixes.some((prefix) => stem.startsWith(prefix))) stems.set(stem, served);
   }
-  for (const library of libraries) {
-    if (![...stems.keys()].some((stem) => stem.startsWith(stemPrefix(library)))) {
-      reportMissing('sprites', library, 'the game draws nothing from this library');
+  for (const layer of layers) {
+    if (![...stems.keys()].some((stem) => stem.startsWith(stemPrefix(layer)))) {
+      reportMissing('sprites', layer, 'the game draws nothing from this layer');
     }
   }
   return stems;
@@ -128,7 +134,7 @@ export interface ReplacedStems {
   readonly unchanged: readonly string[];
 }
 
-/** Throws unless the content has just the `stems` for their libraries: else other rules built it. */
+/** Throws unless the content has just the `stems` for their layers: else other rules built it. */
 export async function assertStemsFit(
   content: string,
   stems: ReadonlyMap<string, ServedBobAtlas>,
@@ -140,7 +146,7 @@ export async function assertStemsFit(
   );
   const added = [...stems.keys()].filter((stem) => !Object.hasOwn(live.stems, stem));
   if (lost.length + added.length > 0) {
-    throw new Error(`the content has other atlases of these libraries: ${[...lost, ...added].join(', ')}`);
+    throw new Error(`the content has other atlases of these layers: ${[...lost, ...added].join(', ')}`);
   }
   return live;
 }

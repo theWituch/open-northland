@@ -35,14 +35,14 @@ const CONTENT_STAGING_PREFIX = 'content-';
  *  within minutes, and a build that stops between steps never runs its cleanup. */
 const STALE_STAGING_MS = 60 * 60 * 1000;
 /** Records which archive, IR version, map format and map document indent a content tree was converted
- *  from; `--if-stale` compares it. `sprites:convert` adds `localSprites`, the libraries it replaced. */
+ *  from; `--if-stale` compares it. `sprites:convert` adds `localSprites`, the figures it replaced. */
 export const BUILD_STAMP_NAME = 'build-stamp.json';
 // Read from source: the pipeline compiles packages/data itself, so dist/ may not exist yet.
 const IR_VERSION_SOURCE = resolve(repoRoot, 'packages/data/src/schema/content/ir-version.ts');
 const MAP_FORMAT_VERSION_SOURCE = resolve(repoRoot, 'packages/map-format/src/version.ts');
 const MAP_DOCUMENT_WRITER_SOURCE = resolve(repoRoot, 'packages/map-format/src/canonical.ts');
 const IF_STALE_FLAG = '--if-stale';
-/** Lets `npm run dev` keep the libraries `sprites:convert` put into the content; a build ships none. */
+/** Lets `npm run dev` keep the figures `sprites:convert` put into the content; a build ships none. */
 const KEEP_LOCAL_SPRITES_FLAG = '--keep-local-sprites';
 /** Grants the download consent where no terminal can answer the prompt. */
 const ACCEPT_ENV = 'ON_DATA_ACCEPT';

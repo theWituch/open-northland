@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Converts the named sprite libraries of an unpacked data pack into an existing content directory, so an
-// edited library shows in the game on the next page load. A full `npm run build:content` takes the
-// pinned pack only and converts every lane. The pack's rules must be the ones the content was built
-// from; its libraries may differ from its manifest, since that is what an edited one does. The content's
-// build stamp names the replaced libraries, and no worktree clones such content.
+// Converts the named figures of an unpacked data pack into an existing content directory, so an edited clip
+// shows in the game on the next page load. A full `npm run build:content` takes the pinned pack only and
+// converts every lane. The pack's rules, and the clips and their lengths, must be the ones the content was
+// built from; the pictures may differ from its manifest, since that is what an edited one does. The content's
+// build stamp names the replaced figures, and no worktree clones such content.
 //
-// Usage: node scripts/content/convert-sprites.mjs <library>... [--content <dir>] [--data-root <unpacked pack>]
-//   <library>    a file name such as ls_trees, or more of its path where two folders hold that name.
+// Usage: node scripts/content/convert-sprites.mjs <figure>... [--content <dir>] [--data-root <unpacked pack>]
+//   <figure>     a figure's folder below sprites/ such as objects/trees, or one of its layers
+//                (people/frank/man/body). The end of the path is enough where one figure alone has it.
 //   --content    the content directory to write (default: ON_CONTENT_DIR or content/), this checkout's own.
 //   --data-root  the unpacked data pack (default: ON_DATA_ROOT, else .cache/data/unpacked of this
 //                checkout, else of the primary checkout).
@@ -25,7 +26,7 @@ const { values, positionals: names } = parseArgs({
 });
 if (names.length === 0) {
   console.error(
-    'usage: node scripts/content/convert-sprites.mjs <library>... [--content <dir>] [--data-root <unpacked pack>]',
+    'usage: node scripts/content/convert-sprites.mjs <figure>... [--content <dir>] [--data-root <unpacked pack>]',
   );
   process.exit(2);
 }
@@ -33,9 +34,7 @@ if (names.length === 0) {
 let pipeline;
 try {
   pipeline = {
-    ...(await import('../../tools/asset-pipeline/dist/convert-libraries.js')),
-    ...(await import('../../tools/asset-pipeline/dist/corrections.js')),
-    ...(await import('../../tools/asset-pipeline/dist/string-corrections.js')),
+    ...(await import('../../tools/asset-pipeline/dist/convert-figures.js')),
     ...(await import('../../tools/asset-pipeline/dist/report.js')),
     ...(await import('../../tools/asset-pipeline/dist/stages/ir/index.js')),
     ...(await import('../../packages/translations/dist/index.js')),
@@ -49,13 +48,7 @@ const content = await ownContentDir(values.content, ['ir.json', 'bobs/atlases.js
 const pack = unpackedDataRoot(values['data-root']);
 parseDataManifest(JSON.parse(await readFile(join(pack, 'manifest.json'), 'utf8')));
 const data = join(pack, 'base');
-const roots = {
-  data,
-  corrections: await pipeline.loadSourceCorrections(pipeline.CORRECTIONS_DIR, data),
-  stringCorrections: await pipeline.loadStringCorrections(pipeline.STRING_CORRECTIONS_FILE),
-  mapStringCorrections: await pipeline.loadMapStringCorrections(pipeline.MAP_STRING_CORRECTIONS_FILE),
-  overlays: await pipeline.loadTranslationOverlays(),
-};
+const roots = { data, overlays: await pipeline.loadTranslationOverlays() };
 
 await mkdir(join(repoRoot, '.cache'), { recursive: true });
 const staging = await mkdtemp(join(repoRoot, '.cache', 'sprites-'));
@@ -66,10 +59,10 @@ try {
     const [mine, built] = await Promise.all([staging, content].map((dir) => readFile(join(dir, 'ir.json'))));
     if (!mine.equals(built)) {
       throw new Error(
-        `the rules of ${pack} are not the ones ${content} was built from; run npm run build:content`,
+        `the rules or clips of ${pack} are not the ones ${content} was built from; run npm run build:content`,
       );
     }
-    return pipeline.convertLibraries(roots, names, ir, staging);
+    return pipeline.convertFigures(roots, names, ir, staging);
   });
   if (!pipeline.isComplete(report))
     throw new Error('some atlases could not be made; the content is unchanged');
