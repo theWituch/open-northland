@@ -4,7 +4,7 @@ Symbol and digit keys work by their place on the keyboard, letters by the charac
 
 | Task | Keys | Guide |
 | --- | --- | --- |
-| Find a library | `/` | [Choosing a sprite](02-choosing-a-sprite.md#find-the-library) |
+| Find a figure | `/` | [Choosing a sprite](02-choosing-a-sprite.md#find-the-figure) |
 | Step frames, jump to first or last | ← → or `,` `.`, Home, End | [Choosing a sprite](02-choosing-a-sprite.md#from-the-keyboard) |
 | All frames | `G` | [Choosing a sprite](02-choosing-a-sprite.md#from-the-keyboard) |
 | Turn the sprite | ↑ ↓ | [Choosing a sprite](02-choosing-a-sprite.md#from-the-keyboard) |

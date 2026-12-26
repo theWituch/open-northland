@@ -65,8 +65,8 @@ so the rest of the sprite does not move. Erasing does not make the box smaller.
 
 ## Make a frame in an empty slot
 
-Some ids of a library hold no frame. Go to one with **every frame by id** and click **new frame here**
-in the Tools section, then paint. An empty slot shows in the game only where the rules name its id.
+Some slots of a clip hold no frame. Go to one with **every clip as it is stored** and click **new frame
+here** in the Tools section, then paint.
 
 ## Troubleshooting
 
@@ -75,7 +75,7 @@ in the Tools section, then paint. An empty slot shows in the game only where the
 - **The stroke lands on the wrong part.** Check the highlighted layer.
 - **A click only changed the colour or the frame.** A click during a wheel preview keeps the preview and
   paints nothing; click again.
-- **The library only shows.** Its frames are stored in a form the editor cannot write, and a line in the
+- **The clip only shows.** Its frames are stored in a form the editor cannot write, and a line in the
   Tools section says so.
 
 **Next:** [Recolouring whole bands](06-recolouring-bands.md)

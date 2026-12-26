@@ -5,7 +5,7 @@
 Frames of buildings, trees, smoke and some others store two bytes per pixel: the palette index and a second
 byte. For most of them it is the pixel's **alpha**, 0 invisible to 255 solid. For buildings it is the
 **build time**, the moment of a construction stage at which the pixel appears. The editor takes the meaning
-from the rules. For a library no rule names, the **2nd byte** list chooses it.
+from the rules. For a figure no rule names, the **2nd byte** list chooses it.
 
 ## See and paint it
 
@@ -36,6 +36,6 @@ A building's layers are the finished house and its stages, each with the share o
 
 The readout gives the moment as a share of the whole construction: `time 48, appears at 51%`.
 
-A stage and the finished house can share one frame. Then a change to one shows in both.
+A stage and the finished house can share one clip. Then a change to one shows in both.
 
 **Next:** [Shortcuts by task](10-shortcuts.md)

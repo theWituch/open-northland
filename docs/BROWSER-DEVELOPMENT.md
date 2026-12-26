@@ -12,7 +12,7 @@
 | `?editor&new=<skirmish\|scenario>` | Map editor on a new unsaved map; `width` and `height` in cells, `ground` (one of the first screen's grounds) and `name` are optional |
 | `?relay=<ws url>&room=<id\|new>` | Relay session; see [Relay server](DEVELOPMENT.md#relay-server) |
 | `?anim` | Character animation gallery |
-| `?sprite` | Sprite editor: paints the `.bmd` libraries of a data pack folder; [controls](#sprite-editor) |
+| `?sprite` | Sprite editor: paints the figures of a data pack folder; [controls](#sprite-editor) |
 | `?icons` | Sprite-frame gallery |
 | `?sounds` | Sound studio using the game's mixer |
 | `?shot` | Screenshot harness entry |
@@ -77,19 +77,19 @@ Desktop gate controls are `ON_ORIGINAL_GAME_CHECK=1` and `ON_ORIGINAL_GAME_DIR=<
 
 Step-by-step guides with screenshots: [guides/sprite-editor](guides/sprite-editor/README.md).
 
-`?sprite` edits the sprite libraries (`.bmd`) of an unpacked data pack: a folder with `base` and
+`?sprite` edits the figures of an unpacked data pack, one `.bmd` per clip and layer: a folder with `base` and
 `manifest.json`, dropped on the page (Chrome or Edge, on localhost or https) and remembered. It reads
 the pack's own rules for the names, palettes, clips and building stages, and needs no generated content.
-Saving rewrites the changed libraries in that folder and nothing else. `npm run sprites:convert` puts them
+Saving rewrites the changed clip files in that folder and nothing else. `npm run sprites:convert` puts them
 into the content for a look in the game ([DEVELOPMENT.md](DEVELOPMENT.md)).
 
-`lib=<path below base>&as=<use, or id for frames by id>&head=<n>&clip=<n>&dir=<n>&bob=<id>&pal=<palette>`
+`figure=<folder below sprites>&as=<use, or clips for the stored ones>&head=<layer>&clip=<n>&dir=<n>&frame=<clip>:<n>&pal=<palette>`
 select what is shown; the editor keeps the address current.
 
 | Input | Effect |
 | --- | --- |
-| Ctrl+S | Save every changed library |
-| `/`, `G` | Filter the libraries, spread the frames over the canvas |
+| Ctrl+S | Save every changed clip |
+| `/`, `G` | Filter the figures, spread the frames over the canvas |
 | Space tap (under 200 ms) | Toggle colour and index view (a hue per band, brightness by shade) |
 | Space hold | Play the clip from the edited frame; release returns to it |
 | Enter | Loop playback until pressed again |
@@ -115,7 +115,7 @@ select what is shown; the editor keeps the address current.
 | Hold `C` | Grey every palette entry no player colour changes, so the team-coloured pixels stand out |
 | Hold `` ` ``, or `U` | Show the frame last saved |
 | `O`, `S`, `H` | Onion skin, shadows, pixels the frame stores but the game does not draw |
-| Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | Undo, redo, in whichever library the change was |
+| Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | Undo, redo, in whichever figure the change was |
 
 ## Graphics checks
 

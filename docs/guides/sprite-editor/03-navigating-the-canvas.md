@@ -27,7 +27,7 @@ A settler is a shadow, a body and a head; a building has its stages, shadow and 
 only the highlighted layer, even where another one is drawn on top. Click a layer, press `T` for the next
 one, or Alt+click a pixel to take its layer and its colour. The dot before a layer hides it.
 
-Layers can come from other libraries. Saving writes each library you changed.
+Each layer of a clip is a file of its own. Saving writes the files you changed.
 
 `S` hides and shows all shadows. `H` shows pixels the frame stores but the game does not draw, faint:
 

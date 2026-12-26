@@ -16,7 +16,7 @@ With Ctrl+Shift+click the band moves in every frame and facing of the clip, as o
 
 ![After Ctrl+Shift+click, the four front frames of the walk all have red trousers](images/recolour-band-clip.webp)
 
-Other clips keep the old band. For a whole library, choose **every frame by id** first: its one clip
-holds every frame.
+Other clips keep the old band. For a whole figure, choose **every clip as it is stored** and its last clip,
+*every clip in turn*, first. A layer at a time: repeat it for each head.
 
 **Next:** [Checking the animation](07-animation-checks.md)

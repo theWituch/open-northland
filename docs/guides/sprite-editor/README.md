@@ -1,13 +1,13 @@
 # Sprite editor guides
 
-The sprite editor (`?sprite`) opens the sprite libraries (`.bmd`) of an unpacked data pack and paints
-their frames pixel by pixel: settlers, animals, vehicles, buildings, trees, smoke, interface pictures
+The sprite editor (`?sprite`) opens the figures of an unpacked data pack, whose clips are one `.bmd` file per
+layer, and paints their frames pixel by pixel: settlers, animals, vehicles, buildings, trees, smoke, interface pictures
 and shadows. A pixel of these frames holds no colour of its own: it names one of 256 palette entries,
 arranged as 16 *bands* of 16 *shades*, and the game colours it through a palette. The editor reads the
-pack's rules, so it shows each library in the palettes, clips and building stages the game uses.
+pack's rules, so it shows each figure in the palettes, clips and building stages the game uses.
 
-It edits the frames of existing libraries. It makes no new libraries, and ground textures and other
-`.pcx` pictures do not open in it.
+It edits the frames of existing clips. It makes no new clips or layers, and ground textures and other
+pictures do not open in it.
 
 ![The sprite editor with its parts numbered](images/layout.webp)
 
@@ -27,7 +27,7 @@ browser wants to ask for permission once more. It also remembers the `.ini` file
 change to one, drop the folder on the page again. That works while the editor is open, too.
 
 The pictures in these guides show a small made-up pack the project draws in code, so your pack has other
-names and many more libraries.
+names and many more figures.
 
 ## Where edits go
 
@@ -38,7 +38,7 @@ See [Comparing, undoing and saving](08-comparing-undo-saving.md).
 ## Guides
 
 1. [Screen layout](01-screen-layout.md): what each part of the screen shows
-2. [Choosing a sprite](02-choosing-a-sprite.md): library, use, clip, facing and frame
+2. [Choosing a sprite](02-choosing-a-sprite.md): figure, use, clip, facing and frame
 3. [Navigating the canvas](03-navigating-the-canvas.md): zoom, pan, layers and the pointer readout
 4. [Palettes, bands and shades](04-palettes-bands-shades.md): views, palettes, team colours
 5. [Painting](05-painting.md): the tools, the brush, growing and moving a frame

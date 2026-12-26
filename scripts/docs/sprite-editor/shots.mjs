@@ -3,13 +3,13 @@
 // compose.mjs, passed in so `check-repository-assets.mjs` can read the names without loading sharp.
 import { relative, union } from './rects.mjs';
 
-const BOBS = 'Data/engine2d/bin/bobs';
+const DEMO_WORKER = 'figure=people/demo/worker';
 /** The demo worker from the front, where the native pixels below lie. */
-const WORKER = `lib=${BOBS}/cr_hum_body_demo.bmd&as=look-1-6`;
+const WORKER = `${DEMO_WORKER}&as=look-1-6`;
 const FRONT = `${WORKER}&dir=6`;
-const HOUSE = `lib=${BOBS}/ls_houses_demo.bmd`;
-const TREE = `lib=${BOBS}/ls_trees_demo.bmd`;
-const SMOKE = `lib=${BOBS}/ls_smoke_demo.bmd&bob=2`;
+const HOUSE = 'figure=buildings/demo/house';
+const TREE = 'figure=objects/demo_trees';
+const SMOKE = 'figure=effects/demo_smoke&frame=rise:2';
 /** Native pixels of the front walk frame 0, from the feet anchor. */
 const TORSO_ROW = [
   { x: -4, y: -25 },
@@ -74,7 +74,7 @@ export const SHOTS = [
       const ed = await open(FRONT);
       await ed.hover(EYE.x, EYE.y);
       const marks = [
-        { ...(await ed.part('libraries')), label: 1 },
+        { ...(await ed.part('figures')), label: 1 },
         { ...(await ed.frameRect(1)), label: 2 },
         { ...(await ed.part('frame-sheet')), label: 3 },
         { ...(await ed.part('frame')), label: 4 },
@@ -96,7 +96,7 @@ export const SHOTS = [
       await ed.press('/');
       await ed.page.keyboard.type('house');
       await ed.settle();
-      const box = await ed.part('library-panel');
+      const box = await ed.part('figure-panel');
       return ed.capture({ ...box, height: 200 });
     },
   },
@@ -138,7 +138,7 @@ export const SHOTS = [
   {
     name: 'frame-grid',
     async run(open) {
-      const ed = await open(`lib=${BOBS}/cr_hum_body_demo.bmd&as=id`);
+      const ed = await open(`${DEMO_WORKER}&as=clips&clip=2`);
       await ed.press('g');
       await ed.page.waitForTimeout(200);
       const box = await ed.part('frame-sheet');
@@ -247,7 +247,7 @@ export const SHOTS = [
   {
     name: 'armor',
     async run(open, c) {
-      const ed = await open(`lib=${BOBS}/cr_hum_body_demo.bmd&as=look-1-31&dir=6`);
+      const ed = await open(`${DEMO_WORKER}&as=look-1-31&dir=6`);
       return frames(
         ed,
         c,

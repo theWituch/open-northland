@@ -29,7 +29,7 @@ export class SpriteEditorPage {
     url.search = `?sprite${params === '' ? '' : `&${params}`}`;
     await page.goto(url.href);
     await page.waitForFunction(
-      () => window.__spriteEditor && document.querySelector('[data-part="library-name"]')?.textContent,
+      () => window.__spriteEditor && document.querySelector('[data-part="figure-name"]')?.textContent,
       null,
       { timeout: LOAD_TIMEOUT_MS },
     );

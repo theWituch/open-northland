@@ -25,7 +25,7 @@ again to return to the **colour view**. Holding Space longer plays the clip inst
 ## Choose the palette
 
 The **palette** list marks the palettes the rules give this use with ★. The others are every palette the
-pack names; `(a guess)` marks the one the editor chose for a library no rule colours. None of this changes
+pack names; `(a guess)` marks the one the editor chose for a figure no rule colours. None of this changes
 the frame.
 
 For settlers the entry **settler colours** composes the palette as the game does, from these lists:
