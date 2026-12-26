@@ -293,7 +293,7 @@ base/sprites/people/<nation>/<figure>/<trade>/<clip>/
   body.bmd
   shadow.bmd
   head_<name>.bmd
-base/sprites/people/frank/man/baker/knead/body.bmd        for example
+base/sprites/people/frank/man/farmer/reap/body.bmd         for example
 ```
 
 - `people/<nation>/<figure>` is the figure; the folders below it name a clip. A file anywhere else
@@ -309,7 +309,7 @@ The rule files name a figure and its clips, never a file or a frame number:
 | --- | --- | --- |
 | `jobgraphics.ini` `[jobbasegraphics]` | `figure "people/frank/man"` | `gfxbobmanagerbody` with its shadow |
 | | `heads "long_hair" "bald"`, the heads a person may get, one drawn per person; a name listed twice comes up twice as often | the `gfxbobmanagerhead` lines |
-| `animations.ini` `[gfxanimatomic]`, `[gfxwalkatomic]` | `clip "man/baker/knead"` | `gfxbobseqbody` |
+| `animations.ini` `[gfxanimatomic]`, `[gfxwalkatomic]` | `clip "man/farmer/reap"` | `gfxbobseqbody` |
 | | `headclip "man/common/walk"`, for a head read from another clip than the body's | `gfxbobseqhead` |
 
 A clip's name leads with its figure, since a soldier's record can fall back to a civilian's clip. Frame lists
